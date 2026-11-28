@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
 import "reflect-metadata";
-import type { INestApplication } from "@nestjs/common";
+import { UnauthorizedException, type INestApplication } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -13,6 +13,8 @@ import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { RegistrationService } from "../src/auth/registration.service.js";
 import { RegisterDto } from "../src/auth/register.dto.js";
+import { LoginDto } from "../src/auth/login.dto.js";
+import { LoginService, type LoginDraftResponse } from "../src/auth/login.service.js";
 import { PasswordService } from "../src/auth/password.service.js";
 import { PasswordBlocklistService } from "../src/auth/password-blocklist.service.js";
 import { PasswordCredential } from "../src/auth/password-credential.entity.js";
@@ -88,13 +90,44 @@ describe("RegistrationService with isolated PostgreSQL", () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [RegistrationExceptionFilter, { provide: RegistrationService, useValue: service }],
+      providers: [
+        RegistrationExceptionFilter,
+        { provide: RegistrationService, useValue: service },
+        {
+          provide: LoginService,
+          useValue: new LoginService(new PasswordBlocklistService(), passwords, dataSource),
+        },
+      ],
     }).compile();
     const app: NestExpressApplication = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
     configureHttpApplication(app);
     await app.init();
     return app;
   }
+
+  it("reads the separately mapped password hash when checking login credentials", async () => {
+    await service.register(input);
+    const login: LoginService = new LoginService(new PasswordBlocklistService(), passwords, dataSource);
+    const result: LoginDraftResponse = await login.login(LoginDto.fromUnknown({ email: input.email, password }));
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+    expect(result).toEqual({
+      message: "Login successful.",
+      user: { id: user.id, email: user.email, status: user.status, emailVerified: false },
+    });
+    await expect(
+      login.login(LoginDto.fromUnknown({ email: input.email, password: "Wrong-Password-7391!" })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it("rejects login when the user has no password credential instead of verifying an empty hash", async () => {
+    await service.register(input);
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+    await dataSource.getRepository(PasswordCredential).delete({ userId: user.id });
+    const login: LoginService = new LoginService(new PasswordBlocklistService(), passwords, dataSource);
+    await expect(login.login(LoginDto.fromUnknown({ email: input.email, password }))).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
 
   it("registers new and duplicate accounts over protected HTTP without changing credentials", async () => {
     const app: NestExpressApplication = await createHttpApp();

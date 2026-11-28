@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: planned; implementation has not started. Created: 28 November 2026.
+Status: checkpoint 1 in progress; login DTO/controller scaffolding exists, with no login behavior verified. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -210,9 +210,9 @@ do not create a production activation shortcut or silently mark development user
 
 Next: the developer prepares `feat/auth-login-sessions` from an up-to-date `dev`, carrying this unstaged plan forward.
 Do not implement on the completed registration branch. Git synchronization/branch changes remain developer actions.
-Then begin checkpoint 1 only: login input, credential verification and committed session/cookie issuance.
+Then complete checkpoint 1: login input, credential verification and committed session/cookie issuance.
 
-PR: not opened. Outcome: planning only. Feature checks: not run for this documentation change.
+PR: no link recorded. Outcome: implementation in progress. Login feature checks: not yet established.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references

@@ -1,4 +1,6 @@
 import { Module } from "@nestjs/common";
+import { LoginService } from "./login.service.js";
+import { LoginRateLimitGuard } from "./login-rate-limit.guard.js";
 import { PasswordService } from "./password.service.js";
 import { PasswordBlocklistService } from "./password-blocklist.service.js";
 import { RegistrationService } from "./registration.service.js";
@@ -13,6 +15,8 @@ import { RegistrationExceptionFilter } from "./registration-exception.filter.js"
     RegistrationService,
     RegistrationExceptionFilter,
     RegistrationRateLimitGuard,
+    LoginService,
+    LoginRateLimitGuard,
   ],
   controllers: [AuthController],
 })

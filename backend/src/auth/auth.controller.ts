@@ -1,4 +1,15 @@
-import { Body, Controller, Header, HttpCode, HttpStatus, Inject, Post, UseFilters, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Post,
+  UnauthorizedException,
+  UseFilters,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiAcceptedResponse,
   ApiConsumes,
@@ -8,11 +19,15 @@ import {
   ApiTags,
   type HeaderObject,
 } from "@nestjs/swagger";
-import { RegistrationAcceptedResponse, RegistrationErrorResponse } from "./registration-response.dto.js";
+import { LoginRateLimitGuard } from "./login-rate-limit.guard.js";
+import { LoginAcceptedResponse, LoginErrorResponse } from "./login-response.dto.js";
+import { LoginDto } from "./login.dto.js";
 import { RegisterDto } from "./register.dto.js";
 import { RegistrationExceptionFilter } from "./registration-exception.filter.js";
-import { RegistrationService } from "./registration.service.js";
 import { RegistrationRateLimitGuard } from "./registration-rate-limit.guard.js";
+import { RegistrationAcceptedResponse, RegistrationErrorResponse } from "./registration-response.dto.js";
+import { RegistrationService } from "./registration.service.js";
+import { LoginService, type LoginDraftResponse } from "./login.service.js";
 
 const responseHeaders: Record<string, HeaderObject> = {
   "Cache-Control": { schema: { type: "string", enum: ["no-store"] } },
@@ -21,8 +36,12 @@ const responseHeaders: Record<string, HeaderObject> = {
 @ApiTags("Authentication")
 @Controller("auth")
 export class AuthController {
-  constructor(@Inject(RegistrationService) private readonly registrationService: RegistrationService) {}
+  constructor(
+    @Inject(RegistrationService) private readonly registrationService: RegistrationService,
+    @Inject(LoginService) private readonly loginService: LoginService,
+  ) {}
 
+  // /AUTH/REGISTER
   @ApiOperation({
     summary: "Request local account registration",
     description:
@@ -98,5 +117,46 @@ export class AuthController {
   async register(@Body() input: RegisterDto): Promise<RegistrationAcceptedResponse> {
     await this.registrationService.register(input);
     return { message: "Registration request accepted." };
+  }
+
+  // /AUTH/LOGIN
+  @ApiResponse({
+    status: 400,
+    description: "Invalid input or malformed JSON.",
+    type: LoginErrorResponse,
+    example: { statusCode: 400, code: "INVALID_INPUT", message: "Invalid login input." },
+    headers: responseHeaders,
+  })
+  @ApiResponse({
+    status: 401,
+    description: "Invalid email or password.",
+    example: { statusCode: 401, code: "INVALID_CREDENTIALS", message: "Invalid email or password." },
+    headers: responseHeaders,
+  })
+  @ApiResponse({
+    status: 429,
+    description: "Ten admitted requests per IP per hour; DTO-invalid requests also count.",
+    type: LoginErrorResponse,
+    example: { statusCode: 429, code: "RATE_LIMITED", message: "Too many login attempts." },
+    headers: responseHeaders,
+  })
+  @Post("login")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(LoginRateLimitGuard)
+  @Header("Cache-Control", "no-store")
+  async login(@Body() input: LoginDto): Promise<LoginAcceptedResponse> {
+    try {
+      const result: LoginDraftResponse = await this.loginService.login(input);
+      const user: LoginDraftResponse["user"] = result.user;
+      return {
+        message: "Login request accepted.",
+        user,
+      };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw new UnauthorizedException("Invalid email or password.");
+      }
+      throw error;
+    }
   }
 }

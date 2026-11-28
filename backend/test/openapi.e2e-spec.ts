@@ -48,12 +48,12 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(register).not.toHaveBeenCalled();
   });
 
-  it("describes only implemented routes, the custom input contract and safe responses", async () => {
+  it("describes registered routes, the registration input contract and safe responses", async () => {
     configureOpenApi(app, Environment.DEVELOPMENT);
     await app.init();
     const response: request.Response = await request(app.getHttpServer()).get("/docs-json").expect(200);
     const document: request.Response["body"] = response.body;
-    expect(Object.keys(document.paths).sort()).toEqual(["/", "/auth/register", "/health-check"]);
+    expect(Object.keys(document.paths).sort()).toEqual(["/", "/auth/login", "/auth/register", "/health-check"]);
     const schema: request.Response["body"] = document.components.schemas.RegisterDto;
     expect(schema.required.sort()).toEqual(["email", "password"]);
     expect(schema.additionalProperties).toBe(false);

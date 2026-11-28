@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../http/configure-http.js";
-import { Logger, type INestApplication } from "@nestjs/common";
+import { Logger, UnauthorizedException, type INestApplication } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types.js";
@@ -10,6 +10,7 @@ import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { AuthController } from "./auth.controller.js";
 import { RegistrationService } from "./registration.service.js";
+import { LoginService } from "./login.service.js";
 import { RegisterDto } from "./register.dto.js";
 import { ValidationModule } from "../validation/validation.module.js";
 import { AuthEmailConstraint } from "./auth-input.constraints.js";
@@ -23,13 +24,22 @@ const input: { email: string; password: string } = {
 describe("AuthController (HTTP, registration service stubbed)", () => {
   let app: INestApplication<App>;
   let register: Mock<RegistrationService["register"]>;
+  let login: Mock<LoginService["login"]>;
 
   beforeEach(async () => {
     register = vi.fn<RegistrationService["register"]>().mockResolvedValue(undefined);
+    login = vi.fn<LoginService["login"]>().mockResolvedValue({
+      message: "Login successful.",
+      user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+    });
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [RegistrationExceptionFilter, { provide: RegistrationService, useValue: { register } }],
+      providers: [
+        RegistrationExceptionFilter,
+        { provide: RegistrationService, useValue: { register } },
+        { provide: LoginService, useValue: { login } },
+      ],
     }).compile();
     const application: NestExpressApplication =
       module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
@@ -41,6 +51,35 @@ describe("AuthController (HTTP, registration service stubbed)", () => {
   afterEach(async () => {
     await app?.close();
     vi.restoreAllMocks();
+  });
+
+  it("returns a safe 401 for an invalid-credentials rejection instead of turning it into a 500", async () => {
+    login.mockRejectedValueOnce(new UnauthorizedException("sensitive-credential-details"));
+    const response: request.Response = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send(input)
+      .expect(401)
+      .expect("Cache-Control", "no-store");
+    expect(response.body).toEqual({
+      statusCode: 401,
+      code: "INVALID_CREDENTIALS",
+      message: "Invalid email or password.",
+    });
+    expect(response.text).not.toContain("sensitive-credential-details");
+  });
+
+  it("returns a safe 429 with Retry-After when the existing login guard rejects an attempt", async () => {
+    for (let attempt: number = 0; attempt < 10; attempt += 1) {
+      await request(app.getHttpServer()).post("/auth/login").send(input).expect(200);
+    }
+    const response: request.Response = await request(app.getHttpServer())
+      .post("/AUTH/LOGIN/")
+      .send(input)
+      .expect(429)
+      .expect("Cache-Control", "no-store");
+    expect(response.body).toEqual({ statusCode: 429, code: "RATE_LIMITED", message: "Too many login attempts." });
+    expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
+    expect(login).toHaveBeenCalledTimes(10);
   });
 
   it("returns the fixed accepted response without account details or a session cookie", async () => {

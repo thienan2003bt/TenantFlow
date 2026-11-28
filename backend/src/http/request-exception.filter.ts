@@ -1,5 +1,6 @@
 import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { LoginRateLimitError } from "../errors/login-rate-limit.error.js";
 
 @Catch()
 export class RequestExceptionFilter implements ExceptionFilter {
@@ -27,7 +28,17 @@ export class RequestExceptionFilter implements ExceptionFilter {
       }
     }
 
-    if (status === HttpStatus.BAD_REQUEST) {
+    const isLoginRequest: boolean = /^\/auth\/login\/?$/i.test(request.path);
+    if (isLoginRequest && error instanceof LoginRateLimitError) {
+      statusCode = HttpStatus.TOO_MANY_REQUESTS;
+      code = "RATE_LIMITED";
+      message = "Too many login attempts.";
+      response.setHeader("Retry-After", String(error.retryAfterSeconds));
+    } else if (isLoginRequest && status === HttpStatus.UNAUTHORIZED) {
+      statusCode = status;
+      code = "INVALID_CREDENTIALS";
+      message = "Invalid email or password.";
+    } else if (status === HttpStatus.BAD_REQUEST) {
       statusCode = status;
       code = "INVALID_INPUT";
       message = /^\/auth\/register\/?$/i.test(request.path) ? "Invalid registration input." : "Invalid request input.";
