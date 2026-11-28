@@ -81,6 +81,22 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
     expect(loginResponse.body.message).toBe("Too many login attempts.");
   });
 
+  it("returns a sanitized 503 when the login service reports a persistence-boundary failure", async () => {
+    const failure: PersistenceUnavailableError = new PersistenceUnavailableError(
+      "sensitive lookup details",
+      new Error("sensitive cause"),
+    );
+    login.mockRejectedValueOnce(failure);
+    const response: request.Response = await request(app.getHttpServer()).post("/auth/login").send(input).expect(503);
+    expect(response.body).toEqual({
+      statusCode: 503,
+      code: "SERVICE_UNAVAILABLE",
+      message: "Service temporarily unavailable.",
+    });
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(response.text).not.toContain("sensitive");
+  });
+
   it("returns a safe 401 for an invalid-credentials rejection instead of turning it into a 500", async () => {
     login.mockRejectedValueOnce(new UnauthorizedException("sensitive-credential-details"));
     const response: request.Response = await request(app.getHttpServer())

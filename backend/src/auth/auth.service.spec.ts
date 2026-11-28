@@ -7,7 +7,10 @@ import { PersistenceUnavailableError } from "../errors/persistence-unavailable.e
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { PasswordService } from "./password/password.service.js";
-import { AuthService } from "./auth.service.js";
+import { AuthService, type AuthUser } from "./auth.service.js";
+import { LoginDto } from "./dto/login.dto.js";
+import { UnauthorizedException } from "@nestjs/common";
+import { UserStatus } from "@enums/user-status.enum.ts";
 import { User } from "./entities/user.entity.js";
 import { RegisterDto } from "./dto/register.dto.js";
 
@@ -225,4 +228,166 @@ describe("AuthService", () => {
     expect(warn).not.toHaveBeenCalled();
     expect(errorLog).not.toHaveBeenCalled();
   });
+});
+
+describe("AuthService login credential checks", () => {
+  let module: TestingModule;
+  let service: AuthService;
+  let user: User;
+  let credential: PasswordCredential;
+  let findUser: ReturnType<typeof vi.fn>;
+  let findCredential: ReturnType<typeof vi.fn>;
+  let userWhere: ReturnType<typeof vi.fn>;
+  let verifyPassword: ReturnType<typeof vi.fn>;
+  let verifyDummy: ReturnType<typeof vi.fn>;
+  let assertAllowed: ReturnType<typeof vi.fn>;
+  const loginInput: LoginDto = LoginDto.fromUnknown({
+    email: " Alice+tag@EXAMPLE.com ",
+    password: " Allowed-Reg-7391! ",
+  });
+
+  beforeEach(async () => {
+    user = Object.assign(new User(), {
+      id: "e3d938ef-ea27-4e71-bf48-3299bbb54fe1",
+      email: "Alice+tag@Example.com",
+      emailCanonical: "alice+tag@example.com",
+      status: UserStatus.PENDING_VERIFICATION,
+      emailVerifiedAt: null,
+    });
+    credential = Object.assign(new PasswordCredential(), { userId: user.id, passwordHash: hash });
+    findUser = vi.fn().mockResolvedValue(user);
+    findCredential = vi.fn().mockResolvedValue(credential);
+    userWhere = vi.fn().mockReturnThis();
+    const userQuery: { where: ReturnType<typeof vi.fn>; getOne: ReturnType<typeof vi.fn> } = {
+      where: userWhere,
+      getOne: findUser,
+    };
+    const credentialQuery: {
+      addSelect: ReturnType<typeof vi.fn>;
+      where: ReturnType<typeof vi.fn>;
+      getOne: ReturnType<typeof vi.fn>;
+    } = {
+      addSelect: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      getOne: findCredential,
+    };
+    verifyPassword = vi.fn().mockResolvedValue(true);
+    verifyDummy = vi.fn().mockResolvedValue(undefined);
+    assertAllowed = vi.fn();
+    module = await Test.createTestingModule({
+      providers: [
+        AuthService,
+        { provide: PasswordBlocklistService, useValue: { assertAllowed } },
+        { provide: PasswordService, useValue: { verify: verifyPassword, verifyDummy } },
+        {
+          provide: getDataSourceToken(),
+          useValue: {
+            getRepository: (entity: typeof User | typeof PasswordCredential) => ({
+              createQueryBuilder: () => (entity === User ? userQuery : credentialQuery),
+            }),
+          },
+        },
+      ],
+    }).compile();
+    service = module.get(AuthService);
+  });
+
+  afterEach(async () => {
+    await module?.close();
+  });
+
+  it.each([UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION])(
+    "accepts correct credentials for %s without mutating the account",
+    async (status) => {
+      user.status = status;
+      user.emailVerifiedAt = status === UserStatus.ACTIVE ? new Date("2026-11-28T00:00:00Z") : null;
+      const result: AuthUser = await service.login(loginInput);
+      expect(userWhere).toHaveBeenCalledExactlyOnceWith("user.emailCanonical = :emailCanonical", {
+        emailCanonical: "alice+tag@example.com",
+      });
+      expect(verifyPassword).toHaveBeenCalledExactlyOnceWith(loginInput.password, credential.passwordHash);
+      expect(verifyDummy).not.toHaveBeenCalled();
+      expect(assertAllowed).not.toHaveBeenCalled();
+      expect(result).toEqual({ id: user.id, email: user.email, status, emailVerified: status === UserStatus.ACTIVE });
+    },
+  );
+
+  it.each([UserStatus.INACTIVE, UserStatus.FROZEN, UserStatus.DELETED])(
+    "verifies the stored hash before generic denial for %s",
+    async (status) => {
+      user.status = status;
+      await expect(service.login(loginInput)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(verifyPassword).toHaveBeenCalledExactlyOnceWith(loginInput.password, credential.passwordHash);
+      expect(verifyDummy).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects an incorrect password after stored-hash verification", async () => {
+    verifyPassword.mockResolvedValueOnce(false);
+    await expect(service.login(loginInput)).rejects.toThrow("Invalid email or password.");
+    expect(verifyPassword).toHaveBeenCalledTimes(1);
+    expect(verifyDummy).not.toHaveBeenCalled();
+  });
+
+  it("performs dummy verification for an unknown account before denying it", async () => {
+    findUser.mockResolvedValueOnce(null);
+    await expect(service.login(loginInput)).rejects.toThrow("Invalid email or password.");
+    expect(verifyDummy).toHaveBeenCalledExactlyOnceWith(loginInput.password);
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(findCredential).not.toHaveBeenCalled();
+  });
+
+  it("performs dummy verification for a missing credential before denying it", async () => {
+    findCredential.mockResolvedValueOnce(null);
+    await expect(service.login(loginInput)).rejects.toThrow("Invalid email or password.");
+    expect(verifyDummy).toHaveBeenCalledExactlyOnceWith(loginInput.password);
+    expect(verifyPassword).not.toHaveBeenCalled();
+  });
+
+  it("does not apply the registration blocklist to an existing password", async () => {
+    assertAllowed.mockImplementation(() => {
+      throw new AuthInputError("Blocked at registration.");
+    });
+    await expect(
+      service.login(LoginDto.fromUnknown({ email: loginInput.email, password: "Password1!" })),
+    ).resolves.toMatchObject({ id: user.id });
+    expect(assertAllowed).not.toHaveBeenCalled();
+  });
+
+  it.each(["user", "credential"])(
+    "wraps recognized %s lookup unavailability with its original cause",
+    async (stage) => {
+      const error: Error = Object.assign(new Error("sensitive database details"), { code: "ECONNREFUSED" });
+      (stage === "user" ? findUser : findCredential).mockRejectedValueOnce(error);
+      const login: Promise<AuthUser> = service.login(loginInput);
+      await expect(login).rejects.toBeInstanceOf(PersistenceUnavailableError);
+      await expect(login).rejects.toHaveProperty("cause", error);
+      expect(verifyPassword).not.toHaveBeenCalled();
+      expect(verifyDummy).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not reinterpret an unexpected canonical-email write conflict as a login denial", async () => {
+    const error: QueryFailedError = failureFor({
+      code: "23505",
+      constraint: "uq_users_email_canonical",
+      table: "users",
+    });
+    findUser.mockRejectedValueOnce(error);
+    await expect(service.login(loginInput)).rejects.toBe(error);
+  });
+
+  it.each(["stored", "dummy"])(
+    "does not classify a connection-like %s verifier failure as persistence unavailability",
+    async (stage) => {
+      const error: Error = Object.assign(new Error("sensitive verifier failure"), { code: "ECONNRESET" });
+      if (stage === "dummy") {
+        findUser.mockResolvedValueOnce(null);
+        verifyDummy.mockRejectedValueOnce(error);
+      } else {
+        verifyPassword.mockRejectedValueOnce(error);
+      }
+      await expect(service.login(loginInput)).rejects.toBe(error);
+    },
+  );
 });

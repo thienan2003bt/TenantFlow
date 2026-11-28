@@ -5,9 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth refactor verification on 28 November 2026 passed typecheck, lint, formatting, 257 unit tests,
+Auth credential-check verification on 28 November 2026 passed typecheck, lint, formatting, 274 unit tests,
 45 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 15 isolated PostgreSQL cases passed; the disposable container and storage were removed.
+All 22 isolated PostgreSQL cases passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -32,7 +32,10 @@ Compiled-runtime checks passed, and pinned password-list/additions/license hashe
 npm.cmd run test:db uses a guarded, disposable PostgreSQL 17 instance.
 It verifies migration apply/revert/reapply, defaults, real password hashes, duplicate credential preservation,
 rollback and overlapping unique-email transactions.
-Draft login checks verify the separately stored password hash, wrong-password rejection and missing-credential denial.
+Draft login checks verify canonical-email matching, all five account states, separately stored password hashes,
+wrong-password rejection, unknown/missing-credential denial and login with a now-blocklisted stored password.
+Unit checks cover both persistence boundaries, generic denial after real/dummy verification and verifier failures.
+The dummy digest is tested against the current Argon2 hashing parameters.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -47,8 +50,8 @@ The agent verified Swagger Try it out returning 202 and no-store in a browser ag
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-The login draft still lacks session issuance, eligibility enforcement and dummy verification. Its preserved one-hour
-limit window does not yet meet the accepted ten-per-minute target; these remain checkpoint 1 feature work.
+The login draft still lacks session issuance and transactional eligibility/credential rechecks. Its preserved one-hour
+limit window and extra success-message field do not yet match the accepted HTTP contract. These remain checkpoint 1 work.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.
 

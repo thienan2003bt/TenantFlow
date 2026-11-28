@@ -9,7 +9,9 @@ Registration is implemented and covered by automated HTTP and PostgreSQL tests.
 It creates a pending account, preserves credentials on duplicate input and creates no session.
 The developer has reported passing the six-request browser registration sequence.
 
-A draft login route checks stored credentials and returns caller fields; it does not yet issue sessions.
+A draft login route looks up canonical email, verifies the stored password and allows only active/pending accounts.
+Unknown accounts and missing credentials execute dummy verification before generic denial.
+The route returns caller fields; it does not yet issue sessions.
 The complete login contract, caller read, session renewal and logout remain unfinished.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).

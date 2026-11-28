@@ -177,7 +177,8 @@ Non-HTTP callers validate through RegisterDto.fromUnknown or LoginDto.fromUnknow
 AuthService owns registration and the draft credential-check workflow.
 Registration applies the blocklist and hashing before its transaction; login verifies the stored hash without a blocklist check.
 Only the precise canonical-email unique conflict is accepted as a duplicate.
-Recognized transaction connection failures become PersistenceUnavailableError with the original cause retained.
+Recognized registration-transaction and login-lookup connection failures become PersistenceUnavailableError
+with the original cause retained. Both user and credential lookups share that persistence boundary.
 The filter returns 503 for that marker and 500 for unsupported failures. Transactions are not retried.
 
 PasswordBlocklistService loads checksum-pinned local assets at construction and fails closed on invalid data.
@@ -191,7 +192,10 @@ DTOs live in auth/dto/, entity mappings in auth/entities/, and password services
 Tests stay beside their code. No controller-local filter or separate registration/login guard is required.
 
 The refactor preserves the draft login's ten-attempt, one-hour window. The accepted ten-per-minute target,
-account eligibility, dummy verification and session issuance remain checkpoint 1 implementation work.
+transactional eligibility/credential rechecks and session issuance remain checkpoint 1 implementation work.
+The credential-check increment now enforces active/pending eligibility after stored-hash verification.
+Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
+the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.
 
 Runtime and migration CLI share explicit registrations. Keep synchronize and migrationsRun false.
 Build through Nest, which performs the chosen alias rewrite.

@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoint 1 in progress; credential checking and the shared auth refactor are verified; session issuance remains unfinished. Created: 28 November 2026.
+Status: checkpoint 1 in progress; canonical lookup, credential verification and account eligibility are verified; session issuance remains unfinished. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -209,14 +209,14 @@ do not create a production activation shortcut or silently mark development user
 
 ## Current next action and completion record
 
-Next: the developer prepares `feat/auth-login-sessions` from an up-to-date `dev`, carrying this unstaged plan forward.
-Do not implement on the completed registration branch. Git synchronization/branch changes remain developer actions.
-Then complete checkpoint 1: login input, credential verification and committed session/cookie issuance.
+Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
+Next: complete checkpoint 1 with transactional user/credential rechecks, committed opaque-session creation and cookie issuance.
+Canonical lookup, no login blocklist check, real/dummy verification, eligibility denial and safe lookup failures are verified.
 
-PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current refactor checks pass: 257 unit, 45 HTTP,
-15 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
-The draft login's one-hour rate window is preserved here; the accepted 60-second target, eligibility, dummy
-verification and session issuance remain unfinished. No checkpoint is marked complete by this refactor.
+PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current checks pass: 274 unit, 45 HTTP,
+22 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+The accepted 60-second login limit, exact success body, session issuance and transactional rechecks remain unfinished.
+The current one-hour window is unchanged by this service review. Checkpoint 1 is not yet complete.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references

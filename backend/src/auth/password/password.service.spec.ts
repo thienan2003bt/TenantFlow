@@ -1,5 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import * as Argon2 from "argon2";
+import { vi, type MockInstance } from "vitest";
 import { PasswordService } from "./password.service.js";
 
 describe("PasswordService", () => {
@@ -74,6 +75,35 @@ describe("PasswordService", () => {
 
     expect(await service.verify("test-only passphrase", encodedHash)).toBe(true);
     expect(await service.verify("different passphrase", encodedHash)).toBe(false);
+  });
+
+  it("uses one valid maintained dummy hash with current work factors and returns no authorization result", async () => {
+    const verification: MockInstance<PasswordService["verify"]> = vi.spyOn(service, "verify");
+    await expect(service.verifyDummy("unrelated supplied password")).resolves.toBeUndefined();
+    await expect(service.verifyDummy("TenantFlow dummy verification only.")).resolves.toBeUndefined();
+    expect(verification).toHaveBeenCalledTimes(2);
+    const firstDigest: string = verification.mock.calls[0][1];
+    const secondDigest: string = verification.mock.calls[1][1];
+    expect(firstDigest).toBe(secondDigest);
+    expect(firstDigest).toMatch(/^\$argon2id\$v=19\$/);
+    const currentDigest: string = await service.hash("current hashing policy probe");
+    const parameters: Record<string, number> = Object.fromEntries(
+      currentDigest
+        .split("$")[3]
+        .split(",")
+        .map((parameter) => {
+          const [key, value]: string[] = parameter.split("=");
+          return [key, Number(value)];
+        }),
+    );
+    expect(firstDigest.split("$").slice(1, 3)).toEqual(currentDigest.split("$").slice(1, 3));
+    expect(
+      Argon2.needsRehash(firstDigest, {
+        memoryCost: parameters.m,
+        timeCost: parameters.t,
+        parallelism: parameters.p,
+      }),
+    ).toBe(false);
   });
 
   it("rejects malformed persisted hashes as errors rather than password mismatches", async () => {

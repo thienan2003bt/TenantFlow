@@ -10,6 +10,7 @@ import { ValidationModule } from "../src/validation/validation.module.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { UserStatus } from "@enums/user-status.enum.ts";
 import { RegisterDto } from "../src/auth/dto/register.dto.js";
 import { LoginDto } from "../src/auth/dto/login.dto.js";
 import { AuthService, type AuthUser } from "../src/auth/auth.service.js";
@@ -99,12 +100,59 @@ describe("AuthService with isolated PostgreSQL", () => {
   it("reads the separately mapped password hash when checking login credentials", async () => {
     await service.register(input);
     const login: AuthService = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
-    const result: AuthUser = await login.login(LoginDto.fromUnknown({ email: input.email, password }));
+    const result: AuthUser = await login.login(
+      LoginDto.fromUnknown({ email: "  ALICE.SMITH+REGISTER@example.COM  ", password }),
+    );
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
     expect(result).toEqual({ id: user.id, email: user.email, status: user.status, emailVerified: false });
     await expect(
       login.login(LoginDto.fromUnknown({ email: input.email, password: "Wrong-Password-7391!" })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it.each([
+    UserStatus.ACTIVE,
+    UserStatus.PENDING_VERIFICATION,
+    UserStatus.INACTIVE,
+    UserStatus.FROZEN,
+    UserStatus.DELETED,
+  ])("enforces stored account eligibility for %s using real hashes", async (status) => {
+    await service.register(input);
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+    const verifiedAt: Date | null = status === UserStatus.ACTIVE ? new Date() : null;
+    await dataSource.getRepository(User).update(user.id, {
+      status,
+      emailVerifiedAt: verifiedAt,
+      deletedAt: status === UserStatus.DELETED ? new Date() : null,
+    });
+    const loginInput: LoginDto = LoginDto.fromUnknown({ email: input.email.toLowerCase(), password });
+    if (status === UserStatus.ACTIVE || status === UserStatus.PENDING_VERIFICATION) {
+      await expect(service.login(loginInput)).resolves.toEqual({
+        id: user.id,
+        email: user.email,
+        status,
+        emailVerified: verifiedAt !== null,
+      });
+    } else {
+      await expect(service.login(loginInput)).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+    expect((await dataSource.getRepository(User).findOneByOrFail({ id: user.id })).status).toBe(status);
+  });
+
+  it("performs safe denial for unknown canonical email using the real dummy verifier", async () => {
+    await expect(
+      service.login(LoginDto.fromUnknown({ email: "unknown@example.com", password })),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it("accepts a matching stored password even if it is now on the registration blocklist", async () => {
+    await service.register(input);
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+    const storedPasswordHash: string = await passwords.hash("Password1!");
+    await dataSource.getRepository(PasswordCredential).update(user.id, { passwordHash: storedPasswordHash });
+    await expect(
+      service.login(LoginDto.fromUnknown({ email: input.email, password: "Password1!" })),
+    ).resolves.toMatchObject({ id: user.id });
   });
 
   it("rejects login when the user has no password credential instead of verifying an empty hash", async () => {

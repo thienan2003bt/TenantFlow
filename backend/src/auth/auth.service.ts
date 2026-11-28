@@ -10,6 +10,7 @@ import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { User } from "./entities/user.entity.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import type { LoginDto } from "./dto/login.dto.js";
+import { UserStatus } from "@enums/user-status.enum.ts";
 
 export interface AuthUser {
   id: string;
@@ -53,40 +54,51 @@ export class AuthService {
     }
   }
 
-  /**
-   * Handles the login process for a user based on the provided email and password.
-   * @param input - The login input data transfer object containing email and password.
-   * @returns Safe caller information when the supplied credentials match.
-   * @throws UnauthorizedException if the email or password is invalid.
-   */
+  /** Checks validated credentials and returns safe caller fields; session issuance is the next increment. */
   async login(input: LoginDto): Promise<AuthUser> {
     const { email, password }: LoginDto = input;
-    this.passwordBlocklistService.assertAllowed(password);
+    const emailCanonical: string = email.toLowerCase();
+    let foundUser: User | null;
+    let credential: PasswordCredential | null = null;
 
-    const foundUser: User | null = await this.dataSource
-      .getRepository(User)
-      .createQueryBuilder("user")
-      .where("user.email = :email", { email })
-      .getOne();
-    if (foundUser === null) {
+    // Classify failures only around database operations, including the credential lookup.
+    try {
+      foundUser = await this.dataSource
+        .getRepository(User)
+        .createQueryBuilder("user")
+        .where("user.emailCanonical = :emailCanonical", { emailCanonical })
+        .getOne();
+      if (foundUser !== null) {
+        credential = await this.dataSource
+          .getRepository(PasswordCredential)
+          .createQueryBuilder("credential")
+          .addSelect("credential.passwordHash")
+          .where("credential.userId = :userId", { userId: foundUser.id })
+          .getOne();
+      }
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+
+    let isPasswordValid: boolean = false;
+    if (credential !== null) {
+      isPasswordValid = await this.passwordService.verify(password, credential.passwordHash);
+    } else {
+      await this.passwordService.verifyDummy(password);
+    }
+    if (
+      foundUser === null ||
+      isPasswordValid === false ||
+      [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(foundUser.status) === false
+    ) {
       throw new UnauthorizedException("Invalid email or password.");
     }
 
-    const credential: PasswordCredential | null = await this.dataSource
-      .getRepository(PasswordCredential)
-      .createQueryBuilder("credential")
-      .addSelect("credential.passwordHash")
-      .where("credential.userId = :userId", { userId: foundUser.id })
-      .getOne();
-    if (credential === null) {
-      throw new UnauthorizedException("Invalid email or password.");
-    }
-
-    const isPasswordValid: boolean = await this.passwordService.verify(password, credential.passwordHash);
-    if (!isPasswordValid) {
-      throw new UnauthorizedException("Invalid email or password.");
-    }
-
+    // Next increment: lock/recheck current eligibility and credentials while creating a PostgreSQL-backed
+    // opaque session, then issue its HttpOnly cookie after commit. JWTs are not part of the accepted design.
     return {
       id: foundUser.id,
       email: foundUser.email,
