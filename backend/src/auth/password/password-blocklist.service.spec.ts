@@ -2,11 +2,10 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AuthInputError } from "../errors/auth-input.error.js";
-import { parseAuthInput } from "./auth-input.js";
-import { AuthModule } from "./auth.module.js";
-import { RegistrationService } from "./registration.service.js";
-import { LoginService } from "./login.service.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
+import { parseAuthInput } from "../dto/auth-input.js";
+import { AuthModule } from "../auth.module.js";
+import { AuthService } from "../auth.service.js";
 import { PasswordBlocklistService } from "./password-blocklist.service.js";
 
 const dataDirectory = new URL("./data/password-blocklist/", import.meta.url);
@@ -22,9 +21,7 @@ describe("PasswordBlocklistService bundled data", () => {
 
   beforeAll(async () => {
     module = await Test.createTestingModule({ imports: [AuthModule] })
-      .overrideProvider(RegistrationService)
-      .useValue({})
-      .overrideProvider(LoginService)
+      .overrideProvider(AuthService)
       .useValue({})
       .compile();
     service = module.get(PasswordBlocklistService);

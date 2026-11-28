@@ -6,20 +6,18 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { AuthController } from "../src/auth/auth.controller.js";
-import { RegistrationExceptionFilter } from "../src/auth/registration-exception.filter.js";
 import { ValidationModule } from "../src/validation/validation.module.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { RegistrationService } from "../src/auth/registration.service.js";
-import { RegisterDto } from "../src/auth/register.dto.js";
-import { LoginDto } from "../src/auth/login.dto.js";
-import { LoginService, type LoginDraftResponse } from "../src/auth/login.service.js";
-import { PasswordService } from "../src/auth/password.service.js";
-import { PasswordBlocklistService } from "../src/auth/password-blocklist.service.js";
-import { PasswordCredential } from "../src/auth/password-credential.entity.js";
-import { Session } from "../src/auth/session.entity.js";
-import { User } from "../src/auth/user.entity.js";
+import { RegisterDto } from "../src/auth/dto/register.dto.js";
+import { LoginDto } from "../src/auth/dto/login.dto.js";
+import { AuthService, type AuthUser } from "../src/auth/auth.service.js";
+import { PasswordService } from "../src/auth/password/password.service.js";
+import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
+import { PasswordCredential } from "../src/auth/entities/password-credential.entity.js";
+import { Session } from "../src/auth/entities/session.entity.js";
+import { User } from "../src/auth/entities/user.entity.js";
 import { createDatabaseOptions } from "../src/database/database.options.js";
 
 const env: NodeJS.ProcessEnv = process.env;
@@ -46,9 +44,9 @@ const options: DataSourceOptions = {
 const password: string = "  Allowed-Reg-7391!  ";
 const input: RegisterDto = RegisterDto.fromUnknown({ email: " Alice.Smith+register@Example.com ", password });
 
-describe("RegistrationService with isolated PostgreSQL", () => {
+describe("AuthService with isolated PostgreSQL", () => {
   let dataSource: DataSource;
-  let service: RegistrationService;
+  let service: AuthService;
   const passwords: PasswordService = new PasswordService();
   let migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
 
@@ -64,7 +62,7 @@ describe("RegistrationService with isolated PostgreSQL", () => {
     );
     await dataSource.runMigrations();
     migrationReport = { pendingBefore, pendingAfter, revertedTables: rows.map((row) => row.tablename) };
-    service = new RegistrationService(new PasswordBlocklistService(), passwords, dataSource);
+    service = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
   });
 
   beforeEach(async () => {
@@ -90,14 +88,7 @@ describe("RegistrationService with isolated PostgreSQL", () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [
-        RegistrationExceptionFilter,
-        { provide: RegistrationService, useValue: service },
-        {
-          provide: LoginService,
-          useValue: new LoginService(new PasswordBlocklistService(), passwords, dataSource),
-        },
-      ],
+      providers: [{ provide: AuthService, useValue: service }],
     }).compile();
     const app: NestExpressApplication = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
     configureHttpApplication(app);
@@ -107,13 +98,10 @@ describe("RegistrationService with isolated PostgreSQL", () => {
 
   it("reads the separately mapped password hash when checking login credentials", async () => {
     await service.register(input);
-    const login: LoginService = new LoginService(new PasswordBlocklistService(), passwords, dataSource);
-    const result: LoginDraftResponse = await login.login(LoginDto.fromUnknown({ email: input.email, password }));
+    const login: AuthService = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
+    const result: AuthUser = await login.login(LoginDto.fromUnknown({ email: input.email, password }));
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
-    expect(result).toEqual({
-      message: "Login successful.",
-      user: { id: user.id, email: user.email, status: user.status, emailVerified: false },
-    });
+    expect(result).toEqual({ id: user.id, email: user.email, status: user.status, emailVerified: false });
     await expect(
       login.login(LoginDto.fromUnknown({ email: input.email, password: "Wrong-Password-7391!" })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -123,7 +111,7 @@ describe("RegistrationService with isolated PostgreSQL", () => {
     await service.register(input);
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
     await dataSource.getRepository(PasswordCredential).delete({ userId: user.id });
-    const login: LoginService = new LoginService(new PasswordBlocklistService(), passwords, dataSource);
+    const login: AuthService = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
     await expect(login.login(LoginDto.fromUnknown({ email: input.email, password }))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
@@ -371,7 +359,7 @@ describe("RegistrationService with isolated PostgreSQL", () => {
     const closed: DataSource = new DataSource(options);
     await closed.initialize();
     await closed.destroy();
-    const unavailable: RegistrationService = new RegistrationService(new PasswordBlocklistService(), passwords, closed);
+    const unavailable: AuthService = new AuthService(new PasswordBlocklistService(), passwords, closed);
     await expect(unavailable.register(input)).rejects.toBeInstanceOf(Error);
     expect(await dataSource.getRepository(User).count()).toBe(0);
   });

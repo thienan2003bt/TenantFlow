@@ -9,7 +9,7 @@ This directory contains public common-password data, not real user credentials. 
 
 ## Runtime and build
 
-Nest's `compilerOptions.assets` copies this directory from `src/auth/data/password-blocklist/` to `dist/auth/data/password-blocklist/`. The service uses `new URL(..., import.meta.url)`, so source and compiled loading work without relying on the shell's working directory. Restart the provider after a reviewed update; request handling does not reload files.
+Nest's `compilerOptions.assets` copies this directory from `src/auth/password/data/password-blocklist/` to `dist/auth/password/data/password-blocklist/`. The service uses `new URL(..., import.meta.url)`, so source and compiled loading work without relying on the shell's working directory. Restart the provider after a reviewed update; request handling does not reload files.
 
 The service pins SHA-256 values independently in source. The UTF-8/LF files use one exact password per line. Do not trim entries or add comments to the text files. Empty separator lines are ignored; spaces within nonempty lines remain significant. This baseline is not comprehensive breach screening. Invoke it after structural parsing on registration/password replacement; login must not block existing credentials merely because they are now listed.
 
@@ -21,4 +21,4 @@ Next review: **24 December 2026**. Review updates monthly, not during applicatio
 2. Preserve the downloaded bytes. Compute SHA-256 for both password assets, update the expected service digests and metadata, and maintain the license/provenance. Review additions to the separate project list.
 3. Update reviewedOn and nextReviewDue, then run `npm.cmd run check`. Its final compiled smoke checks byte-for-byte asset copying and loading from another working directory. `npm.cmd run test:blocklist:build` runs that build check separately.
 
-The accepted input/API policy remains in [backend requirements](../../../../../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract); general commands remain in the [backend README](../../../../README.md).
+The accepted input/API policy remains in [backend requirements](../../../../../../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract); general commands remain in the [backend README](../../../../../README.md).

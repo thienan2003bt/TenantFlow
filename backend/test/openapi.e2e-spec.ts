@@ -5,21 +5,21 @@ import { getDataSourceToken } from "@nestjs/typeorm";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { AppModule } from "../src/app.module.js";
-import { parseAuthInput } from "../src/auth/auth-input.js";
-import { RegistrationService } from "../src/auth/registration.service.js";
+import { parseAuthInput } from "../src/auth/dto/auth-input.js";
+import { AuthService } from "../src/auth/auth.service.js";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
 import { configureOpenApi } from "../src/http/configure-openapi.js";
 
 describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
   let app: NestExpressApplication;
-  let register: Mock<RegistrationService["register"]>;
+  let register: Mock<AuthService["register"]>;
 
   beforeEach(async () => {
-    register = vi.fn<RegistrationService["register"]>().mockResolvedValue(undefined);
+    register = vi.fn<AuthService["register"]>().mockResolvedValue(undefined);
     const module: TestingModule = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(getDataSourceToken())
       .useValue({ manager: {}, isInitialized: false })
-      .overrideProvider(RegistrationService)
+      .overrideProvider(AuthService)
       .useValue({ register })
       .compile();
     app = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
@@ -91,6 +91,19 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
       "#/components/schemas/RegistrationAcceptedResponse",
     );
     expect(document.paths["/health-check"].get.responses[200].content["text/plain"].schema.type).toBe("string");
+    const loginSchema: request.Response["body"] = document.components.schemas.LoginDto;
+    expect(loginSchema.required.sort()).toEqual(["email", "password"]);
+    expect(loginSchema.additionalProperties).toBe(false);
+    expect(loginSchema.properties.password.description).toContain("does not check the password blocklist");
+    const loginOperation: request.Response["body"] = document.paths["/auth/login"].post;
+    expect(loginOperation.responses[200].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/LoginAcceptedResponse",
+    );
+    for (const route of [operation, loginOperation]) {
+      expect(route.responses[400].content["application/json"].schema.$ref).toBe("#/components/schemas/ErrorResponse");
+      expect(route.responses[429].headers["Retry-After"].schema.minimum).toBe(1);
+    }
+    expect(document.components.schemas.AuthUserResponse.properties).not.toHaveProperty("passwordHash");
     expect(document.components.schemas).not.toHaveProperty("User");
     expect(register).not.toHaveBeenCalled();
   });

@@ -1,5 +1,5 @@
 import { isEmail, isStrongPassword } from "class-validator";
-import { AuthInputError } from "../errors/auth-input.error.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
 
 export interface ParsedAuthInput {
   email: string;

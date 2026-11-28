@@ -1,7 +1,7 @@
 import { BadRequestException, type ArgumentMetadata } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
-import { AuthInputError } from "../errors/auth-input.error.js";
-import { RequestValidationPipe } from "../validation/request-validation.pipe.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
+import { RequestValidationPipe } from "../../validation/request-validation.pipe.js";
 import { RegisterDto } from "./register.dto.js";
 
 const email: string = "  Alice.Smith+registration@Example.com  ";

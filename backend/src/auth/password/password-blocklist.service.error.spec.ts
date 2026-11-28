@@ -1,7 +1,7 @@
 import { Test } from "@nestjs/testing";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthInputError } from "../errors/auth-input.error.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
 import { PasswordBlocklistService } from "./password-blocklist.service.js";
 
 vi.mock("node:fs", async (importOriginal) => {

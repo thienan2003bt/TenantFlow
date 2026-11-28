@@ -6,7 +6,7 @@ import type { Express } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from "vitest";
 import { AppModule } from "../src/app.module.js";
-import { RegistrationService } from "../src/auth/registration.service.js";
+import { AuthService } from "../src/auth/auth.service.js";
 import {
   configureHttpApplication,
   FRONTEND_ORIGIN,
@@ -18,14 +18,14 @@ const input: { email: string; password: string } = { email: "alice@example.com",
 
 describe("Registration request protections (AppModule, persistence/service stubbed)", () => {
   let app: NestExpressApplication;
-  let register: Mock<RegistrationService["register"]>;
+  let register: Mock<AuthService["register"]>;
 
   beforeEach(async () => {
-    register = vi.fn<RegistrationService["register"]>().mockResolvedValue(undefined);
+    register = vi.fn<AuthService["register"]>().mockResolvedValue(undefined);
     const module: TestingModule = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(getDataSourceToken())
       .useValue({ manager: {}, isInitialized: false })
-      .overrideProvider(RegistrationService)
+      .overrideProvider(AuthService)
       .useValue({ register })
       .compile();
     app = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);

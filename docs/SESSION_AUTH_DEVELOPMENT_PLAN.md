@@ -1,7 +1,7 @@
 # Session authentication overview
 
 The backend owns local accounts and credentials. The frontend still uses Stack Auth.
-This page explains the current structure; implementation plans belong in the chat.
+This page explains the current structure. The explicitly requested [PR plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md) tracks the login/session work.
 
 ## Current behavior
 
@@ -9,19 +9,23 @@ Registration is implemented and covered by automated HTTP and PostgreSQL tests.
 It creates a pending account, preserves credentials on duplicate input and creates no session.
 The developer has reported passing the six-request browser registration sequence.
 
-Login, caller read, session renewal and logout are not implemented.
+A draft login route checks stored credentials and returns caller fields; it does not yet issue sessions.
+The complete login contract, caller read, session renewal and logout remain unfinished.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
 ## Request path
 
 Shared HTTP setup applies CORS, native CSRF and body checks.
-The registration guard limits admitted requests before the global pipe creates RegisterDto.
-RegistrationService checks the blocklist, hashes the exact password and writes both records in one transaction.
-Filters return fixed safe errors; passwords and database details stay out of responses and logs.
+One RateLimitGuard reads route-specific count/window metadata before the global pipe constructs a credential DTO.
+RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
+AuthService coordinates registration and credential checks with shared injected dependencies.
+Registration checks the blocklist, hashes the exact password and writes both records in one transaction.
+A global filter and shared error definitions return fixed safe responses without credentials or database details.
 
-Feature code is in backend/src/auth/. Shared transport setup is in backend/src/http/,
-and global validation is in backend/src/validation/.
+The auth controller and service remain at backend/src/auth/. DTOs, entities and password code are grouped beneath it.
+auth-endpoint.ts composes response documentation and admission policy so handlers stay short.
+Shared transport, rate limiting and error responses are in backend/src/http/; global validation is in backend/src/validation/.
 
 ## Reading order
 

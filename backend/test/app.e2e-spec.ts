@@ -5,7 +5,7 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types.js";
 import { getDataSourceToken } from "@nestjs/typeorm";
-import { AppModule } from "./../src/app.module.js";
+import { AppModule } from "../src/app.module.js";
 
 describe("AppController (HTTP smoke, database stubbed)", () => {
   let app: INestApplication<App>;

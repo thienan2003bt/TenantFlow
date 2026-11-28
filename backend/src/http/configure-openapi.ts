@@ -21,10 +21,12 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
     .build();
   const documentFactory: () => OpenAPIObject = () => {
     const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
-    const inputSchema: SchemaObject | ReferenceObject | undefined = document.components?.schemas?.RegisterDto;
-    // The custom input validator rejects unknown keys; reflection cannot infer that rule.
-    if (inputSchema && !("$ref" in inputSchema)) {
-      inputSchema.additionalProperties = false;
+    // The shared validator rejects unknown keys; reflection cannot infer that rule.
+    for (const name of ["RegisterDto", "LoginDto"]) {
+      const inputSchema: SchemaObject | ReferenceObject | undefined = document.components?.schemas?.[name];
+      if (inputSchema && !("$ref" in inputSchema)) {
+        inputSchema.additionalProperties = false;
+      }
     }
     return document;
   };

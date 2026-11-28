@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { AuthInputError } from "../errors/auth-input.error.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
 
 const requiredAssets = [
   {

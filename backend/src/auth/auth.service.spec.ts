@@ -4,12 +4,12 @@ import { EntityManager, QueryFailedError } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
-import { PasswordBlocklistService } from "./password-blocklist.service.js";
-import { PasswordCredential } from "./password-credential.entity.js";
-import { PasswordService } from "./password.service.js";
-import { RegistrationService } from "./registration.service.js";
-import { User } from "./user.entity.js";
-import { RegisterDto } from "./register.dto.js";
+import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
+import { PasswordCredential } from "./entities/password-credential.entity.js";
+import { PasswordService } from "./password/password.service.js";
+import { AuthService } from "./auth.service.js";
+import { User } from "./entities/user.entity.js";
+import { RegisterDto } from "./dto/register.dto.js";
 
 const input: RegisterDto = RegisterDto.fromUnknown({
   email: "  Alice.Smith+register@Example.com  ",
@@ -23,9 +23,9 @@ const failureFor: (fields: Record<string, unknown>) => QueryFailedError = (field
     Object.assign(new Error("Synthetic database failure"), fields),
   );
 
-describe("RegistrationService", () => {
+describe("AuthService", () => {
   let module: TestingModule;
-  let service: RegistrationService;
+  let service: AuthService;
   let insert: ReturnType<typeof vi.fn>;
   let transaction: ReturnType<typeof vi.fn>;
   let assertAllowed: ReturnType<typeof vi.fn>;
@@ -39,13 +39,13 @@ describe("RegistrationService", () => {
     hashPassword = vi.fn().mockResolvedValue(hash);
     module = await Test.createTestingModule({
       providers: [
-        RegistrationService,
+        AuthService,
         { provide: PasswordBlocklistService, useValue: { assertAllowed } },
         { provide: PasswordService, useValue: { hash: hashPassword } },
         { provide: getDataSourceToken(), useValue: { transaction } },
       ],
     }).compile();
-    service = module.get(RegistrationService);
+    service = module.get(AuthService);
   });
 
   afterEach(async () => {

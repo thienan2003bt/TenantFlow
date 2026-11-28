@@ -1,5 +1,5 @@
 import { ValidatorConstraint, type ValidatorConstraintInterface } from "class-validator";
-import { AuthInputError } from "../errors/auth-input.error.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
 import { parseAuthEmail, parseAuthPassword } from "./auth-input.js";
 
 @ValidatorConstraint({ name: "authEmail", async: false })

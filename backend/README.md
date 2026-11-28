@@ -1,7 +1,8 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes GET /, GET /health-check and POST /auth/register.
+It exposes GET /, GET /health-check, POST /auth/register and a draft POST /auth/login credential check.
+The login draft does not yet create sessions or fulfill the complete accepted login contract.
 The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
@@ -68,7 +69,7 @@ Registration issues no session cookie and sends no email.
 The [auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns exact input and persistence rules.
 
-Shared request processing runs security/media/body checks, then the registration guard, global DTO validation
+Shared request processing runs security/media/body checks, then the configured RateLimitGuard, global DTO validation
 and the service. The service checks the blocklist, hashes the exact password and opens the transaction.
 
 The local policy permits credentialed CORS only from http://localhost:3000 and uses native Nest CSRF protection.
@@ -168,18 +169,29 @@ It does not run database tests or modify the Git index.
 ## Code boundaries
 
 ValidationModule registers APP_PIPE once. Controllers use concrete DTO classes with plain @Body().
-DTO constraints reuse the email/password functions in auth-input.ts.
+RegisterDto and LoginDto inherit AuthCredentialsDto in src/auth/dto/.
+Their constraints reuse the email/password functions in dto/auth-input.ts.
 Reserved and inherited Object-method keys are rejected before transformation can discard them.
-Non-HTTP callers validate through RegisterDto.fromUnknown before calling RegistrationService.
+Non-HTTP callers validate through RegisterDto.fromUnknown or LoginDto.fromUnknown before calling AuthService.
 
-The service owns blocklist policy, hashing and the transaction.
+AuthService owns registration and the draft credential-check workflow.
+Registration applies the blocklist and hashing before its transaction; login verifies the stored hash without a blocklist check.
 Only the precise canonical-email unique conflict is accepted as a duplicate.
 Recognized transaction connection failures become PersistenceUnavailableError with the original cause retained.
 The filter returns 503 for that marker and 500 for unsupported failures. Transactions are not retried.
 
 PasswordBlocklistService loads checksum-pinned local assets at construction and fails closed on invalid data.
 It uses exact strings and performs no runtime downloads.
-The [asset guide](src/auth/data/password-blocklist/README.md) owns provenance, license and updates.
+The [asset guide](src/auth/password/data/password-blocklist/README.md) owns provenance, license and updates.
+
+AuthController delegates to AuthService. auth-endpoint.ts owns per-route admission policies and composed OpenAPI responses.
+The single http/RateLimitGuard reads each endpoint's key, limit and windowMs; buckets are independent by key and socket IP.
+http/error-response.ts defines safe error bodies/examples used by the global RequestExceptionFilter and OpenAPI.
+DTOs live in auth/dto/, entity mappings in auth/entities/, and password services/assets in auth/password/.
+Tests stay beside their code. No controller-local filter or separate registration/login guard is required.
+
+The refactor preserves the draft login's ten-attempt, one-hour window. The accepted ten-per-minute target,
+account eligibility, dummy verification and session issuance remain checkpoint 1 implementation work.
 
 Runtime and migration CLI share explicit registrations. Keep synchronize and migrationsRun false.
 Build through Nest, which performs the chosen alias rewrite.

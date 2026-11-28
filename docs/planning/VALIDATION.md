@@ -5,10 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-The full review on 25 November 2026 passed typecheck, lint, formatting, 231 tests,
+Auth refactor verification on 28 November 2026 passed typecheck, lint, formatting, 257 unit tests,
 45 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 13 isolated PostgreSQL cases passed before the Swagger addition; their disposable container/storage were removed.
-The Swagger change has no schema or persistence changes; that database suite was not rerun for it.
+All 15 isolated PostgreSQL cases passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -23,7 +22,9 @@ It also verifies copied blocklist assets and compiled loading outside the source
 Swagger checks cover generated input/response schemas, development-only routes/assets and same-origin requests
 through the existing validation, CSRF and rate limit.
 
-Regression coverage includes unknown inherited-method fields and browser-readable Retry-After.
+Regression coverage includes inherited credential DTOs, unknown/reserved fields and browser-readable Retry-After.
+One configurable guard is checked for socket identity, independent route buckets, custom windows, reset boundaries
+and method-policy overrides. Shared OpenAPI errors and unchanged public auth responses are also checked.
 Compiled-runtime checks passed, and pinned password-list/additions/license hashes matched their metadata.
 
 ## Database tests
@@ -31,6 +32,7 @@ Compiled-runtime checks passed, and pinned password-list/additions/license hashe
 npm.cmd run test:db uses a guarded, disposable PostgreSQL 17 instance.
 It verifies migration apply/revert/reapply, defaults, real password hashes, duplicate credential preservation,
 rollback and overlapping unique-email transactions.
+Draft login checks verify the separately stored password hash, wrong-password rejection and missing-credential denial.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -44,7 +46,9 @@ The developer reported passing all six browser registration checks.
 The agent verified Swagger Try it out returning 202 and no-store in a browser against a compiled instance
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
-Hosted backend CI, production operation and the unimplemented login/session lifecycle are not covered here.
+Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
+The login draft still lacks session issuance, eligibility enforcement and dummy verification. Its preserved one-hour
+limit window does not yet meet the accepted ten-per-minute target; these remain checkpoint 1 feature work.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.
 

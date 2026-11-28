@@ -9,37 +9,33 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { AuthController } from "./auth.controller.js";
-import { RegistrationService } from "./registration.service.js";
-import { LoginService } from "./login.service.js";
-import { RegisterDto } from "./register.dto.js";
+import { AuthService } from "./auth.service.js";
+import { RegisterDto } from "./dto/register.dto.js";
 import { ValidationModule } from "../validation/validation.module.js";
-import { AuthEmailConstraint } from "./auth-input.constraints.js";
-import { RegistrationExceptionFilter } from "./registration-exception.filter.js";
+import { AuthEmailConstraint } from "./dto/auth-input.constraints.js";
 
 const input: { email: string; password: string } = {
   email: "  Alice+registration@Example.com  ",
   password: "Allowed-Reg-7391!",
 };
 
-describe("AuthController (HTTP, registration service stubbed)", () => {
+describe("AuthController (HTTP, auth service stubbed)", () => {
   let app: INestApplication<App>;
-  let register: Mock<RegistrationService["register"]>;
-  let login: Mock<LoginService["login"]>;
+  let register: Mock<AuthService["register"]>;
+  let login: Mock<AuthService["login"]>;
 
   beforeEach(async () => {
-    register = vi.fn<RegistrationService["register"]>().mockResolvedValue(undefined);
-    login = vi.fn<LoginService["login"]>().mockResolvedValue({
-      message: "Login successful.",
-      user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+    register = vi.fn<AuthService["register"]>().mockResolvedValue(undefined);
+    login = vi.fn<AuthService["login"]>().mockResolvedValue({
+      id: "login-user-id",
+      email: "alice@example.com",
+      status: "pending_verification",
+      emailVerified: false,
     });
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [
-        RegistrationExceptionFilter,
-        { provide: RegistrationService, useValue: { register } },
-        { provide: LoginService, useValue: { login } },
-      ],
+      providers: [{ provide: AuthService, useValue: { register, login } }],
     }).compile();
     const application: NestExpressApplication =
       module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
@@ -51,6 +47,38 @@ describe("AuthController (HTTP, registration service stubbed)", () => {
   afterEach(async () => {
     await app?.close();
     vi.restoreAllMocks();
+  });
+
+  it("preserves the public login response while the service returns only caller data", async () => {
+    const response: request.Response = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send(input)
+      .expect(200)
+      .expect("Cache-Control", "no-store");
+    expect(response.body).toEqual({
+      message: "Login request accepted.",
+      user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+    });
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("keeps login and registration admission buckets independent", async () => {
+    for (let attempt: number = 0; attempt < 10; attempt += 1) {
+      await request(app.getHttpServer()).post("/auth/login").send(input).expect(200);
+    }
+    for (let attempt: number = 0; attempt < 5; attempt += 1) {
+      await request(app.getHttpServer()).post("/auth/register").send(input).expect(202);
+    }
+    const registration: request.Response = await request(app.getHttpServer())
+      .post("/auth/register")
+      .send(input)
+      .expect(429);
+    const loginResponse: request.Response = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send(input)
+      .expect(429);
+    expect(registration.body.message).toBe("Too many registration attempts.");
+    expect(loginResponse.body.message).toBe("Too many login attempts.");
   });
 
   it("returns a safe 401 for an invalid-credentials rejection instead of turning it into a 500", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseAuthInput } from "./auth-input.js";
-import { AuthInputError } from "../errors/auth-input.error.js";
+import { AuthInputError } from "../../errors/auth-input.error.js";
 
 const validEmail = "Alice.Smith+demo@Example.com";
 const validPassword = "Test-only1!";

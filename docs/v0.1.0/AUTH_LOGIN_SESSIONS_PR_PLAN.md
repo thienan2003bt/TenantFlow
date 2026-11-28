@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoint 1 in progress; login DTO/controller scaffolding exists, with no login behavior verified. Created: 28 November 2026.
+Status: checkpoint 1 in progress; credential checking and the shared auth refactor are verified; session issuance remains unfinished. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -22,7 +22,7 @@ The inspected checkout is `C:\Workspace\AnTrieu\TenantFlow`, on `feat/auth-regis
 It was clean before this planning edit. Registration is merged remotely; local branch synchronization remains a developer action.
 Existing registration, Argon2id verification, auth entities, InitialAuth migration, HTTP protections and Swagger are reusable.
 The inspected lockfile selects Nest core/Express 12.1.3 and TypeORM 1.1.2; Nest's installed adapter exposes cookie setters/clearing.
-Login, caller read, session renewal and logout are requirements, not implemented behavior.
+At the registration baseline, login and session behavior were requirements. Current credential checks have test evidence; full login and session workflows remain unfinished.
 
 The [accepted auth contract](../requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns policy. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns architecture.
@@ -30,8 +30,9 @@ The [backend guide](../../backend/README.md) owns runtime commands; the
 [migration guide](../../backend/src/database/migrations/README.md) owns migration safety.
 The [coverage summary](../planning/VALIDATION.md) owns verified feature claims.
 
-This task creates a plan only. The developer owns feature implementation and Git operations.
-No dependency installation, feature code, migration execution, staging, commit, push or PR creation is part of this edit.
+The developer owns remaining feature implementation and Git operations. The requested auth refactor consolidates
+workflow services, validation, rate limiting and response definitions without adding session behavior.
+Dependency installation, retained-database operations, staging, commits, publication and branch changes remain separate actions.
 
 ## PR boundary
 
@@ -74,8 +75,8 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 - [ ] **Objective:** registered users can sign in without changing registration behavior.
 
-- **Action:** add `login.dto.ts`, `login.service.ts`, response DTOs and a login rate-limit guard under
-  `backend/src/auth/`; wire them into the existing `AuthModule` and `AuthController`.
+- **Action:** extend `dto/login.dto.ts`, `AuthService.login` and the shared endpoint policy in `auth-endpoint.ts` under
+  `backend/src/auth/`. Reuse `http/RateLimitGuard` and shared response definitions; keep wiring in `AuthModule`.
   Reuse shared email/password validation, `PasswordService.verify` and explicit secret-column selection.
   Preserve exact passwords and canonical email rules. Do not consult the blocklist during login.
 
@@ -212,7 +213,10 @@ Next: the developer prepares `feat/auth-login-sessions` from an up-to-date `dev`
 Do not implement on the completed registration branch. Git synchronization/branch changes remain developer actions.
 Then complete checkpoint 1: login input, credential verification and committed session/cookie issuance.
 
-PR: no link recorded. Outcome: implementation in progress. Login feature checks: not yet established.
+PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current refactor checks pass: 257 unit, 45 HTTP,
+15 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+The draft login's one-hour rate window is preserved here; the accepted 60-second target, eligibility, dummy
+verification and session issuance remain unfinished. No checkpoint is marked complete by this refactor.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references
