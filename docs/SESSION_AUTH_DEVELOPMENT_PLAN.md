@@ -9,11 +9,11 @@ Registration is implemented and covered by automated HTTP and PostgreSQL tests.
 It creates a pending account, preserves credentials on duplicate input and creates no session.
 The developer has reported passing the six-request browser registration sequence.
 
-A draft login route looks up canonical email, verifies the stored password and allows only active/pending accounts.
+The login route looks up canonical email, verifies the stored password and allows only active/pending accounts.
 Unknown accounts and missing credentials execute dummy verification before generic denial.
-After verification, a transaction locks/rechecks the user and credential and returns current caller fields in data.user.
-The route allows ten attempts per socket IP per minute; it does not yet issue sessions.
-The complete login contract, caller read, session renewal and logout remain unfinished.
+After verification, one transaction locks/rechecks the user and credential and inserts a digest-only session.
+The cookie is written after commit; JSON contains only current caller fields in data.user.
+The route allows ten attempts per socket IP per minute. Session resolution, caller reads, renewal and logout remain unfinished.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
@@ -22,7 +22,8 @@ Their accepted behavior is defined in the
 Shared HTTP setup applies CORS, native CSRF and body checks.
 One RateLimitGuard reads route-specific count/window metadata before the global pipe constructs a credential DTO.
 RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
-AuthService coordinates registration and credential checks with shared injected dependencies.
+AuthService coordinates registration and login with shared injected dependencies.
+SessionService owns session creation through the supplied transaction manager; SessionCookieService owns cookie issuance.
 Registration checks the blocklist, hashes the exact password and writes both records in one transaction.
 A shared success factory and global error filter return { code, message, data, meta? } envelopes.
 Numeric application codes are independent of HTTP status; errors use data: null and omit private causes.

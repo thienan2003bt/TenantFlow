@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { ConfigService } from "@nestjs/config";
+import { SessionService } from "../src/auth/session.service.js";
+import { SessionCookieService } from "../src/auth/session-cookie.service.js";
 import { ApiCode } from "../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
@@ -9,12 +13,12 @@ import type { App } from "supertest/types.js";
 import { AuthController } from "../src/auth/auth.controller.js";
 import { ValidationModule } from "../src/validation/validation.module.js";
 import { setTimeout as delay } from "node:timers/promises";
-import { DataSource, type DataSourceOptions, type QueryRunner } from "typeorm";
+import { DataSource, type DataSourceOptions, type QueryRunner, type EntityManager } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { RegisterDto } from "../src/auth/dto/register.dto.js";
 import { LoginDto } from "../src/auth/dto/login.dto.js";
-import { AuthService, type AuthUser } from "../src/auth/auth.service.js";
+import { AuthService, type LoginResult } from "../src/auth/auth.service.js";
 import { PasswordService } from "../src/auth/password/password.service.js";
 import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
 import { PasswordCredential } from "../src/auth/entities/password-credential.entity.js";
@@ -47,6 +51,91 @@ const password: string = "  Allowed-Reg-7391!  ";
 const input: RegisterDto = RegisterDto.fromUnknown({ email: " Alice.Smith+register@Example.com ", password });
 
 describe("AuthService with isolated PostgreSQL", () => {
+  it("issues distinct HTTP cookies backed only by digests and database deadlines", async () => {
+    await service.register(input);
+    const app: NestExpressApplication = await createHttpApp();
+    try {
+      const credentials: string[] = [];
+      for (let attempt: number = 0; attempt < 2; attempt += 1) {
+        const response: request.Response = await request(app.getHttpServer())
+          .post("/auth/login")
+          .send({ email: input.email, password })
+          .expect(200);
+        const cookie: string = response.headers["set-cookie"][0];
+        const credential: string = /^tenantflow_session_dev=([A-Za-z0-9_-]{43});/.exec(cookie)![1];
+        credentials.push(credential);
+        expect(cookie).toContain("Path=/");
+        expect(cookie).toContain("HttpOnly");
+        expect(cookie).toContain("SameSite=Lax");
+        expect(cookie).not.toContain("Domain=");
+        expect(cookie).not.toContain("Secure");
+        const maxAge: number = Number(/Max-Age=(\d+)/.exec(cookie)![1]);
+        expect(maxAge).toBeGreaterThan(0);
+        expect(maxAge).toBeLessThan(1800);
+        expect(response.body.data).toEqual({
+          user: {
+            id: expect.any(String),
+            email: input.email,
+            status: UserStatus.PENDING_VERIFICATION,
+            emailVerified: false,
+          },
+        });
+        expect(response.text).not.toContain(credential);
+        const session: Session = await dataSource
+          .getRepository(Session)
+          .createQueryBuilder("session")
+          .addSelect("session.credentialDigest")
+          .where("session.credentialDigest = :digest", {
+            digest: createHash("sha256").update(credential, "ascii").digest("hex"),
+          })
+          .getOneOrFail();
+        expect(session.createdAt).toEqual(session.lastSeenAt);
+        expect(session.idleExpiresAt.getTime() - session.createdAt.getTime()).toBe(1_800_000);
+        expect(session.absoluteExpiresAt.getTime() - session.createdAt.getTime()).toBe(86_400_000);
+        expect(session.revokedAt).toBeNull();
+        expect(JSON.stringify(session)).not.toContain(credential);
+      }
+      expect(credentials[0]).not.toBe(credentials[1]);
+      expect(await dataSource.getRepository(Session).count()).toBe(2);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("rolls back an inserted session when issuance fails within the login transaction", async () => {
+    await service.register(input);
+    class FailingSessionService extends SessionService {
+      override async create(manager: EntityManager, userId: string): Promise<never> {
+        await super.create(manager, userId);
+        throw Object.assign(new Error("synthetic issuance failure"), { code: "ECONNRESET" });
+      }
+    }
+    const controlled: AuthService = new AuthService(
+      new PasswordBlocklistService(),
+      passwords,
+      new FailingSessionService(),
+      dataSource,
+    );
+    const app: NestExpressApplication = await createHttpApp(controlled);
+    try {
+      const response: request.Response = await request(app.getHttpServer())
+        .post("/auth/login")
+        .send({ email: input.email, password })
+        .expect(503);
+      expect(response.headers["set-cookie"]).toBeUndefined();
+      expect(response.body).toEqual({
+        code: ApiCode.SERVICE_UNAVAILABLE,
+        message: "Service temporarily unavailable.",
+        data: null,
+      });
+    } finally {
+      await app.close();
+    }
+    expect(await dataSource.getRepository(Session).count()).toBe(0);
+    expect(await dataSource.getRepository(User).count()).toBe(1);
+    expect(await dataSource.getRepository(PasswordCredential).count()).toBe(1);
+  });
+
   let dataSource: DataSource;
   let service: AuthService;
   const passwords: PasswordService = new PasswordService();
@@ -64,7 +153,7 @@ describe("AuthService with isolated PostgreSQL", () => {
     );
     await dataSource.runMigrations();
     migrationReport = { pendingBefore, pendingAfter, revertedTables: rows.map((row) => row.tablename) };
-    service = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
+    service = new AuthService(new PasswordBlocklistService(), passwords, new SessionService(), dataSource);
   });
 
   beforeEach(async () => {
@@ -86,11 +175,15 @@ describe("AuthService with isolated PostgreSQL", () => {
       .getOneOrFail();
   }
 
-  async function createHttpApp(): Promise<NestExpressApplication> {
+  async function createHttpApp(authService: AuthService = service): Promise<NestExpressApplication> {
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: service }],
+      providers: [
+        SessionCookieService,
+        { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
+        { provide: AuthService, useValue: authService },
+      ],
     }).compile();
     const app: NestExpressApplication = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
     configureHttpApplication(app);
@@ -100,12 +193,17 @@ describe("AuthService with isolated PostgreSQL", () => {
 
   it("reads the separately mapped password hash when checking login credentials", async () => {
     await service.register(input);
-    const login: AuthService = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
-    const result: AuthUser = await login.login(
+    const login: AuthService = new AuthService(
+      new PasswordBlocklistService(),
+      passwords,
+      new SessionService(),
+      dataSource,
+    );
+    const result: LoginResult = await login.login(
       LoginDto.fromUnknown({ email: "  ALICE.SMITH+REGISTER@example.COM  ", password }),
     );
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
-    expect(result).toEqual({ id: user.id, email: user.email, status: user.status, emailVerified: false });
+    expect(result.user).toEqual({ id: user.id, email: user.email, status: user.status, emailVerified: false });
     await expect(
       login.login(LoginDto.fromUnknown({ email: input.email, password: "Wrong-Password-7391!" })),
     ).rejects.toBeInstanceOf(UnauthorizedException);
@@ -128,7 +226,8 @@ describe("AuthService with isolated PostgreSQL", () => {
     });
     const loginInput: LoginDto = LoginDto.fromUnknown({ email: input.email.toLowerCase(), password });
     if (status === UserStatus.ACTIVE || status === UserStatus.PENDING_VERIFICATION) {
-      await expect(service.login(loginInput)).resolves.toEqual({
+      const result: LoginResult = await service.login(loginInput);
+      expect(result.user).toEqual({
         id: user.id,
         email: user.email,
         status,
@@ -153,14 +252,19 @@ describe("AuthService with isolated PostgreSQL", () => {
     await dataSource.getRepository(PasswordCredential).update(user.id, { passwordHash: storedPasswordHash });
     await expect(
       service.login(LoginDto.fromUnknown({ email: input.email, password: "Password1!" })),
-    ).resolves.toMatchObject({ id: user.id });
+    ).resolves.toMatchObject({ user: { id: user.id } });
   });
 
   it("rejects login when the user has no password credential instead of verifying an empty hash", async () => {
     await service.register(input);
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
     await dataSource.getRepository(PasswordCredential).delete({ userId: user.id });
-    const login: AuthService = new AuthService(new PasswordBlocklistService(), passwords, dataSource);
+    const login: AuthService = new AuthService(
+      new PasswordBlocklistService(),
+      passwords,
+      new SessionService(),
+      dataSource,
+    );
     await expect(login.login(LoginDto.fromUnknown({ email: input.email, password }))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
@@ -186,8 +290,13 @@ describe("AuthService with isolated PostgreSQL", () => {
         await continuation;
         return matches;
       };
-      const controlled: AuthService = new AuthService(new PasswordBlocklistService(), controlledPasswords, dataSource);
-      const outcome: Promise<PromiseSettledResult<AuthUser>> = Promise.allSettled([
+      const controlled: AuthService = new AuthService(
+        new PasswordBlocklistService(),
+        controlledPasswords,
+        new SessionService(),
+        dataSource,
+      );
+      const outcome: Promise<PromiseSettledResult<LoginResult>> = Promise.allSettled([
         controlled.login(LoginDto.fromUnknown({ email: input.email, password })),
       ]).then(([result]) => result);
       try {
@@ -215,11 +324,11 @@ describe("AuthService with isolated PostgreSQL", () => {
             .update(user.id, { status: UserStatus.ACTIVE, emailVerifiedAt: new Date() });
         }
         proceed();
-        const result: PromiseSettledResult<AuthUser> = await outcome;
+        const result: PromiseSettledResult<LoginResult> = await outcome;
         if (change === "activated") {
           expect(result.status).toBe("fulfilled");
           if (result.status === "fulfilled") {
-            expect(result.value).toMatchObject({ status: UserStatus.ACTIVE, emailVerified: true });
+            expect(result.value.user).toMatchObject({ status: UserStatus.ACTIVE, emailVerified: true });
           }
         } else {
           expect(result.status).toBe("rejected");
@@ -241,7 +350,7 @@ describe("AuthService with isolated PostgreSQL", () => {
     const blocker: QueryRunner = dataSource.createQueryRunner();
     await blocker.connect();
     await blocker.startTransaction();
-    let outcome: Promise<PromiseSettledResult<AuthUser>> | undefined;
+    let outcome: Promise<PromiseSettledResult<LoginResult>> | undefined;
     try {
       if (target === "user") {
         await blocker.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [user.id]);
@@ -273,11 +382,12 @@ describe("AuthService with isolated PostgreSQL", () => {
         ]);
       }
       await blocker.commitTransaction();
-      const result: PromiseSettledResult<AuthUser> = await outcome;
+      const result: PromiseSettledResult<LoginResult> = await outcome;
       expect(result.status).toBe("rejected");
       if (result.status === "rejected") {
         expect(result.reason).toBeInstanceOf(UnauthorizedException);
       }
+      expect(await dataSource.getRepository(Session).count()).toBe(0);
     } finally {
       if (blocker.isTransactionActive) {
         await blocker.rollbackTransaction();
@@ -529,7 +639,12 @@ describe("AuthService with isolated PostgreSQL", () => {
     const closed: DataSource = new DataSource(options);
     await closed.initialize();
     await closed.destroy();
-    const unavailable: AuthService = new AuthService(new PasswordBlocklistService(), passwords, closed);
+    const unavailable: AuthService = new AuthService(
+      new PasswordBlocklistService(),
+      passwords,
+      new SessionService(),
+      closed,
+    );
     await expect(unavailable.register(input)).rejects.toBeInstanceOf(Error);
     expect(await dataSource.getRepository(User).count()).toBe(0);
   });

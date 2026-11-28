@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getDataSourceToken } from "@nestjs/typeorm";
 import { EntityManager, QueryFailedError } from "typeorm";
@@ -7,12 +8,13 @@ import { PersistenceUnavailableError } from "../errors/persistence-unavailable.e
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { PasswordService } from "./password/password.service.js";
-import { AuthService, type AuthUser } from "./auth.service.js";
+import { AuthService, type LoginResult } from "./auth.service.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { UnauthorizedException } from "@nestjs/common";
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { User } from "./entities/user.entity.js";
 import { RegisterDto } from "./dto/register.dto.js";
+import { SessionService } from "./session.service.js";
 
 const input: RegisterDto = RegisterDto.fromUnknown({
   email: "  Alice.Smith+register@Example.com  ",
@@ -43,6 +45,16 @@ describe("AuthService", () => {
     module = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: SessionService,
+          useValue: {
+            create: vi.fn<SessionService["create"]>().mockResolvedValue({
+              credential: "internal-session",
+              expiresInMs: 1_800_000,
+              clockSampleStartedAt: performance.now(),
+            }),
+          },
+        },
         { provide: PasswordBlocklistService, useValue: { assertAllowed } },
         { provide: PasswordService, useValue: { hash: hashPassword } },
         { provide: getDataSourceToken(), useValue: { transaction } },
@@ -308,10 +320,20 @@ describe("AuthService login credential checks", () => {
         return { createQueryBuilder: () => (entity === User ? lockedUserQuery : lockedCredentialQuery) };
       },
     } as unknown as EntityManager;
-    transaction = vi.fn(async (work: (manager: EntityManager) => Promise<AuthUser>) => work(manager));
+    transaction = vi.fn(async (work: (manager: EntityManager) => Promise<LoginResult>) => work(manager));
     module = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: SessionService,
+          useValue: {
+            create: vi.fn<SessionService["create"]>().mockResolvedValue({
+              credential: "internal-session",
+              expiresInMs: 1_800_000,
+              clockSampleStartedAt: performance.now(),
+            }),
+          },
+        },
         { provide: PasswordBlocklistService, useValue: { assertAllowed } },
         { provide: PasswordService, useValue: { verify: verifyPassword, verifyDummy } },
         {
@@ -337,14 +359,20 @@ describe("AuthService login credential checks", () => {
     async (status) => {
       user.status = status;
       user.emailVerifiedAt = status === UserStatus.ACTIVE ? new Date("2026-11-28T00:00:00Z") : null;
-      const result: AuthUser = await service.login(loginInput);
+      const result: LoginResult = await service.login(loginInput);
       expect(userWhere).toHaveBeenCalledExactlyOnceWith("user.emailCanonical = :emailCanonical", {
         emailCanonical: "alice+tag@example.com",
       });
       expect(verifyPassword).toHaveBeenCalledExactlyOnceWith(loginInput.password, credential.passwordHash);
       expect(verifyDummy).not.toHaveBeenCalled();
       expect(assertAllowed).not.toHaveBeenCalled();
-      expect(result).toEqual({ id: user.id, email: user.email, status, emailVerified: status === UserStatus.ACTIVE });
+      expect(module.get(SessionService).create).toHaveBeenCalledExactlyOnceWith(manager, user.id);
+      expect(result.user).toEqual({
+        id: user.id,
+        email: user.email,
+        status,
+        emailVerified: status === UserStatus.ACTIVE,
+      });
     },
   );
 
@@ -386,7 +414,7 @@ describe("AuthService login credential checks", () => {
     });
     await expect(
       service.login(LoginDto.fromUnknown({ email: loginInput.email, password: "Password1!" })),
-    ).resolves.toMatchObject({ id: user.id });
+    ).resolves.toMatchObject({ user: { id: user.id } });
     expect(assertAllowed).not.toHaveBeenCalled();
   });
 
@@ -395,7 +423,7 @@ describe("AuthService login credential checks", () => {
     async (stage) => {
       const error: Error = Object.assign(new Error("sensitive database details"), { code: "ECONNREFUSED" });
       (stage === "user" ? findUser : findCredential).mockRejectedValueOnce(error);
-      const login: Promise<AuthUser> = service.login(loginInput);
+      const login: Promise<LoginResult> = service.login(loginInput);
       await expect(login).rejects.toBeInstanceOf(PersistenceUnavailableError);
       await expect(login).rejects.toHaveProperty("cause", error);
       expect(verifyPassword).not.toHaveBeenCalled();
@@ -481,7 +509,8 @@ describe("AuthService login credential checks", () => {
         email: "ALICE+tag@Example.com",
       }),
     );
-    await expect(service.login(loginInput)).resolves.toMatchObject({
+    const result: LoginResult = await service.login(loginInput);
+    expect(result.user).toMatchObject({
       status: UserStatus.ACTIVE,
       emailVerified: true,
       email: "ALICE+tag@Example.com",
@@ -502,7 +531,7 @@ describe("AuthService login credential checks", () => {
       await continuation;
       return true;
     });
-    const result: Promise<AuthUser> = service.login(loginInput);
+    const result: Promise<LoginResult> = service.login(loginInput);
     await verifying;
     expect(transaction).not.toHaveBeenCalled();
     finish();
@@ -519,12 +548,12 @@ describe("AuthService login credential checks", () => {
       } else if (stage === "credential-lock") {
         findLockedCredential.mockRejectedValueOnce(error);
       } else {
-        transaction.mockImplementationOnce(async (work: (manager: EntityManager) => Promise<AuthUser>) => {
+        transaction.mockImplementationOnce(async (work: (manager: EntityManager) => Promise<LoginResult>) => {
           await work(manager);
           throw error;
         });
       }
-      const result: Promise<AuthUser> = service.login(loginInput);
+      const result: Promise<LoginResult> = service.login(loginInput);
       await expect(result).rejects.toBeInstanceOf(PersistenceUnavailableError);
       await expect(result).rejects.toHaveProperty("cause", error);
     },

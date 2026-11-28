@@ -1,16 +1,17 @@
+import { UserStatus } from "@enums/user-status.enum.ts";
 import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError } from "typeorm";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
-import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
-import { PasswordService } from "./password/password.service.js";
+import type { LoginDto } from "./dto/login.dto.js";
+import type { RegisterDto } from "./dto/register.dto.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { User } from "./entities/user.entity.js";
-import type { RegisterDto } from "./dto/register.dto.js";
-import type { LoginDto } from "./dto/login.dto.js";
-import { UserStatus } from "@enums/user-status.enum.ts";
+import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
+import { PasswordService } from "./password/password.service.js";
+import { type IssuedSession, SessionService } from "./session.service.js";
 
 export interface AuthUser {
   id: string;
@@ -19,11 +20,16 @@ export interface AuthUser {
   emailVerified: boolean;
 }
 
+export interface LoginResult {
+  user: AuthUser;
+  session: IssuedSession;
+}
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(PasswordBlocklistService) private readonly passwordBlocklistService: PasswordBlocklistService,
     @Inject(PasswordService) private readonly passwordService: PasswordService,
+    @Inject(SessionService) private readonly sessionService: SessionService,
     @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
@@ -54,8 +60,8 @@ export class AuthService {
     }
   }
 
-  /** Checks validated credentials and returns safe caller fields; session issuance is the next increment. */
-  async login(input: LoginDto): Promise<AuthUser> {
+  /** Rechecks validated credentials and returns an internal session handoff only after transaction commit. */
+  async login(input: LoginDto): Promise<LoginResult> {
     const { email, password }: LoginDto = input;
     const emailCanonical: string = email.toLowerCase();
     let foundUser: User | null;
@@ -104,7 +110,7 @@ export class AuthService {
     const verifiedCreatedAt: number = credential.createdAt.getTime();
     const verifiedChangedAt: number | undefined = credential.passwordChangedAt?.getTime();
     try {
-      return await this.dataSource.transaction(async (manager: EntityManager): Promise<AuthUser> => {
+      return await this.dataSource.transaction(async (manager: EntityManager): Promise<LoginResult> => {
         // Always lock the user before its credential; password verification stays outside these locks.
         const currentUser: User | null = await manager
           .getRepository(User)
@@ -134,12 +140,17 @@ export class AuthService {
         ) {
           throw new UnauthorizedException("Invalid email or password.");
         }
-        // Session insertion must join this transaction in the next increment, before these locks are released.
+
+        const session: IssuedSession = await this.sessionService.create(manager, currentUser.id);
+
         return {
-          id: currentUser.id,
-          email: currentUser.email,
-          status: currentUser.status,
-          emailVerified: currentUser.emailVerifiedAt !== null,
+          user: {
+            id: currentUser.id,
+            email: currentUser.email,
+            status: currentUser.status,
+            emailVerified: currentUser.emailVerifiedAt !== null,
+          },
+          session,
         };
       });
     } catch (error: unknown) {

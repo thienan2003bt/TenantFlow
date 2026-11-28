@@ -1,3 +1,6 @@
+import { ConfigService } from "@nestjs/config";
+import { performance } from "node:perf_hooks";
+import { SessionCookieService } from "./session-cookie.service.js";
 import { ApiCode } from "../http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../http/configure-http.js";
@@ -10,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockIn
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { AuthController } from "./auth.controller.js";
-import { AuthService } from "./auth.service.js";
+import { AuthService, type LoginResult } from "./auth.service.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { ValidationModule } from "../validation/validation.module.js";
 import { AuthEmailConstraint } from "./dto/auth-input.constraints.js";
@@ -28,15 +31,21 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
   beforeEach(async () => {
     register = vi.fn<AuthService["register"]>().mockResolvedValue(undefined);
     login = vi.fn<AuthService["login"]>().mockResolvedValue({
-      id: "login-user-id",
-      email: "alice@example.com",
-      status: "pending_verification",
-      emailVerified: false,
+      user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+      session: {
+        credential: "internal-cookie-secret",
+        expiresInMs: 1_800_000,
+        clockSampleStartedAt: performance.now(),
+      },
     });
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: { register, login } }],
+      providers: [
+        SessionCookieService,
+        { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
+        { provide: AuthService, useValue: { register, login } },
+      ],
     }).compile();
     const application: NestExpressApplication =
       module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
@@ -50,7 +59,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
     vi.restoreAllMocks();
   });
 
-  it("preserves the public login response while the service returns only caller data", async () => {
+  it("sets an HttpOnly cookie and keeps the internal session out of the public login response", async () => {
     const response: request.Response = await request(app.getHttpServer())
       .post("/auth/login")
       .send(input)
@@ -63,7 +72,38 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
         user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
       },
     });
-    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(response.headers["set-cookie"]?.[0]).toMatch(
+      /^tenantflow_session_dev=internal-cookie-secret;.*HttpOnly; SameSite=Lax/,
+    );
+    expect(response.text).not.toContain("internal-cookie-secret");
+  });
+
+  it("waits for the login service to resolve before writing a cookie", async () => {
+    let announce!: () => void;
+    let finish!: (result: LoginResult) => void;
+    const entered: Promise<void> = new Promise<void>((resolve) => {
+      announce = resolve;
+    });
+    const pending: Promise<LoginResult> = new Promise<LoginResult>((resolve) => {
+      finish = resolve;
+    });
+    login.mockImplementationOnce(() => {
+      announce();
+      return pending;
+    });
+    const write: MockInstance = vi.spyOn(app.get(SessionCookieService), "write");
+    const response: Promise<request.Response> = request(app.getHttpServer())
+      .post("/auth/login")
+      .send(input)
+      .then((result) => result);
+    await entered;
+    expect(write).not.toHaveBeenCalled();
+    finish({
+      user: { id: "user-id", email: "alice@example.com", status: "active", emailVerified: true },
+      session: { credential: "private-secret", expiresInMs: 1_800_000, clockSampleStartedAt: performance.now() },
+    });
+    expect((await response).status).toBe(200);
+    expect(write).toHaveBeenCalledTimes(1);
   });
 
   it("keeps login and registration admission buckets independent", async () => {

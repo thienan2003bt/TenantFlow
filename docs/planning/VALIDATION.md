@@ -33,13 +33,16 @@ Compiled-runtime checks passed, and pinned password-list/additions/license hashe
 npm.cmd run test:db uses a guarded, disposable PostgreSQL 17 instance.
 It verifies migration apply/revert/reapply, defaults, real password hashes, duplicate credential preservation,
 rollback and overlapping unique-email transactions.
-Draft login checks verify canonical-email matching, all five account states, separately stored password hashes,
+Login checks verify canonical-email matching, all five account states, separately stored password hashes,
 wrong-password rejection, unknown/missing-credential denial and login with a now-blocklisted stored password.
 Unit checks cover both persistence boundaries, generic denial after real/dummy verification and verifier failures.
 The dummy digest is tested against the current Argon2 hashing parameters.
 Deterministic barriers verify account, email and credential changes after password verification.
 Real PostgreSQL row-lock waits verify fresh user/credential checks after a concurrent writer commits.
 Unit checks also cover commit failure, lock order and hashing outside the transaction.
+Session checks cover independent random credentials, digest-only storage, database deadlines and insertion rollback.
+HTTP checks verify cookie scope, secret-free JSON and no cookie on failed issuance.
+Cookie unit checks cover production Secure/__Host- scope and remaining lifetime in seconds after commit delays.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -54,8 +57,7 @@ The agent verified Swagger Try it out returning 202 and no-store in a browser ag
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-The login draft still lacks session creation and cookie issuance. These remain checkpoint 1 work.
-The completed transactional recheck must include session insertion before commit in that next increment.
+Login issuance passes automated checks; session resolution, idle renewal and logout remain unimplemented.
 JSON envelopes are verified through assembled HTTP tests; browser cookie/session acceptance is not established.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.

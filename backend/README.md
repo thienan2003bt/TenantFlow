@@ -1,8 +1,8 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes GET /, GET /health-check, POST /auth/register and a draft POST /auth/login credential check.
-The login draft does not yet create sessions or fulfill the complete accepted login contract.
+It exposes GET /, GET /health-check, POST /auth/register and POST /auth/login.
+Login issues persisted opaque sessions; session resolution, caller reads and logout remain later checkpoints.
 The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
@@ -174,7 +174,7 @@ Their constraints reuse the email/password functions in dto/auth-input.ts.
 Reserved and inherited Object-method keys are rejected before transformation can discard them.
 Non-HTTP callers validate through RegisterDto.fromUnknown or LoginDto.fromUnknown before calling AuthService.
 
-AuthService owns registration and the draft credential-check workflow.
+AuthService owns registration and transactional login orchestration.
 Registration applies the blocklist and hashing before its transaction; login verifies the stored hash without a blocklist check.
 Only the precise canonical-email unique conflict is accepted as a duplicate.
 Recognized registration-transaction and login-lookup connection failures become PersistenceUnavailableError
@@ -199,8 +199,12 @@ Tests stay beside their code. No controller-local filter or separate registratio
 Login admits ten attempts per socket IP per 60 seconds, including invalid DTOs and failed credentials.
 It verifies the password before opening a short transaction, locks the user before the credential and rechecks
 canonical identity, eligibility, the encoded hash and credential lifecycle timestamps. Caller fields come from the locked row.
-Session insertion must join that transaction in the next increment; no session or cookie is issued yet.
-The credential-check increment now enforces active/pending eligibility after stored-hash verification.
+SessionService inserts a digest-only session using the same manager and a database clock sampled after the locks.
+Creation/activity share one timestamp; initial idle and absolute deadlines are 30 minutes and 24 hours.
+After commit, SessionCookieService writes an HttpOnly, SameSite=Lax cookie with Path=/ and no Domain.
+Local cookie: tenantflow_session_dev; production: __Host-tenantflow_session with Secure.
+Native Nest Max-Age uses seconds, rounded down after subtracting elapsed issuance/commit time.
+Only data.user is serialized; the internal session credential is delivered exclusively through Set-Cookie.
 Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
 the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.
 

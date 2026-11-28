@@ -43,10 +43,10 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   login: {
     path: "/auth/login",
     status: HttpStatus.OK,
-    summary: "Check local account credentials",
+    summary: "Sign in with local account credentials",
     description:
-      "Checks the supplied credentials and rechecks current eligibility and credential state transactionally. Returns safe caller fields in data.user; session cookie issuance remains unfinished.",
-    successDescription: "Credentials accepted; session issuance remains unfinished.",
+      "Checks the supplied credentials and rechecks current eligibility and credential state transactionally. Persists an opaque session and sets an HttpOnly cookie only after commit. Returns safe caller fields in data.user.",
+    successDescription: "Login accepted; session issued through an HttpOnly, SameSite=Lax cookie with Path=/.",
     response: LoginAcceptedResponse,
     invalidInputMessage: "Invalid request input.",
     rateLimitMessage: "Too many login attempts.",
@@ -74,7 +74,17 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
       status: policy.status,
       description: policy.successDescription,
       type: policy.response,
-      headers: NO_STORE_HEADERS,
+      headers:
+        operation === "login"
+          ? {
+              ...NO_STORE_HEADERS,
+              "Set-Cookie": {
+                description:
+                  "Opaque session credential; tenantflow_session_dev locally, __Host-tenantflow_session with Secure in production. No Domain attribute. Max-Age is remaining lifetime in seconds.",
+                schema: { type: "string" },
+              },
+            }
+          : NO_STORE_HEADERS,
     }),
     ...policy.errors.map((status) => {
       const definition: ErrorDefinition = ERROR_RESPONSES[status];

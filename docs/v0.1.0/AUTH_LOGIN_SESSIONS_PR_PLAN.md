@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoint 1 in progress; credential checks, transactional rechecks, login rate window and shared JSON envelopes are verified; session issuance remains unfinished. Created: 28 November 2026.
+Status: checkpoint 1 passes automated checks; session resolution is next. Real-browser session acceptance remains pending. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -22,7 +22,7 @@ The inspected checkout is `C:\Workspace\AnTrieu\TenantFlow`, on `feat/auth-regis
 It was clean before this planning edit. Registration is merged remotely; local branch synchronization remains a developer action.
 Existing registration, Argon2id verification, auth entities, InitialAuth migration, HTTP protections and Swagger are reusable.
 The inspected lockfile selects Nest core/Express 12.1.3 and TypeORM 1.1.2; Nest's installed adapter exposes cookie setters/clearing.
-At the registration baseline, login and session behavior were requirements. Current credential checks have test evidence; full login and session workflows remain unfinished.
+At the registration baseline, login and session behavior were requirements. Login issuance has automated evidence; session resolution, renewal and logout remain unfinished.
 
 The [accepted auth contract](../requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns policy. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns architecture.
@@ -74,7 +74,7 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 ### 1. Login input, verification and session creation
 
-- [ ] **Objective:** registered users can sign in without changing registration behavior.
+- [x] **Objective:** registered users can sign in without changing registration behavior (automated HTTP/PostgreSQL evidence).
 
 - **Action:** extend `dto/login.dto.ts`, `AuthService.login` and the shared endpoint policy in `auth-endpoint.ts` under
   `backend/src/auth/`. Reuse `http/RateLimitGuard` and shared response definitions; keep wiring in `AuthModule`.
@@ -211,15 +211,15 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next: insert the opaque session within the existing recheck transaction, then issue its cookie only after commit.
+Next: checkpoint 2, resolve the opaque cookie, enforce current session/account state and implement GET /auth/me with idle renewal.
 Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
 The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current checks pass: 292 unit, 45 HTTP,
-29 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
-Session creation and cookie issuance remain unfinished. Transactional checks must cover that insert in the next increment.
+PR: no link recorded. Outcome: checkpoint 1 passes automated checks. Current checks pass: 299 unit, 45 HTTP,
+31 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+Session insertion joins the eligibility transaction; cookies follow commit and internal credentials stay out of JSON.
 The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
-Checkpoint 1 is not yet complete.
+Real-browser cookie storage/reuse and the remaining session lifecycle are not yet verified.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references
