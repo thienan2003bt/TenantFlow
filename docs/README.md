@@ -32,11 +32,16 @@ Choose a document by the question you need answered.
 
 - [Release scope](planning/releases/1.0.0/VERSION-PLANNING.md): release intent, not implementation evidence.
 
+## Follow the current PR
+
+- [Login and sessions plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md): checkpoints and acceptance for this PR; retained as a completed snapshot at closeout.
+
 ## Maintain these pages
 
 Each document should answer one reader question and link to the owner of other details.
 Keep current explanations, not chronological work logs or accumulating proposed-case lists.
-Implementation plans and review discussion belong in the chat; executable cases belong in tests.
+General implementation discussion and reviews belong in the chat; executable cases belong in tests.
+The explicitly requested login/session PR plan above is maintained only for its PR and then retained as a snapshot.
 
 Limits: 300 lines per document, 120 words per line and 200 words per statement.
 A statement is a prose paragraph, list item or table entry.
