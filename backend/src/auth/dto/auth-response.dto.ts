@@ -1,8 +1,8 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { ApiCode, ApiResponseBase, type ApiResponseEnvelope } from "../../http/api-response.js";
 import type { AuthUser } from "../auth.service.js";
 
 export const REGISTRATION_ACCEPTED_MESSAGE: string = "Registration request accepted.";
-export const LOGIN_ACCEPTED_MESSAGE: string = "Login request accepted.";
 
 export class AuthUserResponse implements AuthUser {
   @ApiProperty({ format: "uuid" })
@@ -15,14 +15,26 @@ export class AuthUserResponse implements AuthUser {
   emailVerified!: boolean;
 }
 
-export class RegistrationAcceptedResponse {
-  @ApiProperty({ example: REGISTRATION_ACCEPTED_MESSAGE })
-  message!: string;
-}
-
-export class LoginAcceptedResponse {
-  @ApiProperty({ example: LOGIN_ACCEPTED_MESSAGE })
-  message!: string;
+export class LoginResponseData {
   @ApiProperty({ type: AuthUserResponse })
   user!: AuthUserResponse;
+}
+
+export class RegistrationAcceptedResponse extends ApiResponseBase implements ApiResponseEnvelope<null> {
+  @ApiProperty({ enum: [ApiCode.ACCEPTED], example: ApiCode.ACCEPTED })
+  declare code: ApiCode.ACCEPTED;
+
+  @ApiProperty({ example: REGISTRATION_ACCEPTED_MESSAGE })
+  declare message: string;
+
+  @ApiProperty({ type: Object, nullable: true, enum: [null], example: null })
+  data!: null;
+}
+
+export class LoginAcceptedResponse extends ApiResponseBase implements ApiResponseEnvelope<LoginResponseData> {
+  @ApiProperty({ enum: [ApiCode.OK], example: ApiCode.OK })
+  declare code: ApiCode.OK;
+
+  @ApiProperty({ type: LoginResponseData })
+  data!: LoginResponseData;
 }

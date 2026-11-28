@@ -1,3 +1,4 @@
+import { ApiCode } from "../src/http/api-response.js";
 import { Environment } from "@enums/environment.enum.ts";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -72,17 +73,17 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     });
     expect(Object.keys(operation.responses).sort()).toEqual(["202", "400", "403", "413", "415", "429", "500", "503"]);
     for (const [status, code] of [
-      [400, "INVALID_INPUT"],
-      [403, "CSRF_REJECTED"],
-      [413, "PAYLOAD_TOO_LARGE"],
-      [415, "UNSUPPORTED_MEDIA_TYPE"],
-      [429, "RATE_LIMITED"],
-      [500, "INTERNAL_ERROR"],
-      [503, "SERVICE_UNAVAILABLE"],
+      [400, ApiCode.INVALID_INPUT],
+      [403, ApiCode.CSRF_REJECTED],
+      [413, ApiCode.PAYLOAD_TOO_LARGE],
+      [415, ApiCode.UNSUPPORTED_MEDIA_TYPE],
+      [429, ApiCode.RATE_LIMITED],
+      [500, ApiCode.INTERNAL_ERROR],
+      [503, ApiCode.SERVICE_UNAVAILABLE],
     ] as const) {
       expect(operation.responses[status].content["application/json"].example).toMatchObject({
-        statusCode: status,
         code,
+        data: null,
       });
       expect(operation.responses[status].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
     }
@@ -99,6 +100,18 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(loginOperation.responses[200].content["application/json"].schema.$ref).toBe(
       "#/components/schemas/LoginAcceptedResponse",
     );
+    const acceptedSchema: request.Response["body"] = document.components.schemas.RegistrationAcceptedResponse;
+    const loginResponseSchema: request.Response["body"] = document.components.schemas.LoginAcceptedResponse;
+    expect(acceptedSchema.properties.code.enum).toEqual([ApiCode.ACCEPTED]);
+    expect(acceptedSchema.properties.data.enum).toEqual([null]);
+    expect(loginResponseSchema.properties.code.enum).toEqual([ApiCode.OK]);
+    expect(loginResponseSchema.properties.data.$ref).toBe("#/components/schemas/LoginResponseData");
+    expect(document.components.schemas.LoginResponseData.properties.user.$ref).toBe(
+      "#/components/schemas/AuthUserResponse",
+    );
+    expect(document.components.schemas.ErrorResponse.properties).not.toHaveProperty("statusCode");
+    expect(document.components.schemas.ErrorResponse.properties.code.enum).not.toContain(ApiCode.OK);
+    expect(loginOperation.responses[429].description).toContain("60 seconds");
     for (const route of [operation, loginOperation]) {
       expect(route.responses[400].content["application/json"].schema.$ref).toBe("#/components/schemas/ErrorResponse");
       expect(route.responses[429].headers["Retry-After"].schema.minimum).toBe(1);
@@ -125,7 +138,7 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
       .send(input)
       .expect(202)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ message: "Registration request accepted." });
+    expect(response.body).toEqual({ code: ApiCode.ACCEPTED, message: "Registration request accepted.", data: null });
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(register).toHaveBeenCalledWith(input);
     await request(app.getHttpServer())

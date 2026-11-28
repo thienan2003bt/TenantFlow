@@ -1,3 +1,4 @@
+import { ApiCode } from "../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -109,7 +110,7 @@ describe("Registration request protections (AppModule, persistence/service stubb
       .send(input)
       .expect(403)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ statusCode: 403, code: "CSRF_REJECTED", message: "Request origin rejected." });
+    expect(response.body).toEqual({ code: ApiCode.CSRF_REJECTED, message: "Request origin rejected.", data: null });
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(register).not.toHaveBeenCalled();
   });
@@ -137,9 +138,9 @@ describe("Registration request protections (AppModule, persistence/service stubb
       .expect(415)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 415,
-      code: "UNSUPPORTED_MEDIA_TYPE",
+      code: ApiCode.UNSUPPORTED_MEDIA_TYPE,
       message: "Unsupported request format.",
+      data: null,
     });
     expect(register).not.toHaveBeenCalled();
   });
@@ -176,7 +177,7 @@ describe("Registration request protections (AppModule, persistence/service stubb
       .send('{"email":"alice@example.com","password":"sensitive-unterminated')
       .expect(400)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ statusCode: 400, code: "INVALID_INPUT", message: "Invalid registration input." });
+    expect(response.body).toEqual({ code: ApiCode.INVALID_INPUT, message: "Invalid registration input.", data: null });
     expect(log).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
     expect(register).not.toHaveBeenCalled();
@@ -198,9 +199,9 @@ describe("Registration request protections (AppModule, persistence/service stubb
       .expect(413)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 413,
-      code: "PAYLOAD_TOO_LARGE",
+      code: ApiCode.PAYLOAD_TOO_LARGE,
       message: "Request body is too large.",
+      data: null,
     });
     expect(register).toHaveBeenCalledTimes(1);
   });
@@ -234,9 +235,10 @@ describe("Registration request protections (AppModule, persistence/service stubb
       .expect(429)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 429,
-      code: "RATE_LIMITED",
+      code: ApiCode.RATE_LIMITED,
       message: "Too many registration attempts.",
+      data: null,
+      meta: { retryAfterSeconds: expect.any(Number) },
     });
     expect(response.headers["access-control-allow-origin"]).toBe(FRONTEND_ORIGIN);
     expect(response.headers["access-control-expose-headers"].toLowerCase()).toContain("retry-after");

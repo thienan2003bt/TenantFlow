@@ -11,7 +11,8 @@ The developer has reported passing the six-request browser registration sequence
 
 A draft login route looks up canonical email, verifies the stored password and allows only active/pending accounts.
 Unknown accounts and missing credentials execute dummy verification before generic denial.
-The route returns caller fields; it does not yet issue sessions.
+After verification, a transaction locks/rechecks the user and credential and returns current caller fields in data.user.
+The route allows ten attempts per socket IP per minute; it does not yet issue sessions.
 The complete login contract, caller read, session renewal and logout remain unfinished.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
@@ -23,7 +24,8 @@ One RateLimitGuard reads route-specific count/window metadata before the global 
 RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
 AuthService coordinates registration and credential checks with shared injected dependencies.
 Registration checks the blocklist, hashes the exact password and writes both records in one transaction.
-A global filter and shared error definitions return fixed safe responses without credentials or database details.
+A shared success factory and global error filter return { code, message, data, meta? } envelopes.
+Numeric application codes are independent of HTTP status; errors use data: null and omit private causes.
 
 The auth controller and service remain at backend/src/auth/. DTOs, entities and password code are grouped beneath it.
 auth-endpoint.ts composes response documentation and admission policy so handlers stay short.

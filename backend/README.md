@@ -60,7 +60,7 @@ POST /auth/register accepts only email and password string fields in a JSON obje
 Valid new and duplicate requests return 202 with:
 
 ~~~json
-{ "message": "Registration request accepted." }
+{ "code": 1002, "message": "Registration request accepted.", "data": null }
 ~~~
 
 New accounts are pending_verification. User and credential inserts are atomic.
@@ -187,12 +187,19 @@ The [asset guide](src/auth/password/data/password-blocklist/README.md) owns prov
 
 AuthController delegates to AuthService. auth-endpoint.ts owns per-route admission policies and composed OpenAPI responses.
 The single http/RateLimitGuard reads each endpoint's key, limit and windowMs; buckets are independent by key and socket IP.
+http/api-response.ts owns the stable numeric code registry, generic envelope and success/failure factories.
 http/error-response.ts defines safe error bodies/examples used by the global RequestExceptionFilter and OpenAPI.
+JSON auth responses use { code, message, data, meta? }; HTTP statuses remain authoritative.
+Login returns code 1001, message "OK" and data.user; registration returns code 1002 with data: null.
+Errors contain data: null. Throttling also supplies meta.retryAfterSeconds consistent with Retry-After.
+The [response convention](../docs/architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) explains codes and exceptions.
 DTOs live in auth/dto/, entity mappings in auth/entities/, and password services/assets in auth/password/.
 Tests stay beside their code. No controller-local filter or separate registration/login guard is required.
 
-The refactor preserves the draft login's ten-attempt, one-hour window. The accepted ten-per-minute target,
-transactional eligibility/credential rechecks and session issuance remain checkpoint 1 implementation work.
+Login admits ten attempts per socket IP per 60 seconds, including invalid DTOs and failed credentials.
+It verifies the password before opening a short transaction, locks the user before the credential and rechecks
+canonical identity, eligibility, the encoded hash and credential lifecycle timestamps. Caller fields come from the locked row.
+Session insertion must join that transaction in the next increment; no session or cookie is issued yet.
 The credential-check increment now enforces active/pending eligibility after stored-hash verification.
 Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
 the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.

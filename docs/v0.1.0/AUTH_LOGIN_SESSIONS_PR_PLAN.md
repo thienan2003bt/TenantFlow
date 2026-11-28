@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoint 1 in progress; canonical lookup, credential verification and account eligibility are verified; session issuance remains unfinished. Created: 28 November 2026.
+Status: checkpoint 1 in progress; credential checks, transactional rechecks, login rate window and shared JSON envelopes are verified; session issuance remains unfinished. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -58,7 +58,8 @@ If implementation reveals a concrete schema/package need, explain it before expa
 | `GET /auth/me` | `200`, safe user response and refreshed cookie lifetime | `401 AUTH_REQUIRED` for missing/malformed/expired/revoked/ineligible sessions; clear the invalid cookie. |
 | `POST /auth/logout` | Empty `204`; clear the current cookie after durable revocation | Missing/already invalid credentials also return `204`; persistence failure remains an error. |
 
-Login/me return only `{ user: { id, email, status, emailVerified } }`.
+JSON responses use `{ code, message, data, meta? }`. Login/me success data contains only
+`{ user: { id, email, status, emailVerified } }`, with code 1001 and message "OK". Errors use data: null.
 Use display email and stored verification state. Return `Cache-Control: no-store` on auth successes and errors.
 Reuse fixed safe error bodies, including `403`, `413`, `415`, recognized persistence `503` and unexpected `500`.
 
@@ -210,13 +211,15 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next: complete checkpoint 1 with transactional user/credential rechecks, committed opaque-session creation and cookie issuance.
-Canonical lookup, no login blocklist check, real/dummy verification, eligibility denial and safe lookup failures are verified.
+Next: insert the opaque session within the existing recheck transaction, then issue its cookie only after commit.
+Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
+The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current checks pass: 274 unit, 45 HTTP,
-22 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
-The accepted 60-second login limit, exact success body, session issuance and transactional rechecks remain unfinished.
-The current one-hour window is unchanged by this service review. Checkpoint 1 is not yet complete.
+PR: no link recorded. Outcome: checkpoint 1 remains in progress. Current checks pass: 292 unit, 45 HTTP,
+29 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+Session creation and cookie issuance remain unfinished. Transactional checks must cover that insert in the next increment.
+The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
+Checkpoint 1 is not yet complete.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references

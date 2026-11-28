@@ -1,3 +1,4 @@
+import { ApiCode } from "../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
 import "reflect-metadata";
@@ -165,6 +166,127 @@ describe("AuthService with isolated PostgreSQL", () => {
     );
   });
 
+  it.each(["frozen", "password", "credential-time", "email", "activated"])(
+    "rechecks %s state changed after real password verification",
+    async (change) => {
+      await service.register(input);
+      const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+      let announce!: () => void;
+      let proceed!: () => void;
+      const verified: Promise<void> = new Promise<void>((resolve) => {
+        announce = resolve;
+      });
+      const continuation: Promise<void> = new Promise<void>((resolve) => {
+        proceed = resolve;
+      });
+      const controlledPasswords: PasswordService = new PasswordService();
+      controlledPasswords.verify = async (raw: string, encoded: string): Promise<boolean> => {
+        const matches: boolean = await passwords.verify(raw, encoded);
+        announce();
+        await continuation;
+        return matches;
+      };
+      const controlled: AuthService = new AuthService(new PasswordBlocklistService(), controlledPasswords, dataSource);
+      const outcome: Promise<PromiseSettledResult<AuthUser>> = Promise.allSettled([
+        controlled.login(LoginDto.fromUnknown({ email: input.email, password })),
+      ]).then(([result]) => result);
+      try {
+        await Promise.race([
+          verified,
+          outcome.then(() => {
+            throw new Error("Login ended before the verification barrier.");
+          }),
+        ]);
+        if (change === "frozen") {
+          await dataSource.getRepository(User).update(user.id, { status: UserStatus.FROZEN });
+        } else if (change === "password") {
+          await dataSource
+            .getRepository(PasswordCredential)
+            .update(user.id, { passwordHash: await passwords.hash("Different-Allowed-8329!") });
+        } else if (change === "credential-time") {
+          await dataSource.getRepository(PasswordCredential).update(user.id, { passwordChangedAt: new Date() });
+        } else if (change === "email") {
+          await dataSource
+            .getRepository(User)
+            .update(user.id, { email: "changed@example.com", emailCanonical: "changed@example.com" });
+        } else {
+          await dataSource
+            .getRepository(User)
+            .update(user.id, { status: UserStatus.ACTIVE, emailVerifiedAt: new Date() });
+        }
+        proceed();
+        const result: PromiseSettledResult<AuthUser> = await outcome;
+        if (change === "activated") {
+          expect(result.status).toBe("fulfilled");
+          if (result.status === "fulfilled") {
+            expect(result.value).toMatchObject({ status: UserStatus.ACTIVE, emailVerified: true });
+          }
+        } else {
+          expect(result.status).toBe("rejected");
+          if (result.status === "rejected") {
+            expect(result.reason).toBeInstanceOf(UnauthorizedException);
+          }
+        }
+      } finally {
+        proceed();
+        await outcome;
+      }
+    },
+  );
+
+  it.each(["user", "credential"])("rechecks %s changes committed while the row lock is awaited", async (target) => {
+    await service.register(input);
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+    const changedHash: string = await passwords.hash("Different-Allowed-8329!");
+    const blocker: QueryRunner = dataSource.createQueryRunner();
+    await blocker.connect();
+    await blocker.startTransaction();
+    let outcome: Promise<PromiseSettledResult<AuthUser>> | undefined;
+    try {
+      if (target === "user") {
+        await blocker.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [user.id]);
+      } else {
+        await blocker.query("SELECT user_id FROM password_credentials WHERE user_id = $1 FOR UPDATE", [user.id]);
+      }
+      outcome = Promise.allSettled([service.login(LoginDto.fromUnknown({ email: input.email, password }))]).then(
+        ([result]) => result,
+      );
+      const deadline: number = Date.now() + 5000;
+      let waiting: boolean = false;
+      while (Date.now() < deadline) {
+        const rows: { waiting: number }[] = await dataSource.query<{ waiting: number }[]>(
+          "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FOR %'",
+        );
+        if (rows[0].waiting > 0) {
+          waiting = true;
+          break;
+        }
+        await delay(10);
+      }
+      expect(waiting).toBe(true);
+      if (target === "user") {
+        await blocker.query("UPDATE users SET status = 'frozen' WHERE id = $1", [user.id]);
+      } else {
+        await blocker.query("UPDATE password_credentials SET password_hash = $1 WHERE user_id = $2", [
+          changedHash,
+          user.id,
+        ]);
+      }
+      await blocker.commitTransaction();
+      const result: PromiseSettledResult<AuthUser> = await outcome;
+      expect(result.status).toBe("rejected");
+      if (result.status === "rejected") {
+        expect(result.reason).toBeInstanceOf(UnauthorizedException);
+      }
+    } finally {
+      if (blocker.isTransactionActive) {
+        await blocker.rollbackTransaction();
+      }
+      await outcome;
+      await blocker.release();
+    }
+  });
+
   it("registers new and duplicate accounts over protected HTTP without changing credentials", async () => {
     const app: NestExpressApplication = await createHttpApp();
     try {
@@ -186,7 +308,7 @@ describe("AuthService with isolated PostgreSQL", () => {
         .send({ email: input.email.toLowerCase(), password: "Different-Allowed-8329!" })
         .expect(202)
         .expect("Cache-Control", "no-store");
-      expect(first.body).toEqual({ message: "Registration request accepted." });
+      expect(first.body).toEqual({ code: ApiCode.ACCEPTED, message: "Registration request accepted.", data: null });
       expect(duplicate.body).toEqual(first.body);
       expect(first.headers["set-cookie"]).toBeUndefined();
       expect(duplicate.headers["set-cookie"]).toBeUndefined();
@@ -328,9 +450,9 @@ describe("AuthService with isolated PostgreSQL", () => {
         .expect(503)
         .expect("Cache-Control", "no-store");
       expect(response.body).toEqual({
-        statusCode: 503,
-        code: "SERVICE_UNAVAILABLE",
+        code: ApiCode.SERVICE_UNAVAILABLE,
         message: "Service temporarily unavailable.",
+        data: null,
       });
       expect(response.headers["set-cookie"]).toBeUndefined();
       expect(await dataSource.getRepository(User).count()).toBe(0);

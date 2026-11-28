@@ -1,3 +1,4 @@
+import { ApiCode } from "../http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../http/configure-http.js";
 import { Logger, UnauthorizedException, type INestApplication } from "@nestjs/common";
@@ -5,7 +6,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types.js";
 import { QueryFailedError } from "typeorm";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from "vitest";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { AuthController } from "./auth.controller.js";
@@ -56,8 +57,11 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .expect(200)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      message: "Login request accepted.",
-      user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+      code: ApiCode.OK,
+      message: "OK",
+      data: {
+        user: { id: "login-user-id", email: "alice@example.com", status: "pending_verification", emailVerified: false },
+      },
     });
     expect(response.headers["set-cookie"]).toBeUndefined();
   });
@@ -89,9 +93,9 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
     login.mockRejectedValueOnce(failure);
     const response: request.Response = await request(app.getHttpServer()).post("/auth/login").send(input).expect(503);
     expect(response.body).toEqual({
-      statusCode: 503,
-      code: "SERVICE_UNAVAILABLE",
+      code: ApiCode.SERVICE_UNAVAILABLE,
       message: "Service temporarily unavailable.",
+      data: null,
     });
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(response.text).not.toContain("sensitive");
@@ -105,9 +109,9 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .expect(401)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 401,
-      code: "INVALID_CREDENTIALS",
+      code: ApiCode.INVALID_CREDENTIALS,
       message: "Invalid email or password.",
+      data: null,
     });
     expect(response.text).not.toContain("sensitive-credential-details");
   });
@@ -121,9 +125,40 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .send(input)
       .expect(429)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ statusCode: 429, code: "RATE_LIMITED", message: "Too many login attempts." });
+    expect(response.body).toEqual({
+      code: ApiCode.RATE_LIMITED,
+      message: "Too many login attempts.",
+      data: null,
+      meta: { retryAfterSeconds: expect.any(Number) },
+    });
     expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
     expect(login).toHaveBeenCalledTimes(10);
+  });
+
+  it("counts invalid login attempts, resets at 60 seconds and reports retry metadata consistently", async () => {
+    const initial: number = Date.now();
+    const clock: MockInstance<typeof Date.now> = vi.spyOn(Date, "now").mockReturnValue(initial);
+    for (let attempt: number = 0; attempt < 10; attempt += 1) {
+      await request(app.getHttpServer()).post("/auth/login").send({}).expect(400);
+    }
+    clock.mockReturnValue(initial + 59_999);
+    const denied: request.Response = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send(input)
+      .expect(429)
+      .expect("Retry-After", "1");
+    expect(denied.body).toEqual({
+      code: ApiCode.RATE_LIMITED,
+      message: "Too many login attempts.",
+      data: null,
+      meta: { retryAfterSeconds: 1 },
+    });
+    expect(login).not.toHaveBeenCalled();
+    clock.mockReturnValue(initial + 60_000);
+    const accepted: request.Response = await request(app.getHttpServer()).post("/auth/login").send(input).expect(200);
+    expect(accepted.body.code).toBe(ApiCode.OK);
+    expect(accepted.body).not.toHaveProperty("meta");
+    expect(login).toHaveBeenCalledTimes(1);
   });
 
   it("returns the fixed accepted response without account details or a session cookie", async () => {
@@ -132,7 +167,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .send(input)
       .expect(202)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ message: "Registration request accepted." });
+    expect(response.body).toEqual({ code: ApiCode.ACCEPTED, message: "Registration request accepted.", data: null });
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(register).toHaveBeenCalledExactlyOnceWith(RegisterDto.fromUnknown(input));
     expect(register.mock.calls[0][0]).toBeInstanceOf(RegisterDto);
@@ -172,11 +207,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .send(input)
       .expect(400)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({
-      statusCode: 400,
-      code: "INVALID_INPUT",
-      message: "Invalid registration input.",
-    });
+    expect(response.body).toEqual({ code: ApiCode.INVALID_INPUT, message: "Invalid registration input.", data: null });
     expect(response.text).not.toContain("sensitive-input-details");
   });
 
@@ -196,7 +227,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .send(body)
       .expect(400)
       .expect("Cache-Control", "no-store");
-    expect(response.body).toEqual({ statusCode: 400, code: "INVALID_INPUT", message: "Invalid registration input." });
+    expect(response.body).toEqual({ code: ApiCode.INVALID_INPUT, message: "Invalid registration input.", data: null });
     expect(register).not.toHaveBeenCalled();
   });
 
@@ -211,9 +242,9 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .expect(500)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 500,
-      code: "INTERNAL_ERROR",
+      code: ApiCode.INTERNAL_ERROR,
       message: "An unexpected error occurred.",
+      data: null,
     });
     expect(register).not.toHaveBeenCalled();
     expect(logError).not.toHaveBeenCalled();
@@ -239,9 +270,9 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .expect(503)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 503,
-      code: "SERVICE_UNAVAILABLE",
+      code: ApiCode.SERVICE_UNAVAILABLE,
       message: "Service temporarily unavailable.",
+      data: null,
     });
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(logError).not.toHaveBeenCalled();
@@ -273,9 +304,9 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       .expect(500)
       .expect("Cache-Control", "no-store");
     expect(response.body).toEqual({
-      statusCode: 500,
-      code: "INTERNAL_ERROR",
+      code: ApiCode.INTERNAL_ERROR,
       message: "An unexpected error occurred.",
+      data: null,
     });
     expect(logError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();

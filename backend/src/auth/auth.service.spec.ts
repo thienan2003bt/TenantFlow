@@ -241,6 +241,13 @@ describe("AuthService login credential checks", () => {
   let verifyPassword: ReturnType<typeof vi.fn>;
   let verifyDummy: ReturnType<typeof vi.fn>;
   let assertAllowed: ReturnType<typeof vi.fn>;
+  let transaction: ReturnType<typeof vi.fn>;
+  let manager: EntityManager;
+  let findLockedUser: ReturnType<typeof vi.fn>;
+  let findLockedCredential: ReturnType<typeof vi.fn>;
+  let userLock: ReturnType<typeof vi.fn>;
+  let credentialLock: ReturnType<typeof vi.fn>;
+  let lockOrder: string[];
   const loginInput: LoginDto = LoginDto.fromUnknown({
     email: " Alice+tag@EXAMPLE.com ",
     password: " Allowed-Reg-7391! ",
@@ -254,7 +261,12 @@ describe("AuthService login credential checks", () => {
       status: UserStatus.PENDING_VERIFICATION,
       emailVerifiedAt: null,
     });
-    credential = Object.assign(new PasswordCredential(), { userId: user.id, passwordHash: hash });
+    credential = Object.assign(new PasswordCredential(), {
+      userId: user.id,
+      passwordHash: hash,
+      createdAt: new Date("2026-11-28T00:00:00Z"),
+      passwordChangedAt: null,
+    });
     findUser = vi.fn().mockResolvedValue(user);
     findCredential = vi.fn().mockResolvedValue(credential);
     userWhere = vi.fn().mockReturnThis();
@@ -274,6 +286,29 @@ describe("AuthService login credential checks", () => {
     verifyPassword = vi.fn().mockResolvedValue(true);
     verifyDummy = vi.fn().mockResolvedValue(undefined);
     assertAllowed = vi.fn();
+    findLockedUser = vi.fn(async () => user);
+    findLockedCredential = vi.fn(async () => credential);
+    userLock = vi.fn().mockReturnThis();
+    credentialLock = vi.fn().mockReturnThis();
+    lockOrder = [];
+    const lockedUserQuery: Record<"setLock" | "where" | "getOne", ReturnType<typeof vi.fn>> = {
+      setLock: userLock,
+      where: vi.fn().mockReturnThis(),
+      getOne: findLockedUser,
+    };
+    const lockedCredentialQuery: Record<"setLock" | "addSelect" | "where" | "getOne", ReturnType<typeof vi.fn>> = {
+      setLock: credentialLock,
+      addSelect: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      getOne: findLockedCredential,
+    };
+    manager = {
+      getRepository: (entity: typeof User | typeof PasswordCredential) => {
+        lockOrder.push(entity === User ? "user" : "credential");
+        return { createQueryBuilder: () => (entity === User ? lockedUserQuery : lockedCredentialQuery) };
+      },
+    } as unknown as EntityManager;
+    transaction = vi.fn(async (work: (manager: EntityManager) => Promise<AuthUser>) => work(manager));
     module = await Test.createTestingModule({
       providers: [
         AuthService,
@@ -282,6 +317,7 @@ describe("AuthService login credential checks", () => {
         {
           provide: getDataSourceToken(),
           useValue: {
+            transaction,
             getRepository: (entity: typeof User | typeof PasswordCredential) => ({
               createQueryBuilder: () => (entity === User ? userQuery : credentialQuery),
             }),
@@ -388,6 +424,109 @@ describe("AuthService login credential checks", () => {
         verifyPassword.mockRejectedValueOnce(error);
       }
       await expect(service.login(loginInput)).rejects.toBe(error);
+    },
+  );
+  it("locks the user before its credential through the transaction manager", async () => {
+    await service.login(loginInput);
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(lockOrder).toEqual(["user", "credential"]);
+    expect(userLock).toHaveBeenCalledExactlyOnceWith("pessimistic_write");
+    expect(credentialLock).toHaveBeenCalledExactlyOnceWith("pessimistic_read");
+    expect(findUser).toHaveBeenCalledTimes(1);
+    expect(findCredential).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["missing", "frozen", "email"])(
+    "denies a %s user state discovered under the transaction lock",
+    async (change) => {
+      const current: User = Object.assign(new User(), user);
+      if (change === "missing") {
+        findLockedUser.mockResolvedValueOnce(null);
+      } else {
+        if (change === "frozen") {
+          current.status = UserStatus.FROZEN;
+        } else {
+          current.emailCanonical = "changed@example.com";
+        }
+        findLockedUser.mockResolvedValueOnce(current);
+      }
+      await expect(service.login(loginInput)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(verifyPassword).toHaveBeenCalledTimes(1);
+      expect(findLockedCredential).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["missing", "hash", "createdAt", "changedAt"])("denies a %s credential snapshot change", async (change) => {
+    const current: PasswordCredential = Object.assign(new PasswordCredential(), credential);
+    if (change === "missing") {
+      findLockedCredential.mockResolvedValueOnce(null);
+    } else {
+      if (change === "hash") {
+        current.passwordHash = "a different encoded hash";
+      } else if (change === "createdAt") {
+        current.createdAt = new Date(credential.createdAt.getTime() + 1);
+      } else {
+        current.passwordChangedAt = new Date();
+      }
+      findLockedCredential.mockResolvedValueOnce(current);
+    }
+    await expect(service.login(loginInput)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it("projects fresh permitted account state from the locked row", async () => {
+    findLockedUser.mockResolvedValueOnce(
+      Object.assign(new User(), user, {
+        status: UserStatus.ACTIVE,
+        emailVerifiedAt: new Date(),
+        email: "ALICE+tag@Example.com",
+      }),
+    );
+    await expect(service.login(loginInput)).resolves.toMatchObject({
+      status: UserStatus.ACTIVE,
+      emailVerified: true,
+      email: "ALICE+tag@Example.com",
+    });
+  });
+
+  it("finishes password verification before opening the locking transaction", async () => {
+    let started!: () => void;
+    let finish!: () => void;
+    const verifying: Promise<void> = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const continuation: Promise<void> = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    verifyPassword.mockImplementationOnce(async () => {
+      started();
+      await continuation;
+      return true;
+    });
+    const result: Promise<AuthUser> = service.login(loginInput);
+    await verifying;
+    expect(transaction).not.toHaveBeenCalled();
+    finish();
+    await result;
+    expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["user-lock", "credential-lock", "commit"])(
+    "classifies recognized %s failure without returning caller data",
+    async (stage) => {
+      const error: Error = Object.assign(new Error("sensitive transaction failure"), { code: "ECONNRESET" });
+      if (stage === "user-lock") {
+        findLockedUser.mockRejectedValueOnce(error);
+      } else if (stage === "credential-lock") {
+        findLockedCredential.mockRejectedValueOnce(error);
+      } else {
+        transaction.mockImplementationOnce(async (work: (manager: EntityManager) => Promise<AuthUser>) => {
+          await work(manager);
+          throw error;
+        });
+      }
+      const result: Promise<AuthUser> = service.login(loginInput);
+      await expect(result).rejects.toBeInstanceOf(PersistenceUnavailableError);
+      await expect(result).rejects.toHaveProperty("cause", error);
     },
   );
 });

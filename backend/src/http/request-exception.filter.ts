@@ -4,6 +4,7 @@ import { authEndpointForPath, type AuthEndpointPolicy } from "../auth/auth-endpo
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { RateLimitError } from "../errors/rate-limit.error.js";
+import { apiFailure, type ApiMeta } from "./api-response.js";
 import { ERROR_RESPONSES, type ErrorDefinition, type ErrorStatus, type ErrorResponse } from "./error-response.js";
 
 @Catch()
@@ -61,7 +62,9 @@ export class RequestExceptionFilter implements ExceptionFilter {
         : statusCode === 429
           ? (endpoint?.rateLimitMessage ?? definition.message)
           : definition.message;
-    const body: ErrorResponse = { statusCode, code: definition.code, message };
+    const meta: ApiMeta | undefined =
+      error instanceof RateLimitError ? { retryAfterSeconds: error.retryAfterSeconds } : undefined;
+    const body: ErrorResponse = apiFailure(definition.code, message, meta);
     // Never serialize or log dependency/parser failures; they may contain credentials or raw request bodies.
     response.setHeader("Cache-Control", "no-store");
     response.status(statusCode).json(body);

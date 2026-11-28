@@ -5,9 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth credential-check verification on 28 November 2026 passed typecheck, lint, formatting, 274 unit tests,
+Auth contract verification on 28 November 2026 passed typecheck, lint, formatting, 292 unit tests,
 45 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 22 isolated PostgreSQL cases passed; the disposable container and storage were removed.
+All 29 isolated PostgreSQL cases passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -24,7 +24,8 @@ through the existing validation, CSRF and rate limit.
 
 Regression coverage includes inherited credential DTOs, unknown/reserved fields and browser-readable Retry-After.
 One configurable guard is checked for socket identity, independent route buckets, custom windows, reset boundaries
-and method-policy overrides. Shared OpenAPI errors and unchanged public auth responses are also checked.
+and method-policy overrides. Login's exact 60-second reset, DTO-invalid admission counting and retry metadata are checked.
+Shared numeric envelope fields, safe error bodies, null payloads and generated OpenAPI data schemas are also checked.
 Compiled-runtime checks passed, and pinned password-list/additions/license hashes matched their metadata.
 
 ## Database tests
@@ -36,6 +37,9 @@ Draft login checks verify canonical-email matching, all five account states, sep
 wrong-password rejection, unknown/missing-credential denial and login with a now-blocklisted stored password.
 Unit checks cover both persistence boundaries, generic denial after real/dummy verification and verifier failures.
 The dummy digest is tested against the current Argon2 hashing parameters.
+Deterministic barriers verify account, email and credential changes after password verification.
+Real PostgreSQL row-lock waits verify fresh user/credential checks after a concurrent writer commits.
+Unit checks also cover commit failure, lock order and hashing outside the transaction.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -50,8 +54,9 @@ The agent verified Swagger Try it out returning 202 and no-store in a browser ag
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-The login draft still lacks session issuance and transactional eligibility/credential rechecks. Its preserved one-hour
-limit window and extra success-message field do not yet match the accepted HTTP contract. These remain checkpoint 1 work.
+The login draft still lacks session creation and cookie issuance. These remain checkpoint 1 work.
+The completed transactional recheck must include session insertion before commit in that next increment.
+JSON envelopes are verified through assembled HTTP tests; browser cookie/session acceptance is not established.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.
 

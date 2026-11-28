@@ -8,6 +8,7 @@ import {
   type ErrorStatus,
   type ErrorDefinition,
 } from "../http/error-response.js";
+import { apiFailure } from "../http/api-response.js";
 import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
 import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
 
@@ -44,13 +45,12 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     status: HttpStatus.OK,
     summary: "Check local account credentials",
     description:
-      "Checks the supplied email and password and returns safe user information. This draft does not yet create a session cookie.",
+      "Checks the supplied credentials and rechecks current eligibility and credential state transactionally. Returns safe caller fields in data.user; session cookie issuance remains unfinished.",
     successDescription: "Credentials accepted; session issuance remains unfinished.",
     response: LoginAcceptedResponse,
     invalidInputMessage: "Invalid request input.",
     rateLimitMessage: "Too many login attempts.",
-    // Preserve the current draft window during refactoring; the accepted 60-second policy is separate feature work.
-    rateLimit: { key: "auth:login", limit: 10, windowMs: 3_600_000 },
+    rateLimit: { key: "auth:login", limit: 10, windowMs: 60_000 },
     errors: [400, 401, 403, 413, 415, 429, 500, 503],
   },
 };
@@ -90,7 +90,7 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
               policy.rateLimit.windowMs / 1000 +
               " seconds; DTO-invalid requests also count."
             : definition.description,
-        example: { statusCode: status, code: definition.code, message },
+        example: apiFailure(definition.code, message, status === 429 ? { retryAfterSeconds: 1 } : undefined),
         headers: status === 429 ? { ...NO_STORE_HEADERS, "Retry-After": RETRY_AFTER_HEADER } : NO_STORE_HEADERS,
       });
     }),

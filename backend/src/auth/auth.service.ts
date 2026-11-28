@@ -91,20 +91,63 @@ export class AuthService {
     }
     if (
       foundUser === null ||
+      credential === null ||
       isPasswordValid === false ||
       [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(foundUser.status) === false
     ) {
       throw new UnauthorizedException("Invalid email or password.");
     }
 
-    // Next increment: lock/recheck current eligibility and credentials while creating a PostgreSQL-backed
-    // opaque session, then issue its HttpOnly cookie after commit. JWTs are not part of the accepted design.
-    return {
-      id: foundUser.id,
-      email: foundUser.email,
-      status: foundUser.status,
-      emailVerified: foundUser.emailVerifiedAt !== null,
-    };
+    // The user and credential are verified; lock them in a transaction to check for concurrent changes before returning.
+    const verifiedUserId: string = foundUser.id;
+    const verifiedHash: string = credential.passwordHash;
+    const verifiedCreatedAt: number = credential.createdAt.getTime();
+    const verifiedChangedAt: number | undefined = credential.passwordChangedAt?.getTime();
+    try {
+      return await this.dataSource.transaction(async (manager: EntityManager): Promise<AuthUser> => {
+        // Always lock the user before its credential; password verification stays outside these locks.
+        const currentUser: User | null = await manager
+          .getRepository(User)
+          .createQueryBuilder("user")
+          .setLock("pessimistic_write")
+          .where("user.id = :id", { id: verifiedUserId })
+          .getOne();
+        if (
+          currentUser === null ||
+          currentUser.emailCanonical !== emailCanonical ||
+          [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(currentUser.status) === false
+        ) {
+          throw new UnauthorizedException("Invalid email or password.");
+        }
+        const currentCredential: PasswordCredential | null = await manager
+          .getRepository(PasswordCredential)
+          .createQueryBuilder("credential")
+          .addSelect("credential.passwordHash")
+          .setLock("pessimistic_read")
+          .where("credential.userId = :userId", { userId: verifiedUserId })
+          .getOne();
+        if (
+          currentCredential === null ||
+          currentCredential.passwordHash !== verifiedHash ||
+          currentCredential.createdAt.getTime() !== verifiedCreatedAt ||
+          currentCredential.passwordChangedAt?.getTime() !== verifiedChangedAt
+        ) {
+          throw new UnauthorizedException("Invalid email or password.");
+        }
+        // Session insertion must join this transaction in the next increment, before these locks are released.
+        return {
+          id: currentUser.id,
+          email: currentUser.email,
+          status: currentUser.status,
+          emailVerified: currentUser.emailVerifiedAt !== null,
+        };
+      });
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import { ApiCode } from "../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -36,7 +37,7 @@ describe("AppController (HTTP smoke, database stubbed)", () => {
       .send({ email: "alice@example.com", password: "weak" })
       .expect(400)
       .expect("Cache-Control", "no-store")
-      .expect({ statusCode: 400, code: "INVALID_INPUT", message: "Invalid registration input." });
+      .expect({ code: ApiCode.INVALID_INPUT, message: "Invalid registration input.", data: null });
   });
 
   afterEach(async () => {
