@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import { Test, TestingModule } from "@nestjs/testing";
 import { getDataSourceToken } from "@nestjs/typeorm";
-import { EntityManager, QueryFailedError } from "typeorm";
+import { type DataSource, EntityManager, QueryFailedError } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
@@ -14,7 +14,7 @@ import { UnauthorizedException } from "@nestjs/common";
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { User } from "./entities/user.entity.js";
 import { RegisterDto } from "./dto/register.dto.js";
-import { SessionService } from "./session.service.js";
+import { SessionService, type ResolvedSession } from "./session.service.js";
 
 const input: RegisterDto = RegisterDto.fromUnknown({
   email: "  Alice.Smith+register@Example.com  ",
@@ -558,4 +558,67 @@ describe("AuthService login credential checks", () => {
       await expect(result).rejects.toHaveProperty("cause", error);
     },
   );
+});
+
+describe("AuthService session resolution transaction", () => {
+  let service: AuthService;
+  let manager: EntityManager;
+  let resolveSession: ReturnType<typeof vi.fn<SessionService["resolve"]>>;
+  let transaction: ReturnType<typeof vi.fn>;
+  const credential: string = Buffer.alloc(32, 7).toString("base64url");
+  const resolved: ResolvedSession = {
+    caller: {
+      sessionId: "session-id",
+      user: { id: "user-id", email: "caller@example.com", status: "active", emailVerified: true },
+    },
+    cookie: { credential, expiresInMs: 1_800_000, clockSampleStartedAt: 1000 },
+  };
+
+  beforeEach(() => {
+    manager = {} as EntityManager;
+    resolveSession = vi.fn<SessionService["resolve"]>().mockResolvedValue(resolved);
+    transaction = vi.fn(async (work: (manager: EntityManager) => Promise<ResolvedSession | null>) => work(manager));
+    service = new AuthService(
+      {} as PasswordBlocklistService,
+      {} as PasswordService,
+      { resolve: resolveSession } as unknown as SessionService,
+      { transaction } as unknown as DataSource,
+    );
+  });
+
+  it("uses the outer transaction manager and returns the committed resolution", async () => {
+    await expect(service.resolveSession(credential)).resolves.toBe(resolved);
+    expect(resolveSession).toHaveBeenCalledExactlyOnceWith(manager, credential);
+  });
+
+  it("keeps invalid authentication as null", async () => {
+    resolveSession.mockResolvedValueOnce(null);
+    await expect(service.resolveSession(credential)).resolves.toBeNull();
+  });
+
+  it.each(["resolution", "commit"])(
+    "classifies recognized %s connection failure without returning the caller",
+    async (stage) => {
+      const cause: Error = Object.assign(new Error("sensitive connection details"), { code: "ECONNRESET" });
+      if (stage === "resolution") {
+        resolveSession.mockRejectedValueOnce(cause);
+      } else {
+        transaction.mockImplementationOnce(
+          async (work: (manager: EntityManager) => Promise<ResolvedSession | null>) => {
+            await work(manager);
+            throw cause;
+          },
+        );
+      }
+      const pending: Promise<ResolvedSession | null> = service.resolveSession(credential);
+      await expect(pending).rejects.toBeInstanceOf(PersistenceUnavailableError);
+      await expect(pending).rejects.toHaveProperty("cause", cause);
+    },
+  );
+
+  it("propagates unexpected failures instead of treating them as invalid authentication", async () => {
+    const cause: Error = new Error("unexpected resolution error");
+    resolveSession.mockRejectedValueOnce(cause);
+    await expect(service.resolveSession(credential)).rejects.toBe(cause);
+  });
 });

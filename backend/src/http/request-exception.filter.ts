@@ -1,11 +1,11 @@
 import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { authEndpointForPath, type AuthEndpointPolicy } from "../auth/auth-endpoint.js";
+import { authEndpointForPath, authErrorDefinition, type AuthEndpointPolicy } from "../auth/auth-endpoint.js";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { RateLimitError } from "../errors/rate-limit.error.js";
 import { apiFailure, type ApiMeta } from "./api-response.js";
-import { ERROR_RESPONSES, type ErrorDefinition, type ErrorStatus, type ErrorResponse } from "./error-response.js";
+import { type ErrorDefinition, type ErrorResponse, type ErrorStatus } from "./error-response.js";
 
 @Catch()
 export class RequestExceptionFilter implements ExceptionFilter {
@@ -50,12 +50,12 @@ export class RequestExceptionFilter implements ExceptionFilter {
         statusCode = status;
         break;
       case 401:
-        if (endpoint?.path === "/auth/login") {
+        if (endpoint?.errors.includes(401)) {
           statusCode = status;
         }
         break;
     }
-    const definition: ErrorDefinition = ERROR_RESPONSES[statusCode];
+    const definition: ErrorDefinition = authErrorDefinition(endpoint, statusCode);
     const message: string =
       statusCode === 400
         ? (endpoint?.invalidInputMessage ?? definition.message)

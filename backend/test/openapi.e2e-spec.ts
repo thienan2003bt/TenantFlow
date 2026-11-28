@@ -54,7 +54,13 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     await app.init();
     const response: request.Response = await request(app.getHttpServer()).get("/docs-json").expect(200);
     const document: request.Response["body"] = response.body;
-    expect(Object.keys(document.paths).sort()).toEqual(["/", "/auth/login", "/auth/register", "/health-check"]);
+    expect(Object.keys(document.paths).sort()).toEqual([
+      "/",
+      "/auth/login",
+      "/auth/me",
+      "/auth/register",
+      "/health-check",
+    ]);
     const schema: request.Response["body"] = document.components.schemas.RegisterDto;
     expect(schema.required.sort()).toEqual(["email", "password"]);
     expect(schema.additionalProperties).toBe(false);
@@ -96,6 +102,19 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(loginSchema.required.sort()).toEqual(["email", "password"]);
     expect(loginSchema.additionalProperties).toBe(false);
     expect(loginSchema.properties.password.description).toContain("does not check the password blocklist");
+    const meOperation: request.Response["body"] = document.paths["/auth/me"].get;
+    expect(Object.keys(meOperation.responses).sort()).toEqual(["200", "401", "500", "503"]);
+    expect(meOperation.requestBody).toBeUndefined();
+    expect(meOperation.responses[401].content["application/json"].example).toEqual({
+      code: ApiCode.AUTH_REQUIRED,
+      message: "Authentication required.",
+      data: null,
+    });
+    expect(meOperation.responses[200].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/LoginAcceptedResponse",
+    );
+    expect(meOperation.responses[200].headers["Set-Cookie"].schema.type).toBe("string");
+    expect(meOperation.responses[401].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
     const loginOperation: request.Response["body"] = document.paths["/auth/login"].post;
     expect(loginOperation.responses[200].content["application/json"].schema.$ref).toBe(
       "#/components/schemas/LoginAcceptedResponse",

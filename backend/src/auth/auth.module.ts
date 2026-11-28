@@ -1,11 +1,12 @@
-import { ConfigModule } from "@nestjs/config";
-import { SessionCookieService } from "./session-cookie.service.js";
 import { Module } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
 import { RateLimitGuard } from "../http/rate-limit.guard.js";
 import { AuthController } from "./auth.controller.js";
 import { AuthService } from "./auth.service.js";
-import { PasswordService } from "./password/password.service.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
+import { PasswordService } from "./password/password.service.js";
+import { SessionCookieService } from "./session-cookie.service.js";
+import { SessionGuard } from "./session.guard.js";
 import { SessionService } from "./session.service.js";
 
 @Module({
@@ -15,6 +16,7 @@ import { SessionService } from "./session.service.js";
     PasswordService,
     PasswordBlocklistService,
     RateLimitGuard,
+    SessionGuard,
     SessionService,
     SessionCookieService,
   ],

@@ -5,9 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth contract verification on 28 November 2026 passed typecheck, lint, formatting, 292 unit tests,
-45 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 29 isolated PostgreSQL cases passed; the disposable container and storage were removed.
+Auth contract verification on 28 November 2026 passed typecheck, lint, formatting, 325 unit tests,
+54 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
+All 47 isolated PostgreSQL cases passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -40,9 +40,17 @@ The dummy digest is tested against the current Argon2 hashing parameters.
 Deterministic barriers verify account, email and credential changes after password verification.
 Real PostgreSQL row-lock waits verify fresh user/credential checks after a concurrent writer commits.
 Unit checks also cover commit failure, lock order and hashing outside the transaction.
+
 Session checks cover independent random credentials, digest-only storage, database deadlines and insertion rollback.
 HTTP checks verify cookie scope, secret-free JSON and no cookie on failed issuance.
 Cookie unit checks cover production Secure/__Host- scope and remaining lifetime in seconds after commit delays.
+
+Reading/clearing checks cover missing, malformed, duplicate and noncanonical cookies with matching scope.
+Caller HTTP tests verify safe 401/500/503 bodies, no credential leakage and refresh only after committed resolution.
+Deterministic unit cases verify exact deadline equality, absolute caps and monotonic renewal after clock regression.
+Real PostgreSQL cases verify pending/active callers, expired/revoked/ineligible denial and overlapping renewals.
+User/session row-lock barriers verify fresh eligibility, revocation and database time after waits.
+A synthetic commit connection error verifies renewal rollback and preservation of the browser cookie.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -53,12 +61,15 @@ That synthetic failure is not a physical network-outage simulation.
 The localhost check page was opened in a real browser: origin http://localhost:3000, secure context true.
 Its credentialed health request returned 200 and Service is healthy!.
 The developer reported passing all six browser registration checks.
+The developer also reports passing all checkpoint 2 browser and Swagger checks, including cookie storage/reuse,
+caller reads, idle renewal and invalid-cookie handling. This is developer-reported manual evidence; the agent did not rerun it.
 The agent verified Swagger Try it out returning 202 and no-store in a browser against a compiled instance
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-Login issuance passes automated checks; session resolution, idle renewal and logout remain unimplemented.
-JSON envelopes are verified through assembled HTTP tests; browser cookie/session acceptance is not established.
+Login issuance, session resolution and idle renewal pass automated checks; logout and retention cleanup remain unimplemented.
+Supported account-state changes still need transactional revocation; current-state denial tests do not establish that future path.
+JSON envelopes are verified through assembled HTTP tests; checkpoint 2 browser acceptance is recorded from the developer report.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.
 

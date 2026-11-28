@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { ConfigService } from "@nestjs/config";
-import { SessionService } from "../src/auth/session.service.js";
+import { SessionService, type ResolvedSession } from "../src/auth/session.service.js";
 import { SessionCookieService } from "../src/auth/session-cookie.service.js";
 import { ApiCode } from "../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -14,7 +14,7 @@ import { AuthController } from "../src/auth/auth.controller.js";
 import { ValidationModule } from "../src/validation/validation.module.js";
 import { setTimeout as delay } from "node:timers/promises";
 import { DataSource, type DataSourceOptions, type QueryRunner, type EntityManager } from "typeorm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { RegisterDto } from "../src/auth/dto/register.dto.js";
 import { LoginDto } from "../src/auth/dto/login.dto.js";
@@ -190,6 +190,293 @@ describe("AuthService with isolated PostgreSQL", () => {
     await app.init();
     return app;
   }
+
+  describe("Current caller session resolution", () => {
+    interface Fixture {
+      user: User;
+      session: Session;
+      credential: string;
+    }
+
+    async function fixture(): Promise<Fixture> {
+      await service.register(input);
+      const login: LoginResult = await service.login(LoginDto.fromUnknown({ email: input.email, password }));
+      const credential: string = login.session.credential;
+      const user: User = await dataSource.getRepository(User).findOneByOrFail({ id: login.user.id });
+      const session: Session = await dataSource
+        .getRepository(Session)
+        .findOneByOrFail({ credentialDigest: createHash("sha256").update(credential, "ascii").digest("hex") });
+      return { user, session, credential };
+    }
+
+    async function waitForBlockedResolution(count: number = 1): Promise<void> {
+      const deadline: number = Date.now() + 5000;
+      while (Date.now() < deadline) {
+        const rows: { waiting: number }[] = await dataSource.query<{ waiting: number }[]>(
+          "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FOR %'",
+        );
+        if (rows[0].waiting >= count) {
+          return;
+        }
+        await delay(10);
+      }
+      throw new Error("Resolution did not reach the expected row-lock barrier.");
+    }
+
+    it.each([UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION])(
+      "reuses a login cookie and renews current caller state for %s",
+      async (status) => {
+        await service.register(input);
+        const user: User = await dataSource.getRepository(User).findOneByOrFail({ email: input.email });
+        if (status === UserStatus.ACTIVE) {
+          await dataSource.getRepository(User).update(user.id, { status, emailVerifiedAt: new Date() });
+        }
+        const app: NestExpressApplication = await createHttpApp();
+        try {
+          const login: request.Response = await request(app.getHttpServer())
+            .post("/auth/login")
+            .set("Origin", "http://localhost:3000")
+            .send({ email: input.email, password })
+            .expect(200);
+          const cookie: string = login.headers["set-cookie"][0].split(";")[0];
+          const credential: string = cookie.slice(cookie.indexOf("=") + 1);
+          const digest: string = createHash("sha256").update(credential, "ascii").digest("hex");
+          const session: Session = await dataSource
+            .getRepository(Session)
+            .findOneByOrFail({ credentialDigest: digest });
+          await dataSource.query(
+            "UPDATE sessions SET idle_expires_at = clock_timestamp() + interval '2 minutes' WHERE id = $1",
+            [session.id],
+          );
+          const before: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: session.id });
+          const response: request.Response = await request(app.getHttpServer())
+            .get("/auth/me")
+            .set("Cookie", cookie)
+            .expect(200)
+            .expect("Cache-Control", "no-store");
+          expect(response.body).toEqual({
+            code: ApiCode.OK,
+            message: "OK",
+            data: { user: { id: user.id, email: user.email, status, emailVerified: status === UserStatus.ACTIVE } },
+          });
+          expect(response.text).not.toContain(credential);
+          expect(response.text).not.toContain(session.id);
+          expect(response.headers["set-cookie"][0].split(";")[0]).toBe(cookie);
+          const after: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: session.id });
+          expect(after.lastSeenAt.getTime()).toBeGreaterThanOrEqual(before.lastSeenAt.getTime());
+          expect(after.idleExpiresAt.getTime()).toBeGreaterThan(before.idleExpiresAt.getTime());
+          expect(after.absoluteExpiresAt).toEqual(before.absoluteExpiresAt);
+          expect(after.createdAt).toEqual(before.createdAt);
+          expect(after.revokedAt).toBeNull();
+          expect(await dataSource.getRepository(Session).count()).toBe(1);
+        } finally {
+          await app.close();
+        }
+      },
+    );
+
+    it("caps the renewed deadline and cookie at the original absolute expiry", async () => {
+      const initial: Fixture = await fixture();
+      await dataSource.query(
+        "UPDATE sessions SET idle_expires_at = clock_timestamp() + interval '20 seconds', absolute_expires_at = clock_timestamp() + interval '60 seconds' WHERE id = $1",
+        [initial.session.id],
+      );
+      const before: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id });
+      const app: NestExpressApplication = await createHttpApp();
+      try {
+        const response: request.Response = await request(app.getHttpServer())
+          .get("/auth/me")
+          .set("Cookie", `tenantflow_session_dev=${initial.credential}`)
+          .expect(200);
+        const after: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id });
+        expect(after.idleExpiresAt).toEqual(before.absoluteExpiresAt);
+        expect(after.absoluteExpiresAt).toEqual(before.absoluteExpiresAt);
+        const maxAge: number = Number(/Max-Age=(\d+)/.exec(response.headers["set-cookie"][0])![1]);
+        expect(maxAge).toBeGreaterThan(0);
+        expect(maxAge).toBeLessThanOrEqual(60);
+      } finally {
+        await app.close();
+      }
+    });
+
+    it.each(["idle-expired", "absolute-expired", "revoked", "inactive", "frozen", "deleted"])(
+      "denies %s sessions over HTTP without renewing or recreating them",
+      async (state) => {
+        const initial: Fixture = await fixture();
+        if (state === "idle-expired") {
+          await dataSource.query(
+            "UPDATE sessions SET created_at = clock_timestamp() - interval '2 hours', last_seen_at = clock_timestamp() - interval '2 hours', idle_expires_at = clock_timestamp() - interval '1 minute' WHERE id = $1",
+            [initial.session.id],
+          );
+        } else if (state === "absolute-expired") {
+          await dataSource.query(
+            "UPDATE sessions SET created_at = clock_timestamp() - interval '25 hours', last_seen_at = clock_timestamp() - interval '25 hours', idle_expires_at = clock_timestamp() - interval '2 minutes', absolute_expires_at = clock_timestamp() - interval '1 minute' WHERE id = $1",
+            [initial.session.id],
+          );
+        } else if (state === "revoked") {
+          await dataSource.getRepository(Session).update(initial.session.id, { revokedAt: initial.session.createdAt });
+        } else {
+          const status: UserStatus =
+            state === "inactive" ? UserStatus.INACTIVE : state === "frozen" ? UserStatus.FROZEN : UserStatus.DELETED;
+          await dataSource
+            .getRepository(User)
+            .update(initial.user.id, { status, deletedAt: status === UserStatus.DELETED ? new Date() : null });
+        }
+        const before: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id });
+        const app: NestExpressApplication = await createHttpApp();
+        try {
+          const response: request.Response = await request(app.getHttpServer())
+            .get("/auth/me")
+            .set("Cookie", `tenantflow_session_dev=${initial.credential}`)
+            .expect(401);
+          expect(response.body).toEqual({
+            code: ApiCode.AUTH_REQUIRED,
+            message: "Authentication required.",
+            data: null,
+          });
+          expect(response.headers["set-cookie"][0]).toContain("Max-Age=0");
+          expect(await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id })).toEqual(before);
+          expect(await dataSource.getRepository(Session).count()).toBe(1);
+        } finally {
+          await app.close();
+        }
+      },
+    );
+
+    it("denies an unknown canonical credential without creating a session", async () => {
+      await expect(service.resolveSession(Buffer.alloc(32).toString("base64url"))).resolves.toBeNull();
+      expect(await dataSource.getRepository(Session).count()).toBe(0);
+    });
+
+    it.each([
+      { change: "revoked", lock: "user" },
+      { change: "revoked", lock: "session" },
+      { change: "expired", lock: "session" },
+      { change: "ineligible", lock: "user" },
+    ])("rechecks $change state after waiting for the $lock row lock", async ({ change, lock }) => {
+      const initial: Fixture = await fixture();
+      const blocker: QueryRunner = dataSource.createQueryRunner();
+      await blocker.connect();
+      await blocker.startTransaction();
+      let outcome: Promise<PromiseSettledResult<ResolvedSession | null>> | undefined;
+      try {
+        if (lock === "user") {
+          await blocker.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [initial.user.id]);
+        } else {
+          await blocker.query("SELECT id FROM sessions WHERE id = $1 FOR UPDATE", [initial.session.id]);
+        }
+        outcome = Promise.allSettled([service.resolveSession(initial.credential)]).then(([result]) => result);
+        await waitForBlockedResolution();
+        if (change === "ineligible") {
+          await blocker.query("UPDATE users SET status = 'frozen' WHERE id = $1", [initial.user.id]);
+        } else if (change === "revoked") {
+          await blocker.query("UPDATE sessions SET revoked_at = clock_timestamp() WHERE id = $1", [initial.session.id]);
+        } else {
+          await blocker.query(
+            "UPDATE sessions SET idle_expires_at = date_trunc('milliseconds', clock_timestamp()) - interval '1 millisecond' WHERE id = $1",
+            [initial.session.id],
+          );
+        }
+        const before: Session = await blocker.manager
+          .getRepository(Session)
+          .findOneByOrFail({ id: initial.session.id });
+        await blocker.commitTransaction();
+        const result: PromiseSettledResult<ResolvedSession | null> = await outcome;
+        expect(result).toEqual({ status: "fulfilled", value: null });
+        expect(await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id })).toEqual(before);
+      } finally {
+        if (blocker.isTransactionActive) {
+          await blocker.rollbackTransaction();
+        }
+        await outcome;
+        await blocker.release();
+      }
+    });
+
+    it("serializes overlapping renewals without moving activity or idle expiry backwards", async () => {
+      const initial: Fixture = await fixture();
+      const snapshots: Session[] = [];
+      class ObservedSessionService extends SessionService {
+        override async resolve(manager: EntityManager, credential: string): Promise<ResolvedSession | null> {
+          const result: ResolvedSession | null = await super.resolve(manager, credential);
+          snapshots.push(await manager.getRepository(Session).findOneByOrFail({ id: initial.session.id }));
+          return result;
+        }
+      }
+      const controlled: AuthService = new AuthService(
+        new PasswordBlocklistService(),
+        passwords,
+        new ObservedSessionService(),
+        dataSource,
+      );
+      const blocker: QueryRunner = dataSource.createQueryRunner();
+      await blocker.connect();
+      await blocker.startTransaction();
+      let outcomes: Promise<PromiseSettledResult<ResolvedSession | null>[]> | undefined;
+      try {
+        await blocker.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [initial.user.id]);
+        outcomes = Promise.allSettled([
+          controlled.resolveSession(initial.credential),
+          controlled.resolveSession(initial.credential),
+        ]);
+        await waitForBlockedResolution(2);
+        await blocker.commitTransaction();
+        const results: PromiseSettledResult<ResolvedSession | null>[] = await outcomes;
+        for (const result of results) {
+          expect(result.status).toBe("fulfilled");
+          if (result.status === "fulfilled") {
+            expect(result.value?.cookie.credential).toBe(initial.credential);
+          }
+        }
+        expect(snapshots).toHaveLength(2);
+        expect(snapshots[1].lastSeenAt.getTime()).toBeGreaterThanOrEqual(snapshots[0].lastSeenAt.getTime());
+        expect(snapshots[1].idleExpiresAt.getTime()).toBeGreaterThanOrEqual(snapshots[0].idleExpiresAt.getTime());
+        const after: Session = await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id });
+        expect(after).toEqual(snapshots[1]);
+        expect(after.absoluteExpiresAt).toEqual(initial.session.absoluteExpiresAt);
+        expect(after.revokedAt).toBeNull();
+        expect(await dataSource.getRepository(Session).count()).toBe(1);
+      } finally {
+        if (blocker.isTransactionActive) {
+          await blocker.rollbackTransaction();
+        }
+        await outcomes;
+        await blocker.release();
+      }
+    });
+
+    it("rolls renewal back and preserves the cookie when commit fails", async () => {
+      const initial: Fixture = await fixture();
+      const runner: QueryRunner = dataSource.createQueryRunner();
+      const commit: MockInstance = vi
+        .spyOn(runner, "commitTransaction")
+        .mockRejectedValue(Object.assign(new Error("synthetic commit connection failure"), { code: "ECONNRESET" }));
+      const createRunner: MockInstance = vi.spyOn(dataSource, "createQueryRunner").mockReturnValueOnce(runner);
+      const app: NestExpressApplication = await createHttpApp();
+      try {
+        const response: request.Response = await request(app.getHttpServer())
+          .get("/auth/me")
+          .set("Cookie", `tenantflow_session_dev=${initial.credential}`)
+          .expect(503);
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(response.body).toEqual({
+          code: ApiCode.SERVICE_UNAVAILABLE,
+          message: "Service temporarily unavailable.",
+          data: null,
+        });
+        expect(response.headers["set-cookie"]).toBeUndefined();
+        createRunner.mockRestore();
+        commit.mockRestore();
+        expect(await dataSource.getRepository(Session).findOneByOrFail({ id: initial.session.id })).toEqual(
+          initial.session,
+        );
+      } finally {
+        createRunner.mockRestore();
+        commit.mockRestore();
+        await app.close();
+      }
+    });
+  });
 
   it("reads the separately mapped password hash when checking login credentials", async () => {
     await service.register(input);

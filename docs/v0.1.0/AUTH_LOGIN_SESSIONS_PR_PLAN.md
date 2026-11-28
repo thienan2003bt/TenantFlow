@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoint 1 passes automated checks; session resolution is next. Real-browser session acceptance remains pending. Created: 28 November 2026.
+Status: checkpoints 1 and 2 complete, with automated checks and developer-reported browser/Swagger acceptance. Checkpoints 3–5 remain open. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -22,7 +22,7 @@ The inspected checkout is `C:\Workspace\AnTrieu\TenantFlow`, on `feat/auth-regis
 It was clean before this planning edit. Registration is merged remotely; local branch synchronization remains a developer action.
 Existing registration, Argon2id verification, auth entities, InitialAuth migration, HTTP protections and Swagger are reusable.
 The inspected lockfile selects Nest core/Express 12.1.3 and TypeORM 1.1.2; Nest's installed adapter exposes cookie setters/clearing.
-At the registration baseline, login and session behavior were requirements. Login issuance has automated evidence; session resolution, renewal and logout remain unfinished.
+At the registration baseline, login and session behavior were requirements. Login, session resolution and idle renewal are now verified; logout remains unfinished.
 
 The [accepted auth contract](../requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns policy. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns architecture.
@@ -102,7 +102,7 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 ### 2. Session resolution, caller read and idle renewal
 
-- [ ] **Objective:** the browser can reuse its cookie and receive current caller state.
+- [x] **Objective:** cookie reuse, current caller state and idle renewal are complete, with automated checks and developer-reported browser/Swagger acceptance.
 
 - **Action:** add `session.guard.ts`, a typed caller context and `GET /auth/me` in the existing controller.
   Read the cookie with the installed Nest/Express capabilities; check their actual APIs before coding.
@@ -211,15 +211,16 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next: checkpoint 2, resolve the opaque cookie, enforce current session/account state and implement GET /auth/me with idle renewal.
+Next implementation checkpoint, for a later work session: current-session logout and transactional revocation for supported account-state changes.
 Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
 The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoint 1 passes automated checks. Current checks pass: 299 unit, 45 HTTP,
-31 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
-Session insertion joins the eligibility transaction; cookies follow commit and internal credentials stay out of JSON.
+PR: no link recorded. Outcome: checkpoints 1 and 2 complete. Current checks pass: 325 unit, 54 HTTP,
+47 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+Session insertion and resolution use transaction-bound checks; cookies follow commit and internal credentials stay out of JSON.
+Renewal tests cover deadline equality, absolute caps, monotonic timestamps, lock waits, overlapping requests and commit rollback.
 The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
-Real-browser cookie storage/reuse and the remaining session lifecycle are not yet verified.
+The developer reports passing all checkpoint 2 browser and Swagger checks. Checkpoints 3–5 remain open; the full PR is not complete.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references

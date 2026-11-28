@@ -1,4 +1,4 @@
-import { Body, Controller, Inject, Post, Res, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { ApiCode, apiSuccess } from "../http/api-response.js";
 import { RateLimitGuard } from "../http/rate-limit.guard.js";
@@ -12,6 +12,8 @@ import {
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { SessionCookieService } from "./session-cookie.service.js";
+import { SessionGuard, type SessionRequest } from "./session.guard.js";
+import { AuthenticatedCaller } from "./session.service.js";
 
 @ApiTags("Authentication")
 @Controller("auth")
@@ -35,5 +37,16 @@ export class AuthController {
     const { user, session }: LoginResult = await this.authService.login(input);
     this.sessionCookie.write(response, session);
     return apiSuccess({ user });
+  }
+
+  @Get("me")
+  @AuthEndpoint("me")
+  @UseGuards(SessionGuard)
+  me(@Req() request: SessionRequest): LoginAcceptedResponse {
+    const caller: AuthenticatedCaller | undefined = request.caller;
+    if (caller === undefined) {
+      throw new UnauthorizedException();
+    }
+    return apiSuccess({ user: caller.user });
   }
 }

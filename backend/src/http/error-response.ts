@@ -21,6 +21,12 @@ export interface ErrorDefinition {
   description: string;
 }
 
+export const AUTH_REQUIRED_RESPONSE: ErrorDefinition = {
+  code: ApiCode.AUTH_REQUIRED,
+  message: "Authentication required.",
+  description: "Missing or invalid session.",
+};
+
 export type ErrorStatus = 400 | 401 | 403 | 404 | 413 | 415 | 429 | 500 | 503;
 
 export const ERROR_RESPONSES: Record<ErrorStatus, ErrorDefinition> = {

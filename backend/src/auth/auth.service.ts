@@ -5,13 +5,14 @@ import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError } from "typeorm";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
+import { toAuthUser } from "./auth-user.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { User } from "./entities/user.entity.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordService } from "./password/password.service.js";
-import { type IssuedSession, SessionService } from "./session.service.js";
+import { type IssuedSession, ResolvedSession, SessionService } from "./session.service.js";
 
 export interface AuthUser {
   id: string;
@@ -144,12 +145,7 @@ export class AuthService {
         const session: IssuedSession = await this.sessionService.create(manager, currentUser.id);
 
         return {
-          user: {
-            id: currentUser.id,
-            email: currentUser.email,
-            status: currentUser.status,
-            emailVerified: currentUser.emailVerifiedAt !== null,
-          },
+          user: toAuthUser(currentUser),
           session,
         };
       });
@@ -160,8 +156,28 @@ export class AuthService {
       throw error;
     }
   }
+
+  /**
+   * Resolves and renews a session in one transaction, returning only after commit.
+   */
+  async resolveSession(credential: string): Promise<ResolvedSession | null> {
+    try {
+      return await this.dataSource.transaction(async (manager: EntityManager): Promise<ResolvedSession | null> =>
+        this.sessionService.resolve(manager, credential),
+      );
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+  }
 }
 
+/**
+ * Identifies the users table's canonical-email unique conflict for duplicate registration.
+ * Other constraint violations and errors remain failures rather than accepted duplicates.
+ */
 function isCanonicalEmailConflict(error: unknown): boolean {
   if (!(error instanceof QueryFailedError)) {
     return false;

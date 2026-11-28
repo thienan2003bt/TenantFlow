@@ -1,8 +1,8 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes GET /, GET /health-check, POST /auth/register and POST /auth/login.
-Login issues persisted opaque sessions; session resolution, caller reads and logout remain later checkpoints.
+It exposes GET /, GET /health-check, POST /auth/register, POST /auth/login and GET /auth/me.
+Login issues persisted opaque sessions; caller reads renew idle expiry. Logout remains a later checkpoint.
 The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
@@ -205,6 +205,12 @@ After commit, SessionCookieService writes an HttpOnly, SameSite=Lax cookie with 
 Local cookie: tenantflow_session_dev; production: __Host-tenantflow_session with Secure.
 Native Nest Max-Age uses seconds, rounded down after subtracting elapsed issuance/commit time.
 Only data.user is serialized; the internal session credential is delivered exclusively through Set-Cookie.
+
+GET /auth/me uses SessionGuard to validate the cookie and resolve current account/session state transactionally.
+Renewal preserves monotonic activity/idle timestamps, the credential and the absolute deadline.
+Missing/malformed/invalid sessions return 401 AUTH_REQUIRED and clear the cookie with matching scope.
+Recognized persistence failures return 503 without clearing or refreshing the cookie.
+Shared toAuthUser and authErrorDefinition helpers keep caller mapping and documented/runtime error selection aligned.
 Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
 the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.
 
