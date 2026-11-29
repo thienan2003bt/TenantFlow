@@ -5,9 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth contract verification on 28 November 2026 passed typecheck, lint, formatting, 325 unit tests,
-54 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 47 isolated PostgreSQL cases passed; the disposable container and storage were removed.
+Auth contract verification on 29 November 2026 passed typecheck, lint, formatting, 325 unit tests,
+67 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
+All 61 isolated PostgreSQL cases passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -50,7 +50,11 @@ Caller HTTP tests verify safe 401/500/503 bodies, no credential leakage and refr
 Deterministic unit cases verify exact deadline equality, absolute caps and monotonic renewal after clock regression.
 Real PostgreSQL cases verify pending/active callers, expired/revoked/ineligible denial and overlapping renewals.
 User/session row-lock barriers verify fresh eligibility, revocation and database time after waits.
-A synthetic commit connection error verifies renewal rollback and preservation of the browser cookie.
+Synthetic operation/commit failures verify renewal and logout rollback and preservation of the browser cookie.
+Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
+Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
+Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
+The database cases are split across seven suites with shared fixtures and external service doubles.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -67,8 +71,8 @@ The agent verified Swagger Try it out returning 202 and no-store in a browser ag
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-Login issuance, session resolution and idle renewal pass automated checks; logout and retention cleanup remain unimplemented.
-Supported account-state changes still need transactional revocation; current-state denial tests do not establish that future path.
+Login, session resolution, idle renewal, logout and transactional eligibility revocation pass automated checks.
+Checkpoint 3 browser/Swagger acceptance remains pending; retention cleanup is not implemented.
 JSON envelopes are verified through assembled HTTP tests; checkpoint 2 browser acceptance is recorded from the developer report.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.

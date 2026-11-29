@@ -11,6 +11,15 @@ import { AuthService } from "../src/auth/auth.service.js";
 import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
 import { configureOpenApi } from "../src/http/configure-openapi.js";
 
+const EXPECTED_SORTED_PATHS: string[] = [
+  "/",
+  "/auth/login",
+  "/auth/logout",
+  "/auth/me",
+  "/auth/register",
+  "/health-check",
+];
+
 describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
   let app: NestExpressApplication;
   let register: Mock<AuthService["register"]>;
@@ -54,13 +63,8 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     await app.init();
     const response: request.Response = await request(app.getHttpServer()).get("/docs-json").expect(200);
     const document: request.Response["body"] = response.body;
-    expect(Object.keys(document.paths).sort()).toEqual([
-      "/",
-      "/auth/login",
-      "/auth/me",
-      "/auth/register",
-      "/health-check",
-    ]);
+    expect(Object.keys(document.paths).sort()).toEqual(EXPECTED_SORTED_PATHS);
+
     const schema: request.Response["body"] = document.components.schemas.RegisterDto;
     expect(schema.required.sort()).toEqual(["email", "password"]);
     expect(schema.additionalProperties).toBe(false);
@@ -73,6 +77,8 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(() =>
       parseAuthInput({ email: schema.properties.email.example, password: schema.properties.password.example }),
     ).not.toThrow();
+
+    // Auth-register operation
     const operation: request.Response["body"] = document.paths["/auth/register"].post;
     expect(operation.requestBody.content["application/json"].schema).toEqual({
       $ref: "#/components/schemas/RegisterDto",
@@ -137,6 +143,20 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     }
     expect(document.components.schemas.AuthUserResponse.properties).not.toHaveProperty("passwordHash");
     expect(document.components.schemas).not.toHaveProperty("User");
+
+    // Auth-logout operation
+    const logoutOperation: request.Response["body"] = document.paths["/auth/logout"].post;
+    expect(Object.keys(logoutOperation.responses).sort()).toEqual(["204", "400", "403", "413", "415", "500", "503"]);
+    expect(logoutOperation.responses["204"].content).toBeUndefined();
+    expect(logoutOperation.responses["204"].headers["Set-Cookie"]).toBeDefined();
+    expect(logoutOperation.requestBody.required).toBe(false);
+
+    expect(logoutOperation.requestBody.content["application/json"].schema).toMatchObject({
+      type: "object",
+      additionalProperties: false,
+      maxProperties: 0,
+    });
+
     expect(register).not.toHaveBeenCalled();
   });
 

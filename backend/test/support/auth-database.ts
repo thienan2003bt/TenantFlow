@@ -1,0 +1,170 @@
+import { ConfigService } from "@nestjs/config";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { Test, type TestingModule } from "@nestjs/testing";
+import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
+import "reflect-metadata";
+import { DataSource, type DataSourceOptions } from "typeorm";
+import { afterAll, beforeAll, beforeEach } from "vitest";
+import { AuthController } from "../../src/auth/auth.controller.js";
+import { AuthService, type LoginResult } from "../../src/auth/auth.service.js";
+import { LoginDto } from "../../src/auth/dto/login.dto.js";
+import { RegisterDto } from "../../src/auth/dto/register.dto.js";
+import { PasswordCredential } from "../../src/auth/entities/password-credential.entity.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { PasswordService } from "../../src/auth/password/password.service.js";
+import { SessionCookieService } from "../../src/auth/session-cookie.service.js";
+import { SessionService } from "../../src/auth/session.service.js";
+import { createDatabaseOptions } from "../../src/database/database.options.js";
+import { configureHttpApplication, httpApplicationOptions } from "../../src/http/configure-http.js";
+import { ValidationModule } from "../../src/validation/validation.module.js";
+
+const env: NodeJS.ProcessEnv = process.env;
+if (
+  !/^tenantflow-registration-db-[a-f0-9-]{36}$/.test(env.TENANTFLOW_TEST_DB_OWNER || "") ||
+  env.TENANTFLOW_TEST_DB_HOST !== "127.0.0.1" ||
+  env.TENANTFLOW_TEST_DB_USERNAME !== "registration_test" ||
+  env.TENANTFLOW_TEST_DB_NAME !== "tenantflow_registration_test" ||
+  !env.TENANTFLOW_TEST_DB_PASSWORD ||
+  !/^\d+$/.test(env.TENANTFLOW_TEST_DB_PORT || "")
+) {
+  throw new Error("Run this suite through npm run test:db against its disposable container only.");
+}
+export const options: DataSourceOptions = {
+  ...createDatabaseOptions({
+    DB_HOST: env.TENANTFLOW_TEST_DB_HOST,
+    DB_PORT: Number(env.TENANTFLOW_TEST_DB_PORT),
+    DB_USERNAME: env.TENANTFLOW_TEST_DB_USERNAME!,
+    DB_PASSWORD: env.TENANTFLOW_TEST_DB_PASSWORD,
+    DB_NAME: env.TENANTFLOW_TEST_DB_NAME,
+  }),
+  extra: { max: 8, connectionTimeoutMillis: 5000, statement_timeout: 15000, lock_timeout: 15000 },
+};
+export const password: string = "  Allowed-Reg-7391!  ";
+export const input: RegisterDto = RegisterDto.fromUnknown({ email: " Alice.Smith+register@Example.com ", password });
+
+export interface Fixture {
+  user: User;
+  session: Session;
+  credential: string;
+}
+
+export interface AuthDatabase {
+  readonly dataSource: DataSource;
+  readonly service: AuthService;
+  readonly passwords: PasswordService;
+  readonly migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
+  credentialFor(userId: string): Promise<PasswordCredential>;
+  createHttpApp(authService?: AuthService): Promise<NestExpressApplication>;
+  fixture(): Promise<Fixture>;
+  waitForBlockedResolution(count?: number): Promise<void>;
+}
+
+/** Registers isolated database lifecycle hooks and exposes shared auth fixtures. */
+export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase {
+  let dataSource: DataSource;
+  let service: AuthService;
+  const passwords: PasswordService = new PasswordService();
+  let migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
+
+  beforeAll(async () => {
+    dataSource = new DataSource(options);
+    await dataSource.initialize();
+    if (verifyMigrations) {
+      if (!(await dataSource.showMigrations())) {
+        await dataSource.undoLastMigration();
+      }
+      const pendingBefore: boolean = await dataSource.showMigrations();
+      await dataSource.runMigrations();
+      const pendingAfter: boolean = await dataSource.showMigrations();
+      await dataSource.undoLastMigration();
+      const rows: { tablename: string }[] = await dataSource.query<{ tablename: string }[]>(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
+      );
+      await dataSource.runMigrations();
+      migrationReport = { pendingBefore, pendingAfter, revertedTables: rows.map((row) => row.tablename) };
+    } else {
+      await dataSource.runMigrations();
+    }
+    service = new AuthService(new PasswordBlocklistService(), passwords, new SessionService(), dataSource);
+  });
+
+  beforeEach(async () => {
+    await dataSource.query('TRUNCATE TABLE "sessions", "password_credentials", "users"');
+  });
+
+  afterAll(async () => {
+    if (dataSource?.isInitialized) {
+      await dataSource.destroy();
+    }
+  });
+
+  async function credentialFor(userId: string): Promise<PasswordCredential> {
+    return dataSource
+      .getRepository(PasswordCredential)
+      .createQueryBuilder("credential")
+      .addSelect("credential.passwordHash")
+      .where("credential.userId = :userId", { userId })
+      .getOneOrFail();
+  }
+
+  async function createHttpApp(authService: AuthService = service): Promise<NestExpressApplication> {
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [ValidationModule],
+      controllers: [AuthController],
+      providers: [
+        SessionCookieService,
+        { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
+        { provide: AuthService, useValue: authService },
+      ],
+    }).compile();
+    const app: NestExpressApplication = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
+    configureHttpApplication(app);
+    await app.init();
+    return app;
+  }
+
+  async function fixture(): Promise<Fixture> {
+    await service.register(input);
+    const login: LoginResult = await service.login(LoginDto.fromUnknown({ email: input.email, password }));
+    const credential: string = login.session.credential;
+    const user: User = await dataSource.getRepository(User).findOneByOrFail({ id: login.user.id });
+    const session: Session = await dataSource
+      .getRepository(Session)
+      .findOneByOrFail({ credentialDigest: createHash("sha256").update(credential, "ascii").digest("hex") });
+    return { user, session, credential };
+  }
+
+  async function waitForBlockedResolution(count: number = 1): Promise<void> {
+    const deadline: number = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const rows: { waiting: number }[] = await dataSource.query<{ waiting: number }[]>(
+        "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FOR %'",
+      );
+      if (rows[0].waiting >= count) {
+        return;
+      }
+      await delay(10);
+    }
+    throw new Error("Resolution did not reach the expected row-lock barrier.");
+  }
+
+  return {
+    get dataSource(): DataSource {
+      return dataSource;
+    },
+    get service(): AuthService {
+      return service;
+    },
+    get migrationReport(): AuthDatabase["migrationReport"] {
+      return migrationReport;
+    },
+    passwords,
+    credentialFor,
+    createHttpApp,
+    fixture,
+    waitForBlockedResolution,
+  };
+}

@@ -15,7 +15,8 @@ After verification, one transaction locks/rechecks the user and credential and i
 The cookie is written after commit; JSON contains only current caller fields in data.user.
 The route allows ten attempts per socket IP per minute. GET /auth/me resolves the cookie and returns current caller data.
 Resolution locks user then session, checks eligibility/revocation/deadlines and renews idle expiry without extending absolute expiry.
-Invalid credentials clear the cookie; operational failures preserve it. Logout and retention cleanup remain unfinished.
+Invalid credentials clear the cookie; operational failures preserve it. Logout revokes the current session before clearing its cookie.
+Internal eligibility changes revoke all sessions atomically; retention cleanup remains unfinished.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
@@ -24,8 +25,9 @@ Their accepted behavior is defined in the
 Shared HTTP setup applies CORS, native CSRF and body checks.
 One RateLimitGuard reads route-specific count/window metadata before the global pipe constructs a credential DTO.
 RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
-AuthService coordinates registration and login with shared injected dependencies.
-SessionService owns creation and resolution through the supplied transaction manager.
+AuthService coordinates registration, login, logout and internal eligibility changes with shared injected dependencies.
+SessionService owns creation, resolution and revocation through the supplied transaction manager.
+The database-time helper centralizes PostgreSQL clock sampling and monotonic timestamp comparisons.
 SessionGuard attaches a typed caller; SessionCookieService owns reading, issuance and clearing.
 toAuthUser and authErrorDefinition share public user mapping and error selection across consumers.
 Registration checks the blocklist, hashes the exact password and writes both records in one transaction.
@@ -33,7 +35,8 @@ A shared success factory and global error filter return { code, message, data, m
 Numeric application codes are independent of HTTP status; errors use data: null and omit private causes.
 
 The auth controller and service remain at backend/src/auth/. DTOs, entities and password code are grouped beneath it.
-auth-endpoint.ts composes response documentation and admission policy so handlers stay short.
+auth-endpoint.ts selects explicit endpoint policies; auth-endpoint.documentation.ts builds their request/response metadata.
+Database suites are divided by behavior, with shared fixtures and transaction controls under backend/test/support/.
 Shared transport, rate limiting and error responses are in backend/src/http/; global validation is in backend/src/validation/.
 
 ## Reading order

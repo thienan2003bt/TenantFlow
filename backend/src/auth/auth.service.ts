@@ -3,6 +3,7 @@ import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError } from "typeorm";
+import { databaseNow, latestDate } from "../database/database-time.js";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { toAuthUser } from "./auth-user.js";
@@ -25,6 +26,9 @@ export interface LoginResult {
   user: AuthUser;
   session: IssuedSession;
 }
+
+export type IneligibleUserStatus = UserStatus.INACTIVE | UserStatus.FROZEN | UserStatus.DELETED;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -157,14 +161,66 @@ export class AuthService {
     }
   }
 
-  /**
-   * Resolves and renews a session in one transaction, returning only after commit.
-   */
+  /** Resolves and renews a session in one transaction, returning only after commit. */
   async resolveSession(credential: string): Promise<ResolvedSession | null> {
     try {
       return await this.dataSource.transaction(async (manager: EntityManager): Promise<ResolvedSession | null> =>
         this.sessionService.resolve(manager, credential),
       );
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+  }
+
+  /** Commits current-session revocation before logout can clear the cookie. */
+  async logout(credential: string | undefined): Promise<void> {
+    if (credential === undefined) {
+      return;
+    }
+
+    try {
+      await this.dataSource.transaction(async (manager: EntityManager): Promise<void> => {
+        await this.sessionService.revoke(manager, credential);
+      });
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+  }
+
+  /** Changes account eligibility and revokes its sessions in one transaction. */
+  async makeAccountIneligible(userId: string, status: IneligibleUserStatus): Promise<void> {
+    try {
+      await this.dataSource.transaction(async (manager: EntityManager): Promise<void> => {
+        const foundUser: User | null = await manager.getRepository(User).findOne({
+          where: { id: userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (foundUser === null) {
+          return;
+        }
+        if (foundUser.status === UserStatus.DELETED && status !== UserStatus.DELETED) {
+          throw new Error("Deleted accounts cannot change state.");
+        }
+
+        const now: Date = await databaseNow(manager);
+
+        const updatedAt: Date = latestDate(now, foundUser.updatedAt);
+        const deletedAt: Date | null =
+          status === UserStatus.DELETED ? (foundUser.deletedAt ?? latestDate(now, foundUser.createdAt)) : null;
+
+        await manager.update(User, foundUser.id, {
+          status,
+          updatedAt,
+          deletedAt,
+        });
+        await this.sessionService.revokeAllForUser(manager, foundUser.id, now);
+      });
     } catch (error: unknown) {
       if (isPersistenceUnavailable(error)) {
         throw new PersistenceUnavailableError(undefined, error);

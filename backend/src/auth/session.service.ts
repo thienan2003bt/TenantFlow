@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import type { EntityManager, UpdateResult } from "typeorm";
+import { databaseNow, latestDate } from "../database/database-time.js";
 import { toAuthUser } from "./auth-user.js";
 import type { AuthUser } from "./auth.service.js";
 import { Session } from "./entities/session.entity.js";
@@ -36,11 +37,7 @@ export class SessionService {
 
     // Sample after eligibility locks. Track elapsed time without comparing host and database clocks.
     const clockSampleStartedAt: number = performance.now();
-    const rows: { now: Date }[] = await manager.query<{ now: Date }[]>(
-      "SELECT date_trunc('milliseconds', clock_timestamp()) AS now",
-    );
-
-    const createdAt: Date = rows[0].now;
+    const createdAt: Date = await databaseNow(manager);
     const idleExpiresAt: Date = new Date(createdAt.getTime() + 30 * 60 * 1000);
     const absoluteExpiresAt: Date = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000);
 
@@ -102,19 +99,19 @@ export class SessionService {
     }
 
     const clockSampleStartedAt: number = performance.now();
-    const rows: { now: Date }[] = await manager.query<{ now: Date }[]>(
-      `SELECT date_trunc('milliseconds', clock_timestamp()) AS now`,
-    );
-    const now: Date = rows[0].now;
+    const now: Date = await databaseNow(manager);
     const nowMs: number = now.getTime();
     if (nowMs >= session.idleExpiresAt.getTime() || nowMs >= session.absoluteExpiresAt.getTime()) {
       // Expired session already
       return null;
     }
 
-    const lastSeenAt: Date = new Date(Math.max(session.lastSeenAt.getTime(), nowMs));
+    const lastSeenAt: Date = latestDate(now, session.lastSeenAt);
     const idleExpiresAt: Date = new Date(
-      Math.min(session.absoluteExpiresAt.getTime(), Math.max(session.idleExpiresAt.getTime(), nowMs + 30 * 60 * 1000)),
+      Math.min(
+        session.absoluteExpiresAt.getTime(),
+        latestDate(session.idleExpiresAt, new Date(nowMs + 30 * 60 * 1000)).getTime(),
+      ),
     );
 
     const updatedSession: UpdateResult = await manager
@@ -143,5 +140,67 @@ export class SessionService {
         clockSampleStartedAt,
       },
     };
+  }
+
+  /** Revokes the matching session using the caller's transaction. */
+  async revoke(manager: EntityManager, credential: string): Promise<void> {
+    const credentialDigest: string = createHash("sha256").update(credential, "ascii").digest("hex");
+
+    const candidateSession: Session | null = await manager.getRepository(Session).findOne({
+      select: { id: true, userId: true },
+      where: { credentialDigest },
+    });
+    if (candidateSession === null) {
+      return;
+    }
+
+    const foundUser: User | null = await manager.getRepository(User).findOne({
+      where: { id: candidateSession.userId },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (foundUser === null) {
+      return;
+    }
+
+    const session: Session | null = await manager.getRepository(Session).findOne({
+      where: {
+        id: candidateSession.id,
+        userId: foundUser.id,
+        credentialDigest,
+      },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (session === null || session.revokedAt !== null) {
+      // Already revoked session also being blocked here.
+      return;
+    }
+
+    const now: Date = await databaseNow(manager);
+    const revokedAt: Date = latestDate(now, session.createdAt);
+
+    const updated: UpdateResult = await manager
+      .createQueryBuilder()
+      .update(Session)
+      .set({ revokedAt })
+      .where("id= :id", { id: session.id })
+      .andWhere("user_id= :userId", { userId: foundUser.id })
+      .andWhere("credential_digest= :credentialDigest", { credentialDigest })
+      .andWhere("revoked_at IS NULL")
+      .execute();
+    if (updated.affected !== 1) {
+      throw new Error("Session revocation did not update the locked session");
+    }
+  }
+
+  /** Revokes the user's sessions after the caller has locked the user row. */
+  async revokeAllForUser(manager: EntityManager, userId: string, now: Date): Promise<void> {
+    await manager
+      .createQueryBuilder()
+      .update(Session)
+      .set({ revokedAt: () => `GREATEST(:revokedAt, created_at)` })
+      .where("user_id= :userId", { userId })
+      .andWhere("revoked_at IS NULL")
+      .setParameter("revokedAt", now)
+      .execute();
   }
 }

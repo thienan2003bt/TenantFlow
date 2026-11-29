@@ -1,16 +1,13 @@
 import { applyDecorators, Header, HttpCode, HttpStatus, type Type } from "@nestjs/common";
-import { ApiConsumes, ApiProduces, ApiResponse, ApiOperation } from "@nestjs/swagger";
-import { apiFailure } from "../http/api-response.js";
-import {
-  AUTH_REQUIRED_RESPONSE,
-  ERROR_RESPONSES,
-  ErrorResponse,
-  NO_STORE_HEADERS,
-  RETRY_AFTER_HEADER,
-  type ErrorDefinition,
-  type ErrorStatus,
-} from "../http/error-response.js";
+import { ApiOperation } from "@nestjs/swagger";
+import { AUTH_REQUIRED_RESPONSE, type ErrorDefinition, type ErrorStatus } from "../http/error-response.js";
 import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
+import {
+  authErrorDocumentation,
+  authRequestDocumentation,
+  authSuccessDocumentation,
+  type AuthEndpointDecorator,
+} from "./auth-endpoint.documentation.js";
 import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
 
 export interface AuthEndpointPolicy {
@@ -19,16 +16,21 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  response: Type<unknown>;
+  requestBody: "credentials" | "empty" | "none";
+  cookie: "issue" | "clear" | "none";
+  response?: Type<unknown>;
+  unauthorizedResponse?: ErrorDefinition;
   invalidInputMessage: string;
   rateLimitMessage: string;
   rateLimit?: RateLimitOptions;
   errors: readonly ErrorStatus[];
 }
-export type AuthOperation = "register" | "login" | "me";
+export type AuthOperation = "register" | "login" | "me" | "logout";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
+    requestBody: "credentials",
+    cookie: "none",
     path: "/auth/register",
     status: HttpStatus.ACCEPTED,
     summary: "Request local account registration",
@@ -42,6 +44,8 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     errors: [400, 403, 413, 415, 429, 500, 503],
   },
   login: {
+    requestBody: "credentials",
+    cookie: "issue",
     path: "/auth/login",
     status: HttpStatus.OK,
     summary: "Sign in with local account credentials",
@@ -55,6 +59,9 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     errors: [400, 401, 403, 413, 415, 429, 500, 503],
   },
   me: {
+    unauthorizedResponse: AUTH_REQUIRED_RESPONSE,
+    requestBody: "none",
+    cookie: "issue",
     path: "/auth/me",
     status: HttpStatus.OK,
     summary: "Read the current authenticated user",
@@ -65,6 +72,19 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     rateLimitMessage: "Too many requests.",
     errors: [401, 500, 503],
   },
+  logout: {
+    requestBody: "empty",
+    cookie: "clear",
+    path: "/auth/logout",
+    status: HttpStatus.NO_CONTENT,
+    summary: "Sign out of the current session",
+    description:
+      "Accepts an empty body or empty JSON object. Revokes the matching session before clearing its cookie. Missing or invalid credentials also succeed.",
+    successDescription: "Current session signed out; session cookie cleared.",
+    invalidInputMessage: "Invalid request input.",
+    rateLimitMessage: "Too many requests.",
+    errors: [400, 403, 413, 415, 500, 503],
+  },
 };
 
 export function authEndpointForPath(path: string): AuthEndpointPolicy | undefined {
@@ -72,58 +92,23 @@ export function authEndpointForPath(path: string): AuthEndpointPolicy | undefine
   return Object.values(AUTH_ENDPOINTS).find((policy) => policy.path === normalized);
 }
 
-/** Keep runtime admission policy and its OpenAPI description together. */
+/** Composes the selected endpoint's admission and response documentation. */
 export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassDecorator {
   const policy: AuthEndpointPolicy = AUTH_ENDPOINTS[operation];
-  return applyDecorators(
+  const decorators: AuthEndpointDecorator[] = [
     HttpCode(policy.status),
     Header("Cache-Control", "no-store"),
-    ...(policy.rateLimit === undefined ? [] : [RateLimit(policy.rateLimit)]),
-    ...(operation === "me" ? [] : [ApiConsumes("application/json")]),
     ApiOperation({ summary: policy.summary, description: policy.description }),
-    ApiProduces("application/json"),
-    ApiResponse({
-      status: policy.status,
-      description: policy.successDescription,
-      type: policy.response,
-      headers: ["login", "me"].includes(operation)
-        ? {
-            ...NO_STORE_HEADERS,
-            "Set-Cookie": {
-              description:
-                "Opaque session credential; tenantflow_session_dev locally, __Host-tenantflow_session with Secure in production. No Domain attribute. Max-Age is remaining lifetime in seconds.",
-              schema: { type: "string" },
-            },
-          }
-        : NO_STORE_HEADERS,
-    }),
-    ...policy.errors.map((status) => {
-      const definition: ErrorDefinition = authErrorDefinition(policy, status);
+    ...authRequestDocumentation(policy),
+    authSuccessDocumentation(policy),
+    ...policy.errors.map((status) => authErrorDocumentation(policy, status)),
+  ];
 
-      const message: string =
-        status === 400 ? policy.invalidInputMessage : status === 429 ? policy.rateLimitMessage : definition.message;
-
-      const description: string =
-        status === 429 && policy.rateLimit !== undefined
-          ? `${policy.rateLimit.limit} admitted requests per socket IP per ${
-              policy.rateLimit.windowMs / 1000
-            } seconds; DTO-invalid requests also count.`
-          : definition.description;
-
-      return ApiResponse({
-        status,
-        type: ErrorResponse,
-        description,
-        example: apiFailure(definition.code, message, status === 429 ? { retryAfterSeconds: 1 } : undefined),
-        headers: status === 429 ? { ...NO_STORE_HEADERS, "Retry-After": RETRY_AFTER_HEADER } : NO_STORE_HEADERS,
-      });
-    }),
-  );
-}
-
-export function authErrorDefinition(policy: AuthEndpointPolicy | undefined, status: ErrorStatus): ErrorDefinition {
-  if (status === 401 && policy?.path === AUTH_ENDPOINTS.me.path) {
-    return AUTH_REQUIRED_RESPONSE;
+  if (policy.rateLimit !== undefined) {
+    decorators.push(RateLimit(policy.rateLimit));
   }
-  return ERROR_RESPONSES[status];
+
+  return applyDecorators(...decorators);
 }
+
+export { authErrorDefinition } from "./auth-endpoint.documentation.js";

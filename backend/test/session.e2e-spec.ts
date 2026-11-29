@@ -33,9 +33,12 @@ function resolution(): ResolvedSession {
 describe("Current caller HTTP contract (persistence stubbed)", () => {
   let app: NestExpressApplication;
   let resolveSession: Mock<AuthService["resolveSession"]>;
+  let logout: Mock<AuthService["logout"]>;
 
   beforeEach(async () => {
     resolveSession = vi.fn<AuthService["resolveSession"]>().mockImplementation(async () => resolution());
+    logout = vi.fn<AuthService["logout"]>().mockResolvedValue(undefined);
+
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
       controllers: [AuthController],
@@ -43,9 +46,10 @@ describe("Current caller HTTP contract (persistence stubbed)", () => {
         SessionCookieService,
         SessionGuard,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
-        { provide: AuthService, useValue: { resolveSession } },
+        { provide: AuthService, useValue: { resolveSession, logout } },
       ],
     }).compile();
+
     app = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
     configureHttpApplication(app);
     await app.init();
@@ -146,5 +150,81 @@ describe("Current caller HTTP contract (persistence stubbed)", () => {
     }
     expect((await response).status).toBe(200);
     expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([undefined, "tenantflow_session_dev=invalid", cookie])(
+    "returns empty 204 and clears logout cookie %s",
+    async (header) => {
+      const pending: request.Test = request(app.getHttpServer()).post("/auth/logout");
+
+      if (header !== undefined) {
+        pending.set("Cookie", header);
+      }
+
+      const response: request.Response = await pending.expect(204).expect("Cache-Control", "no-store");
+
+      expect(response.text).toBe("");
+      expect(logout).toHaveBeenCalledExactlyOnceWith(header === cookie ? credential : undefined);
+      expect(resolveSession).not.toHaveBeenCalled();
+      expect(response.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
+    },
+  );
+
+  it("accepts an empty JSON object", async () => {
+    await request(app.getHttpServer()).post("/auth/logout").send({}).expect(204);
+
+    expect(logout).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it.each([{ unexpected: true }, { userId: "another-user" }, []])("rejects logout JSON input %j", async (body) => {
+    const response: request.Response = await request(app.getHttpServer()).post("/auth/logout").send(body).expect(400);
+
+    expect(response.body.code).toBe(ApiCode.INVALID_INPUT);
+    expect(logout).not.toHaveBeenCalled();
+    expect(response.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it.each(["unavailable", "unexpected"])("preserves the cookie on %s logout failure", async (kind) => {
+    const cause: Error = new Error("sensitive database details");
+
+    logout.mockRejectedValueOnce(kind === "unavailable" ? new PersistenceUnavailableError(undefined, cause) : cause);
+
+    const response: request.Response = await request(app.getHttpServer())
+      .post("/auth/logout")
+      .set("Cookie", cookie)
+      .expect(kind === "unavailable" ? 503 : 500);
+
+    expect(response.headers["set-cookie"]).toBeUndefined();
+    expect(response.text).not.toContain("sensitive");
+    expect(response.body.data).toBeNull();
+  });
+
+  it("rejects cross-site logout before calling the service", async () => {
+    await request(app.getHttpServer())
+      .post("/auth/logout")
+      .set("Origin", "https://untrusted.example")
+      .set("Sec-Fetch-Site", "cross-site")
+      .expect(403);
+
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized logout body", async () => {
+    await request(app.getHttpServer())
+      .post("/auth/logout")
+      .send({ padding: "x".repeat(16_384) })
+      .expect(413);
+
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("rejects a nonempty logout body without a content type", async () => {
+    await request(app.getHttpServer()).post("/auth/logout").send("{}").unset("Content-Type").expect(415);
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-identity logout encoding before revocation", async () => {
+    await request(app.getHttpServer()).post("/auth/logout").set("Content-Encoding", "gzip").expect(415);
+    expect(logout).not.toHaveBeenCalled();
   });
 });

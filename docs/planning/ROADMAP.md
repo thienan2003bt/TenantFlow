@@ -9,7 +9,8 @@ The Nest backend supports protected registration, password login, session resolu
 Login/session checkpoints 1 and 2 are complete: automated checks pass, and the developer reports passing the manual
 browser and Swagger checks. See the [PR plan](../v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md) and [verification evidence](VALIDATION.md).
 
-The next identity checkpoint is current-session logout and transactional revocation for supported account-state changes.
+Current-session logout and transactional account-state revocation pass automated checks.
+Checkpoint 3 awaits developer browser/Swagger acceptance; bounded retention cleanup follows in checkpoint 4.
 Retention cleanup and integrated PR closeout follow; those checkpoints remain open.
 The Next.js frontend still uses Stack Auth. Tenant-owned business APIs are not implemented.
 

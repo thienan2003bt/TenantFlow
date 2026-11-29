@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Inject, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
+import type { Request } from "express";
 import { ApiCode, apiSuccess } from "../http/api-response.js";
 import { RateLimitGuard } from "../http/rate-limit.guard.js";
 import { AuthEndpoint } from "./auth-endpoint.js";
@@ -48,5 +49,14 @@ export class AuthController {
       throw new UnauthorizedException();
     }
     return apiSuccess({ user: caller.user });
+  }
+
+  @Post("logout")
+  @AuthEndpoint("logout")
+  async logout(@Req() request: Request, @Res({ passthrough: true }) response: unknown): Promise<void> {
+    const credential: string | undefined = this.sessionCookie.read(request.headers.cookie);
+
+    await this.authService.logout(credential);
+    this.sessionCookie.clear(response);
   }
 }

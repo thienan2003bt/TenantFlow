@@ -1,6 +1,6 @@
 # PR plan: login and sessions
 
-Status: checkpoints 1 and 2 complete, with automated checks and developer-reported browser/Swagger acceptance. Checkpoints 3–5 remain open. Created: 28 November 2026.
+Status: checkpoints 1 and 2 complete, with automated checks and developer-reported browser/Swagger acceptance. Checkpoint 3 passes automated checks and awaits browser/Swagger acceptance; checkpoints 4–5 remain open. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -22,7 +22,7 @@ The inspected checkout is `C:\Workspace\AnTrieu\TenantFlow`, on `feat/auth-regis
 It was clean before this planning edit. Registration is merged remotely; local branch synchronization remains a developer action.
 Existing registration, Argon2id verification, auth entities, InitialAuth migration, HTTP protections and Swagger are reusable.
 The inspected lockfile selects Nest core/Express 12.1.3 and TypeORM 1.1.2; Nest's installed adapter exposes cookie setters/clearing.
-At the registration baseline, login and session behavior were requirements. Login, session resolution and idle renewal are now verified; logout remains unfinished.
+At the registration baseline, login and session behavior were requirements. Login, session resolution, idle renewal and logout pass automated checks; checkpoint 3 manual acceptance remains pending.
 
 The [accepted auth contract](../requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns policy. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns architecture.
@@ -128,7 +128,7 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 ### 3. Logout and revocation races
 
-- [ ] **Objective:** signing out invalidates the server-side session, including during overlapping requests.
+- [ ] **Objective:** signing out invalidates the server-side session, including during overlapping requests. Automated checks pass; developer browser/Swagger acceptance remains pending.
 
 - **Action:** add `POST /auth/logout` using the session service. Do not put a mandatory-auth guard on this route:
   absent/invalid credentials must still produce `204`. Revoke a valid current session transactionally before clearing.
@@ -211,12 +211,12 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next implementation checkpoint, for a later work session: current-session logout and transactional revocation for supported account-state changes.
+Next action: developer review and checkpoint 3 browser/Swagger acceptance. Bounded retention cleanup follows in checkpoint 4.
 Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
 The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoints 1 and 2 complete. Current checks pass: 325 unit, 54 HTTP,
-47 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+PR: no link recorded. Outcome: checkpoints 1 and 2 complete. Current checks pass: 325 unit, 67 HTTP,
+61 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
 Session insertion and resolution use transaction-bound checks; cookies follow commit and internal credentials stay out of JSON.
 Renewal tests cover deadline equality, absolute caps, monotonic timestamps, lock waits, overlapping requests and commit rollback.
 The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
