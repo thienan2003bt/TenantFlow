@@ -6,20 +6,20 @@ import { setTimeout as delay } from "node:timers/promises";
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
 import { afterAll, beforeAll, beforeEach } from "vitest";
-import { AuthController } from "../../src/auth/auth.controller.js";
-import { AuthService, type LoginResult } from "../../src/auth/auth.service.js";
-import { LoginDto } from "../../src/auth/dto/login.dto.js";
-import { RegisterDto } from "../../src/auth/dto/register.dto.js";
-import { PasswordCredential } from "../../src/auth/entities/password-credential.entity.js";
-import { Session } from "../../src/auth/entities/session.entity.js";
-import { User } from "../../src/auth/entities/user.entity.js";
-import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
-import { PasswordService } from "../../src/auth/password/password.service.js";
-import { SessionCookieService } from "../../src/auth/session-cookie.service.js";
-import { SessionService } from "../../src/auth/session.service.js";
-import { createDatabaseOptions } from "../../src/database/database.options.js";
-import { configureHttpApplication, httpApplicationOptions } from "../../src/http/configure-http.js";
-import { ValidationModule } from "../../src/validation/validation.module.js";
+import { AuthController } from "../../../src/auth/auth.controller.js";
+import { AuthService, type LoginResult } from "../../../src/auth/auth.service.js";
+import { LoginDto } from "../../../src/auth/dto/login.dto.js";
+import { RegisterDto } from "../../../src/auth/dto/register.dto.js";
+import { PasswordCredential } from "../../../src/auth/entities/password-credential.entity.js";
+import { Session } from "../../../src/auth/entities/session.entity.js";
+import { User } from "../../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../../src/auth/password/password-blocklist.service.js";
+import { PasswordService } from "../../../src/auth/password/password.service.js";
+import { SessionCookieService } from "../../../src/auth/session-cookie.service.js";
+import { SessionService } from "../../../src/auth/session.service.js";
+import { createDatabaseOptions } from "../../../src/database/database.options.js";
+import { configureHttpApplication, httpApplicationOptions } from "../../../src/http/configure-http.js";
+import { ValidationModule } from "../../../src/validation/validation.module.js";
 
 const env: NodeJS.ProcessEnv = process.env;
 if (
@@ -45,7 +45,7 @@ export const options: DataSourceOptions = {
 export const password: string = "  Allowed-Reg-7391!  ";
 export const input: RegisterDto = RegisterDto.fromUnknown({ email: " Alice.Smith+register@Example.com ", password });
 
-export interface Fixture {
+export interface SessionFixture {
   user: User;
   session: Session;
   credential: string;
@@ -56,9 +56,9 @@ export interface AuthDatabase {
   readonly service: AuthService;
   readonly passwords: PasswordService;
   readonly migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
-  credentialFor(userId: string): Promise<PasswordCredential>;
+  getPasswordCredential(userId: string): Promise<PasswordCredential>;
   createHttpApp(authService?: AuthService): Promise<NestExpressApplication>;
-  fixture(): Promise<Fixture>;
+  createSessionFixture(): Promise<SessionFixture>;
   waitForBlockedResolution(count?: number): Promise<void>;
 }
 
@@ -101,7 +101,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     }
   });
 
-  async function credentialFor(userId: string): Promise<PasswordCredential> {
+  async function getPasswordCredential(userId: string): Promise<PasswordCredential> {
     return dataSource
       .getRepository(PasswordCredential)
       .createQueryBuilder("credential")
@@ -126,7 +126,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     return app;
   }
 
-  async function fixture(): Promise<Fixture> {
+  async function createSessionFixture(): Promise<SessionFixture> {
     await service.register(input);
     const login: LoginResult = await service.login(LoginDto.fromUnknown({ email: input.email, password }));
     const credential: string = login.session.credential;
@@ -162,9 +162,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       return migrationReport;
     },
     passwords,
-    credentialFor,
+    getPasswordCredential,
     createHttpApp,
-    fixture,
+    createSessionFixture,
     waitForBlockedResolution,
   };
 }

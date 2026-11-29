@@ -6,7 +6,7 @@ import {
   type ApiResponseOptions,
   type HeaderObject,
 } from "@nestjs/swagger";
-import { apiFailure } from "../http/api-response.js";
+import { createFailureResponse } from "../http/api-response.js";
 import {
   ERROR_RESPONSES,
   ErrorResponse,
@@ -20,7 +20,7 @@ import type { AuthEndpointPolicy } from "./auth-endpoint.js";
 export type AuthEndpointDecorator = MethodDecorator | ClassDecorator;
 
 /** Describes the request body and the endpoint's successful response media type. */
-export function authRequestDocumentation(policy: AuthEndpointPolicy): AuthEndpointDecorator[] {
+export function buildAuthRequestDocumentation(policy: AuthEndpointPolicy): AuthEndpointDecorator[] {
   const decorators: AuthEndpointDecorator[] = [];
   if (policy.requestBody !== "none") {
     decorators.push(ApiConsumes("application/json"));
@@ -41,7 +41,7 @@ export function authRequestDocumentation(policy: AuthEndpointPolicy): AuthEndpoi
 }
 
 /** Describes the endpoint's success body and cookie behavior. */
-export function authSuccessDocumentation(policy: AuthEndpointPolicy): AuthEndpointDecorator {
+export function buildAuthSuccessDocumentation(policy: AuthEndpointPolicy): AuthEndpointDecorator {
   const headers: Record<string, HeaderObject> = { ...NO_STORE_HEADERS };
   if (policy.cookie !== "none") {
     headers["Set-Cookie"] = {
@@ -64,7 +64,7 @@ export function authSuccessDocumentation(policy: AuthEndpointPolicy): AuthEndpoi
 }
 
 /** Selects the safe error definition shared by runtime responses and OpenAPI. */
-export function authErrorDefinition(policy: AuthEndpointPolicy | undefined, status: ErrorStatus): ErrorDefinition {
+export function getAuthErrorDefinition(policy: AuthEndpointPolicy | undefined, status: ErrorStatus): ErrorDefinition {
   if (status === 401 && policy?.unauthorizedResponse !== undefined) {
     return policy.unauthorizedResponse;
   }
@@ -72,8 +72,8 @@ export function authErrorDefinition(policy: AuthEndpointPolicy | undefined, stat
 }
 
 /** Describes one safe error response and its applicable retry headers. */
-export function authErrorDocumentation(policy: AuthEndpointPolicy, status: ErrorStatus): AuthEndpointDecorator {
-  const definition: ErrorDefinition = authErrorDefinition(policy, status);
+export function buildAuthErrorDocumentation(policy: AuthEndpointPolicy, status: ErrorStatus): AuthEndpointDecorator {
+  const definition: ErrorDefinition = getAuthErrorDefinition(policy, status);
   const message: string =
     status === 400 ? policy.invalidInputMessage : status === 429 ? policy.rateLimitMessage : definition.message;
   const description: string =
@@ -84,7 +84,7 @@ export function authErrorDocumentation(policy: AuthEndpointPolicy, status: Error
     status,
     type: ErrorResponse,
     description,
-    example: apiFailure(definition.code, message, status === 429 ? { retryAfterSeconds: 1 } : undefined),
+    example: createFailureResponse(definition.code, message, status === 429 ? { retryAfterSeconds: 1 } : undefined),
     headers: status === 429 ? { ...NO_STORE_HEADERS, "Retry-After": RETRY_AFTER_HEADER } : NO_STORE_HEADERS,
   });
 }

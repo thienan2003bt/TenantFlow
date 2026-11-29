@@ -2,7 +2,7 @@ import { BadRequestException, UnsupportedMediaTypeException, type NestApplicatio
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { NextFunction, Request, Response } from "express";
 import { IncomingMessage } from "node:http";
-import { AUTH_ENDPOINTS, authEndpointForPath } from "../auth/auth-endpoint.js";
+import { AUTH_ENDPOINTS, findAuthEndpointPolicy } from "../auth/auth-endpoint.js";
 import { RequestExceptionFilter } from "./request-exception.filter.js";
 
 export const LOCAL_LISTENER_HOST: string = "127.0.0.1";
@@ -13,7 +13,7 @@ export const httpApplicationOptions: NestApplicationOptions = { bodyParser: fals
 function isLogoutRequest(request: IncomingMessage): boolean {
   const path: string = (request.url ?? "").split("?")[0];
 
-  return request.method === "POST" && authEndpointForPath(path)?.path === AUTH_ENDPOINTS.logout.path;
+  return request.method === "POST" && findAuthEndpointPolicy(path)?.path === AUTH_ENDPOINTS.logout.path;
 }
 
 export function configureHttpApplication(app: NestExpressApplication): void {

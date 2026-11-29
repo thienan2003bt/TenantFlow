@@ -1,4 +1,4 @@
-import { ApiCode } from "../src/http/api-response.js";
+import { ApiCode } from "../../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -6,14 +6,14 @@ import { getDataSourceToken } from "@nestjs/typeorm";
 import type { Express } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from "vitest";
-import { AppModule } from "../src/app.module.js";
-import { AuthService } from "../src/auth/auth.service.js";
+import { AppModule } from "../../src/app.module.js";
+import { AuthService } from "../../src/auth/auth.service.js";
 import {
   configureHttpApplication,
   FRONTEND_ORIGIN,
   httpApplicationOptions,
   LOCAL_LISTENER_HOST,
-} from "../src/http/configure-http.js";
+} from "../../src/http/configure-http.js";
 
 const input: { email: string; password: string } = { email: "alice@example.com", password: "Allowed-Reg-7391!" };
 

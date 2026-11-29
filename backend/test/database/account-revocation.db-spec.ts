@@ -2,12 +2,12 @@ import { UserStatus } from "@enums/user-status.enum.ts";
 import { UnauthorizedException } from "@nestjs/common";
 import "reflect-metadata";
 import { describe, expect, it } from "vitest";
-import { AuthService, type LoginResult } from "../src/auth/auth.service.js";
-import { LoginDto } from "../src/auth/dto/login.dto.js";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { User } from "../src/auth/entities/user.entity.js";
-import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
-import { input, password, useAuthDatabase, type AuthDatabase, type Fixture } from "./support/auth-database.js";
+import { AuthService, type LoginResult } from "../../src/auth/auth.service.js";
+import { LoginDto } from "../../src/auth/dto/login.dto.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { input, password, useAuthDatabase, type AuthDatabase, type SessionFixture } from "./support/auth-database.js";
 import { ControlledSessionService } from "./support/controlled-session.service.js";
 import { TransactionBarrier } from "./support/transaction-barrier.js";
 
@@ -17,7 +17,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
   it.each([UserStatus.INACTIVE, UserStatus.FROZEN, UserStatus.DELETED] as const)(
     "revokes every session when the account becomes %s without changing prior revocation",
     async (status) => {
-      const initial: Fixture = await database.fixture();
+      const initial: SessionFixture = await database.createSessionFixture();
       await database.service.logout(initial.credential);
       const previous: Session = await database.dataSource
         .getRepository(Session)
@@ -43,7 +43,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
   );
 
   it("rolls back account status and all revocations when revocation fails", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     const failure: Error = new Error("Synthetic account revocation failure");
     const controlled: AuthService = new AuthService(
       new PasswordBlocklistService(),
@@ -65,7 +65,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
   });
 
   it("keeps deletion terminal", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     await database.service.makeAccountIneligible(initial.user.id, UserStatus.DELETED);
     await expect(database.service.makeAccountIneligible(initial.user.id, UserStatus.FROZEN)).rejects.toThrow(
       "Deleted accounts cannot change state.",
@@ -78,7 +78,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
   it.each(["login", "ineligibility"] as const)(
     "prevents a usable session when %s holds the user lock first",
     async (firstOperation) => {
-      const initial: Fixture = await database.fixture();
+      const initial: SessionFixture = await database.createSessionFixture();
       const barrier: TransactionBarrier = new TransactionBarrier();
       const controlled: AuthService = new AuthService(
         new PasswordBlocklistService(),

@@ -43,15 +43,15 @@ export class ApiResponseBase {
   meta?: ApiMeta;
 }
 
-export function apiSuccess<T>(
+export function createSuccessResponse<T>(
   data: T,
   options?: { code?: ApiCode.OK; message?: string; meta?: ApiMeta },
 ): ApiResponseEnvelope<T, ApiCode.OK>;
-export function apiSuccess<T>(
+export function createSuccessResponse<T>(
   data: T,
   options: { code: ApiCode.ACCEPTED; message?: string; meta?: ApiMeta },
 ): ApiResponseEnvelope<T, ApiCode.ACCEPTED>;
-export function apiSuccess<T>(
+export function createSuccessResponse<T>(
   data: T,
   options: { code?: SuccessCode; message?: string; meta?: ApiMeta } = {},
 ): ApiResponseEnvelope<T> {
@@ -66,6 +66,10 @@ export function apiSuccess<T>(
   };
 }
 
-export function apiFailure(code: FailureCode, message: string, meta?: ApiMeta): ApiResponseEnvelope<null, FailureCode> {
+export function createFailureResponse(
+  code: FailureCode,
+  message: string,
+  meta?: ApiMeta,
+): ApiResponseEnvelope<null, FailureCode> {
   return { code, message, data: null, ...(meta === undefined ? {} : { meta }) };
 }

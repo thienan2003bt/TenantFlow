@@ -6,14 +6,14 @@ import request from "supertest";
 import type { App } from "supertest/types.js";
 import { DataSource, type QueryRunner } from "typeorm";
 import { describe, expect, it } from "vitest";
-import { AuthService } from "../src/auth/auth.service.js";
-import { RegisterDto } from "../src/auth/dto/register.dto.js";
-import { PasswordCredential } from "../src/auth/entities/password-credential.entity.js";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { User } from "../src/auth/entities/user.entity.js";
-import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
-import { SessionService } from "../src/auth/session.service.js";
-import { ApiCode } from "../src/http/api-response.js";
+import { AuthService } from "../../src/auth/auth.service.js";
+import { RegisterDto } from "../../src/auth/dto/register.dto.js";
+import { PasswordCredential } from "../../src/auth/entities/password-credential.entity.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { SessionService } from "../../src/auth/session.service.js";
+import { ApiCode } from "../../src/http/api-response.js";
 
 import { input, options, password, useAuthDatabase, type AuthDatabase } from "./support/auth-database.js";
 
@@ -33,7 +33,7 @@ describe("Registration with isolated PostgreSQL", () => {
       const user: User = await database.dataSource
         .getRepository(User)
         .findOneByOrFail({ emailCanonical: "alice.smith+register@example.com" });
-      const original: PasswordCredential = await database.credentialFor(user.id);
+      const original: PasswordCredential = await database.getPasswordCredential(user.id);
       const duplicate: request.Response = await request(app.getHttpServer())
         .post("/auth/register")
         .set("Origin", "http://localhost:3000")
@@ -49,7 +49,7 @@ describe("Registration with isolated PostgreSQL", () => {
       expect(user.email).toBe("Alice.Smith+register@Example.com");
       expect(await database.dataSource.getRepository(User).count()).toBe(1);
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(1);
-      expect((await database.credentialFor(user.id)).passwordHash).toBe(original.passwordHash);
+      expect((await database.getPasswordCredential(user.id)).passwordHash).toBe(original.passwordHash);
       expect(await database.passwords.verify(password, original.passwordHash)).toBe(true);
       expect(await database.dataSource.getRepository(Session).count()).toBe(0);
     } finally {
@@ -108,7 +108,7 @@ describe("Registration with isolated PostgreSQL", () => {
     expect(user.emailVerifiedAt).toBeNull();
     expect(user.deletedAt).toBeNull();
     expect(user.createdAt).toBeInstanceOf(Date);
-    const credential: PasswordCredential = await database.credentialFor(user.id);
+    const credential: PasswordCredential = await database.getPasswordCredential(user.id);
     expect(credential.passwordHash).toMatch(/^\$argon2id\$/);
     expect(await database.passwords.verify(password, credential.passwordHash)).toBe(true);
     expect(await database.passwords.verify(password.trim(), credential.passwordHash)).toBe(false);
@@ -127,7 +127,7 @@ describe("Registration with isolated PostgreSQL", () => {
       const user: User = await database.dataSource
         .getRepository(User)
         .findOneByOrFail({ emailCanonical: "alice.smith+register@example.com" });
-      const original: PasswordCredential = await database.credentialFor(user.id);
+      const original: PasswordCredential = await database.getPasswordCredential(user.id);
       await database.dataSource.query(
         "UPDATE users SET status = $1::varchar, email_verified_at = CASE WHEN $1::varchar = 'active' THEN CURRENT_TIMESTAMP ELSE NULL END, deleted_at = CASE WHEN $1::varchar = 'deleted' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id = $2",
         [status, user.id],
@@ -139,7 +139,7 @@ describe("Registration with isolated PostgreSQL", () => {
       ).resolves.toBeUndefined();
       expect(await database.dataSource.getRepository(User).count()).toBe(1);
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(1);
-      expect((await database.credentialFor(user.id)).passwordHash).toBe(original.passwordHash);
+      expect((await database.getPasswordCredential(user.id)).passwordHash).toBe(original.passwordHash);
       expect((await database.dataSource.getRepository(User).findOneByOrFail({ id: user.id })).status).toBe(status);
       expect(await database.dataSource.getRepository(Session).count()).toBe(0);
     },
@@ -251,7 +251,7 @@ describe("Registration with isolated PostgreSQL", () => {
       const user: User = await database.dataSource
         .getRepository(User)
         .findOneByOrFail({ emailCanonical: "alice.smith+register@example.com" });
-      const credential: PasswordCredential = await database.credentialFor(user.id);
+      const credential: PasswordCredential = await database.getPasswordCredential(user.id);
       expect(await database.passwords.verify(password, credential.passwordHash)).toBe(true);
       expect(await database.passwords.verify("Different-Allowed-8329!", credential.passwordHash)).toBe(false);
     } finally {

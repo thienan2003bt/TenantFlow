@@ -4,11 +4,11 @@ import { createHash } from "node:crypto";
 import "reflect-metadata";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { User } from "../src/auth/entities/user.entity.js";
-import { ApiCode } from "../src/http/api-response.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { ApiCode } from "../../src/http/api-response.js";
 
-import { input, password, useAuthDatabase, type AuthDatabase, type Fixture } from "./support/auth-database.js";
+import { input, password, useAuthDatabase, type AuthDatabase, type SessionFixture } from "./support/auth-database.js";
 
 describe("Session resolution with isolated PostgreSQL", () => {
   const database: AuthDatabase = useAuthDatabase(false);
@@ -66,7 +66,7 @@ describe("Session resolution with isolated PostgreSQL", () => {
   );
 
   it("caps the renewed deadline and cookie at the original absolute expiry", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     await database.dataSource.query(
       "UPDATE sessions SET idle_expires_at = clock_timestamp() + interval '20 seconds', absolute_expires_at = clock_timestamp() + interval '60 seconds' WHERE id = $1",
       [initial.session.id],
@@ -96,7 +96,7 @@ describe("Session resolution with isolated PostgreSQL", () => {
   it.each(["idle-expired", "absolute-expired", "revoked", "inactive", "frozen", "deleted"])(
     "denies %s sessions over HTTP without renewing or recreating them",
     async (state) => {
-      const initial: Fixture = await database.fixture();
+      const initial: SessionFixture = await database.createSessionFixture();
       if (state === "idle-expired") {
         await database.dataSource.query(
           "UPDATE sessions SET created_at = clock_timestamp() - interval '2 hours', last_seen_at = clock_timestamp() - interval '2 hours', idle_expires_at = clock_timestamp() - interval '1 minute' WHERE id = $1",

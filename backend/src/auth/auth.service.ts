@@ -3,10 +3,11 @@ import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError } from "typeorm";
-import { databaseNow, latestDate } from "../database/database-time.js";
+import { getDatabaseTimestamp } from "../database/database-time.js";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
-import { toAuthUser } from "./auth-user.js";
+import { getLatestDate } from "../utils/date.utils.js";
+import { mapAuthUser } from "./auth-user.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
@@ -149,7 +150,7 @@ export class AuthService {
         const session: IssuedSession = await this.sessionService.create(manager, currentUser.id);
 
         return {
-          user: toAuthUser(currentUser),
+          user: mapAuthUser(currentUser),
           session,
         };
       });
@@ -208,11 +209,11 @@ export class AuthService {
           throw new Error("Deleted accounts cannot change state.");
         }
 
-        const now: Date = await databaseNow(manager);
+        const now: Date = await getDatabaseTimestamp(manager);
 
-        const updatedAt: Date = latestDate(now, foundUser.updatedAt);
+        const updatedAt: Date = getLatestDate(now, foundUser.updatedAt);
         const deletedAt: Date | null =
-          status === UserStatus.DELETED ? (foundUser.deletedAt ?? latestDate(now, foundUser.createdAt)) : null;
+          status === UserStatus.DELETED ? (foundUser.deletedAt ?? getLatestDate(now, foundUser.createdAt)) : null;
 
         await manager.update(User, foundUser.id, {
           status,

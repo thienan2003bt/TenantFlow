@@ -3,9 +3,9 @@ import { ApiOperation } from "@nestjs/swagger";
 import { AUTH_REQUIRED_RESPONSE, type ErrorDefinition, type ErrorStatus } from "../http/error-response.js";
 import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
 import {
-  authErrorDocumentation,
-  authRequestDocumentation,
-  authSuccessDocumentation,
+  buildAuthErrorDocumentation,
+  buildAuthRequestDocumentation,
+  buildAuthSuccessDocumentation,
   type AuthEndpointDecorator,
 } from "./auth-endpoint.documentation.js";
 import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
@@ -87,7 +87,7 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   },
 };
 
-export function authEndpointForPath(path: string): AuthEndpointPolicy | undefined {
+export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undefined {
   const normalized: string = path.toLowerCase().replace(/\/$/, "");
   return Object.values(AUTH_ENDPOINTS).find((policy) => policy.path === normalized);
 }
@@ -99,9 +99,9 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
     HttpCode(policy.status),
     Header("Cache-Control", "no-store"),
     ApiOperation({ summary: policy.summary, description: policy.description }),
-    ...authRequestDocumentation(policy),
-    authSuccessDocumentation(policy),
-    ...policy.errors.map((status) => authErrorDocumentation(policy, status)),
+    ...buildAuthRequestDocumentation(policy),
+    buildAuthSuccessDocumentation(policy),
+    ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
   ];
 
   if (policy.rateLimit !== undefined) {
@@ -111,4 +111,4 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
   return applyDecorators(...decorators);
 }
 
-export { authErrorDefinition } from "./auth-endpoint.documentation.js";
+export { getAuthErrorDefinition } from "./auth-endpoint.documentation.js";

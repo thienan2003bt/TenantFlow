@@ -1,10 +1,12 @@
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { Injectable } from "@nestjs/common";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import type { EntityManager, UpdateResult } from "typeorm";
-import { databaseNow, latestDate } from "../database/database-time.js";
-import { toAuthUser } from "./auth-user.js";
+import { getDatabaseTimestamp } from "../database/database-time.js";
+import { getLatestDate } from "../utils/date.utils.js";
+import { createSha256Digest } from "../utils/hash.utils.js";
+import { mapAuthUser } from "./auth-user.js";
 import type { AuthUser } from "./auth.service.js";
 import { Session } from "./entities/session.entity.js";
 import { User } from "./entities/user.entity.js";
@@ -33,11 +35,11 @@ export class SessionService {
    */
   async create(manager: EntityManager, userId: string): Promise<IssuedSession> {
     const credential: string = randomBytes(32).toString("base64url");
-    const credentialDigest: string = createHash("sha256").update(credential, "ascii").digest("hex");
+    const credentialDigest: string = createSha256Digest(credential);
 
     // Sample after eligibility locks. Track elapsed time without comparing host and database clocks.
     const clockSampleStartedAt: number = performance.now();
-    const createdAt: Date = await databaseNow(manager);
+    const createdAt: Date = await getDatabaseTimestamp(manager);
     const idleExpiresAt: Date = new Date(createdAt.getTime() + 30 * 60 * 1000);
     const absoluteExpiresAt: Date = new Date(createdAt.getTime() + 24 * 60 * 60 * 1000);
 
@@ -64,7 +66,7 @@ export class SessionService {
    * Locks the user before the session and samples database time after those lock waits.
    */
   async resolve(manager: EntityManager, credential: string): Promise<ResolvedSession | null> {
-    const credentialDigest: string = createHash("sha256").update(credential, "ascii").digest("hex");
+    const credentialDigest: string = createSha256Digest(credential);
 
     const foundSession: Session | null = await manager.getRepository(Session).findOne({
       select: { id: true, userId: true },
@@ -99,18 +101,18 @@ export class SessionService {
     }
 
     const clockSampleStartedAt: number = performance.now();
-    const now: Date = await databaseNow(manager);
+    const now: Date = await getDatabaseTimestamp(manager);
     const nowMs: number = now.getTime();
     if (nowMs >= session.idleExpiresAt.getTime() || nowMs >= session.absoluteExpiresAt.getTime()) {
       // Expired session already
       return null;
     }
 
-    const lastSeenAt: Date = latestDate(now, session.lastSeenAt);
+    const lastSeenAt: Date = getLatestDate(now, session.lastSeenAt);
     const idleExpiresAt: Date = new Date(
       Math.min(
         session.absoluteExpiresAt.getTime(),
-        latestDate(session.idleExpiresAt, new Date(nowMs + 30 * 60 * 1000)).getTime(),
+        getLatestDate(session.idleExpiresAt, new Date(nowMs + 30 * 60 * 1000)).getTime(),
       ),
     );
 
@@ -132,7 +134,7 @@ export class SessionService {
     return {
       caller: {
         sessionId: session.id,
-        user: toAuthUser(foundUser),
+        user: mapAuthUser(foundUser),
       },
       cookie: {
         credential,
@@ -144,7 +146,7 @@ export class SessionService {
 
   /** Revokes the matching session using the caller's transaction. */
   async revoke(manager: EntityManager, credential: string): Promise<void> {
-    const credentialDigest: string = createHash("sha256").update(credential, "ascii").digest("hex");
+    const credentialDigest: string = createSha256Digest(credential);
 
     const candidateSession: Session | null = await manager.getRepository(Session).findOne({
       select: { id: true, userId: true },
@@ -175,8 +177,8 @@ export class SessionService {
       return;
     }
 
-    const now: Date = await databaseNow(manager);
-    const revokedAt: Date = latestDate(now, session.createdAt);
+    const now: Date = await getDatabaseTimestamp(manager);
+    const revokedAt: Date = getLatestDate(now, session.createdAt);
 
     const updated: UpdateResult = await manager
       .createQueryBuilder()

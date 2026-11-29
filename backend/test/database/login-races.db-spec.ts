@@ -4,14 +4,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import "reflect-metadata";
 import { type QueryRunner } from "typeorm";
 import { describe, expect, it } from "vitest";
-import { AuthService, type LoginResult } from "../src/auth/auth.service.js";
-import { LoginDto } from "../src/auth/dto/login.dto.js";
-import { PasswordCredential } from "../src/auth/entities/password-credential.entity.js";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { User } from "../src/auth/entities/user.entity.js";
-import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
-import { PasswordService } from "../src/auth/password/password.service.js";
-import { SessionService } from "../src/auth/session.service.js";
+import { AuthService, type LoginResult } from "../../src/auth/auth.service.js";
+import { LoginDto } from "../../src/auth/dto/login.dto.js";
+import { PasswordCredential } from "../../src/auth/entities/password-credential.entity.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { PasswordService } from "../../src/auth/password/password.service.js";
+import { SessionService } from "../../src/auth/session.service.js";
 
 import { input, password, useAuthDatabase, type AuthDatabase } from "./support/auth-database.js";
 

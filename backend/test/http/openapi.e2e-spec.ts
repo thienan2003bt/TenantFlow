@@ -1,15 +1,15 @@
-import { ApiCode } from "../src/http/api-response.js";
+import { ApiCode } from "../../src/http/api-response.js";
 import { Environment } from "@enums/environment.enum.ts";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { getDataSourceToken } from "@nestjs/typeorm";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { AppModule } from "../src/app.module.js";
-import { parseAuthInput } from "../src/auth/dto/auth-input.js";
-import { AuthService } from "../src/auth/auth.service.js";
-import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
-import { configureOpenApi } from "../src/http/configure-openapi.js";
+import { AppModule } from "../../src/app.module.js";
+import { parseAuthInput } from "../../src/auth/dto/auth-input.js";
+import { AuthService } from "../../src/auth/auth.service.js";
+import { configureHttpApplication, httpApplicationOptions } from "../../src/http/configure-http.js";
+import { configureOpenApi } from "../../src/http/configure-openapi.js";
 
 const EXPECTED_SORTED_PATHS: string[] = [
   "/",

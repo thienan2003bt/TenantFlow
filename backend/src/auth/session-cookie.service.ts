@@ -15,14 +15,14 @@ export class SessionCookieService {
   ) {}
 
   /** Returns the production __Host- cookie name or the local development cookie name. */
-  private name(): string {
+  private getCookieName(): string {
     return this.config.getOrThrow<Environment>("NODE_ENV") === Environment.PRODUCTION
       ? "__Host-tenantflow_session"
       : "tenantflow_session_dev";
   }
 
   /** Returns the shared host-only issuance/clearing scope, with Secure enabled in production. */
-  private getOptions(): CookieSerializeOptions {
+  private getCookieOptions(): CookieSerializeOptions {
     return {
       httpOnly: true,
       secure: this.config.getOrThrow<Environment>("NODE_ENV") === Environment.PRODUCTION ? true : false,
@@ -35,7 +35,7 @@ export class SessionCookieService {
    * Expires the browser cookie using its issuance name and scope; does not revoke the database session.
    */
   clear(response: unknown): void {
-    this.adapterHost.httpAdapter.clearCookie(response, this.name(), this.getOptions());
+    this.adapterHost.httpAdapter.clearCookie(response, this.getCookieName(), this.getCookieOptions());
   }
 
   /**
@@ -45,7 +45,7 @@ export class SessionCookieService {
     if (header === undefined) {
       return undefined;
     }
-    const prefix: string = `${this.name()}=`;
+    const prefix: string = `${this.getCookieName()}=`;
 
     const matches: string[] = header
       .split(";")
@@ -79,8 +79,8 @@ export class SessionCookieService {
       throw new ServiceUnavailableException();
     }
 
-    this.adapterHost.httpAdapter.setCookie(response, this.name(), session.credential, {
-      ...this.getOptions(),
+    this.adapterHost.httpAdapter.setCookie(response, this.getCookieName(), session.credential, {
+      ...this.getCookieOptions(),
       maxAge,
     });
   }

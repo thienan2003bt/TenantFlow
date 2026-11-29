@@ -4,22 +4,22 @@ import "reflect-metadata";
 import request from "supertest";
 import type { QueryRunner } from "typeorm";
 import { describe, expect, it, vi, type MockInstance } from "vitest";
-import { AuthService, type LoginResult } from "../src/auth/auth.service.js";
-import { LoginDto } from "../src/auth/dto/login.dto.js";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { User } from "../src/auth/entities/user.entity.js";
-import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
-import { ApiCode } from "../src/http/api-response.js";
+import { AuthService, type LoginResult } from "../../src/auth/auth.service.js";
+import { LoginDto } from "../../src/auth/dto/login.dto.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { User } from "../../src/auth/entities/user.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { ApiCode } from "../../src/http/api-response.js";
 import { TransactionBarrier } from "./support/transaction-barrier.js";
 
-import { input, password, useAuthDatabase, type AuthDatabase, type Fixture } from "./support/auth-database.js";
+import { input, password, useAuthDatabase, type AuthDatabase, type SessionFixture } from "./support/auth-database.js";
 import { ControlledSessionService } from "./support/controlled-session.service.js";
 
 describe("Logout and account revocation with isolated PostgreSQL", () => {
   const database: AuthDatabase = useAuthDatabase(false);
 
   it("revokes only the current session and preserves repeated logout", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
 
     const second: LoginResult = await database.service.login(LoginDto.fromUnknown({ email: input.email, password }));
 
@@ -43,7 +43,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
   });
 
   it("does not restore old sessions after fixture reactivation", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
 
     await database.service.makeAccountIneligible(initial.user.id, UserStatus.FROZEN);
 
@@ -67,7 +67,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
   it.each(["renewal", "logout"] as const)(
     "keeps the session revoked when %s acquires the lock first",
     async (firstOperation) => {
-      const initial: Fixture = await database.fixture();
+      const initial: SessionFixture = await database.createSessionFixture();
 
       const barrier: TransactionBarrier = new TransactionBarrier();
 
@@ -138,7 +138,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
   it.each(["revocation", "commit"] as const)(
     "rolls logout back and preserves the cookie on %s failure",
     async (step) => {
-      const initial: Fixture = await database.fixture();
+      const initial: SessionFixture = await database.createSessionFixture();
       const failure: Error = Object.assign(new Error("Sensitive synthetic logout failure"), { code: "ECONNRESET" });
       const controlled: AuthService = new AuthService(
         new PasswordBlocklistService(),
@@ -180,7 +180,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
   );
 
   it("rejects the old cookie after durable HTTP logout and permits anonymous repetition", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     const app: NestExpressApplication = await database.createHttpApp();
     try {
       const cookie: string = "tenantflow_session_dev=" + initial.credential;

@@ -147,7 +147,8 @@ npm.cmd run test:db
 ~~~
 
 check runs typecheck, lint, formatting, unit/HTTP/hook tests, Nest build and compiled blocklist smoke.
-It does not connect to PostgreSQL.
+It does not connect to PostgreSQL. Unit tests stay beside their source files; HTTP suites live under test/http/.
+Database suites live under test/database/, with their fixtures and transaction controls under test/database/support/.
 
 test:db creates a uniquely named PostgreSQL 17 container with independent test settings and temporary storage.
 It removes the container on pass or failure. Never substitute a development database for this suite.
@@ -210,7 +211,7 @@ GET /auth/me uses SessionGuard to validate the cookie and resolve current accoun
 Renewal preserves monotonic activity/idle timestamps, the credential and the absolute deadline.
 Missing/malformed/invalid sessions return 401 AUTH_REQUIRED and clear the cookie with matching scope.
 Recognized persistence failures return 503 without clearing or refreshing the cookie.
-Shared toAuthUser and authErrorDefinition helpers keep caller mapping and documented/runtime error selection aligned.
+Shared mapAuthUser and getAuthErrorDefinition helpers keep caller mapping and documented/runtime error selection aligned.
 Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
 the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.
 

@@ -7,7 +7,7 @@ export default defineConfig({
     env: { NODE_ENV: "test", PORT: "14400" },
     globals: true,
     root: "./",
-    include: ["test/**/*.db-spec.ts"],
+    include: ["test/database/**/*.db-spec.ts"],
     fileParallelism: false,
     testTimeout: 30000,
     hookTimeout: 30000,

@@ -54,7 +54,8 @@ Synthetic operation/commit failures verify renewal and logout rollback and prese
 Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
 Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
 Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
-The database cases are split across seven suites with shared fixtures and external service doubles.
+The database cases are split across seven suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+Assembled HTTP cases live under backend/test/http/; unit tests remain beside their source files.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -67,13 +68,15 @@ Its credentialed health request returned 200 and Service is healthy!.
 The developer reported passing all six browser registration checks.
 The developer also reports passing all checkpoint 2 browser and Swagger checks, including cookie storage/reuse,
 caller reads, idle renewal and invalid-cookie handling. This is developer-reported manual evidence; the agent did not rerun it.
+The developer reports passing all checkpoint 3 browser checks on 29 November 2026. This is user-reported evidence; the agent did not rerun them.
+No separate checkpoint 3 manual Swagger result has been reported; generated logout schemas and HTTP behavior pass automated checks.
 The agent verified Swagger Try it out returning 202 and no-store in a browser against a compiled instance
 with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
 Login, session resolution, idle renewal, logout and transactional eligibility revocation pass automated checks.
-Checkpoint 3 browser/Swagger acceptance remains pending; retention cleanup is not implemented.
-JSON envelopes are verified through assembled HTTP tests; checkpoint 2 browser acceptance is recorded from the developer report.
+Checkpoint 3 is complete with automated checks and developer-reported browser acceptance. Retention cleanup is not implemented.
+JSON envelopes are verified through assembled HTTP tests; checkpoint 2 and 3 browser acceptance is recorded from the developer reports.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.
 

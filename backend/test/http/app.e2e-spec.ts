@@ -1,12 +1,12 @@
-import { ApiCode } from "../src/http/api-response.js";
+import { ApiCode } from "../../src/http/api-response.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { configureHttpApplication, httpApplicationOptions } from "../src/http/configure-http.js";
+import { configureHttpApplication, httpApplicationOptions } from "../../src/http/configure-http.js";
 import { Test, TestingModule } from "@nestjs/testing";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types.js";
 import { getDataSourceToken } from "@nestjs/typeorm";
-import { AppModule } from "../src/app.module.js";
+import { AppModule } from "../../src/app.module.js";
 
 describe("AppController (HTTP smoke, database stubbed)", () => {
   let app: INestApplication<App>;

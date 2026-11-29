@@ -3,13 +3,13 @@ import "reflect-metadata";
 import request from "supertest";
 import { type QueryRunner } from "typeorm";
 import { describe, expect, it, vi, type MockInstance } from "vitest";
-import { AuthService } from "../src/auth/auth.service.js";
-import { Session } from "../src/auth/entities/session.entity.js";
-import { PasswordBlocklistService } from "../src/auth/password/password-blocklist.service.js";
-import { type ResolvedSession } from "../src/auth/session.service.js";
-import { ApiCode } from "../src/http/api-response.js";
+import { AuthService } from "../../src/auth/auth.service.js";
+import { Session } from "../../src/auth/entities/session.entity.js";
+import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
+import { type ResolvedSession } from "../../src/auth/session.service.js";
+import { ApiCode } from "../../src/http/api-response.js";
 
-import { useAuthDatabase, type AuthDatabase, type Fixture } from "./support/auth-database.js";
+import { useAuthDatabase, type AuthDatabase, type SessionFixture } from "./support/auth-database.js";
 import { ControlledSessionService } from "./support/controlled-session.service.js";
 
 describe("Session renewal races with isolated PostgreSQL", () => {
@@ -21,7 +21,7 @@ describe("Session renewal races with isolated PostgreSQL", () => {
     { change: "expired", lock: "session" },
     { change: "ineligible", lock: "user" },
   ])("rechecks $change state after waiting for the $lock row lock", async ({ change, lock }) => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     const blocker: QueryRunner = database.dataSource.createQueryRunner();
     await blocker.connect();
     await blocker.startTransaction();
@@ -61,7 +61,7 @@ describe("Session renewal races with isolated PostgreSQL", () => {
   });
 
   it("serializes overlapping renewals without moving activity or idle expiry backwards", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     const snapshots: Session[] = [];
 
     const controlled: AuthService = new AuthService(
@@ -113,7 +113,7 @@ describe("Session renewal races with isolated PostgreSQL", () => {
   });
 
   it("rolls renewal back and preserves the cookie when commit fails", async () => {
-    const initial: Fixture = await database.fixture();
+    const initial: SessionFixture = await database.createSessionFixture();
     const runner: QueryRunner = database.dataSource.createQueryRunner();
     const commit: MockInstance = vi
       .spyOn(runner, "commitTransaction")

@@ -9,6 +9,9 @@ The [backend guide](../../backend/README.md) owns commands and current runtime b
 Keep controllers thin, services focused on workflows, and database constraints responsible for durable invariants.
 Group code by feature using Nest's ordinary colocated structure.
 An endpoint does not automatically need a separate service.
+Name functions and methods with verbs describing their action; use nouns for variables and types.
+Keep conventional Nest decorator names. Put reusable, feature-independent operations in backend/src/utils/.
+Keep database queries and auth policy with their owning database/feature code.
 
 - Middleware: early transport checks and request context.
 
@@ -43,8 +46,8 @@ Return deliberate response objects, not ORM entities.
 Never expose password hashes, session digests, token hashes, raw query parameters or unrestricted request bodies.
 Keep account-existence disclosures consistent with the auth contract.
 
-JSON API responses use { code, message, data, meta? }. Controllers call the typed apiSuccess factory;
-the global filter calls apiFailure. Keep HTTP statuses meaningful: errors never become HTTP 200.
+JSON API responses use { code, message, data, meta? }. Controllers call the typed createSuccessResponse factory;
+the global filter calls createFailureResponse. Keep HTTP statuses meaningful: errors never become HTTP 200.
 data is explicit: endpoint data on success, null on errors or accepted requests without a result.
 meta is omitted unless it contains useful caller metadata; throttling supplies retryAfterSeconds alongside Retry-After.
 Plaintext health/greeting routes, files/streams and HTTP 204/HEAD responses do not require JSON wrapping.

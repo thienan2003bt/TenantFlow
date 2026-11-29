@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
-import { ApiCode, apiSuccess } from "../http/api-response.js";
+import { ApiCode, createSuccessResponse } from "../http/api-response.js";
 import { RateLimitGuard } from "../http/rate-limit.guard.js";
 import { AuthEndpoint } from "./auth-endpoint.js";
 import { AuthService, type LoginResult } from "./auth.service.js";
@@ -29,7 +29,7 @@ export class AuthController {
   @AuthEndpoint("register")
   async register(@Body() input: RegisterDto): Promise<RegistrationAcceptedResponse> {
     await this.authService.register(input);
-    return apiSuccess(null, { code: ApiCode.ACCEPTED, message: REGISTRATION_ACCEPTED_MESSAGE });
+    return createSuccessResponse(null, { code: ApiCode.ACCEPTED, message: REGISTRATION_ACCEPTED_MESSAGE });
   }
 
   @Post("login")
@@ -37,7 +37,7 @@ export class AuthController {
   async login(@Body() input: LoginDto, @Res({ passthrough: true }) response: unknown): Promise<LoginAcceptedResponse> {
     const { user, session }: LoginResult = await this.authService.login(input);
     this.sessionCookie.write(response, session);
-    return apiSuccess({ user });
+    return createSuccessResponse({ user });
   }
 
   @Get("me")
@@ -48,7 +48,7 @@ export class AuthController {
     if (caller === undefined) {
       throw new UnauthorizedException();
     }
-    return apiSuccess({ user: caller.user });
+    return createSuccessResponse({ user: caller.user });
   }
 
   @Post("logout")

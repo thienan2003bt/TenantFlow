@@ -1,5 +1,5 @@
 import type { EntityManager } from "typeorm";
-import { SessionService, type IssuedSession, type ResolvedSession } from "../../src/auth/session.service.js";
+import { SessionService, type IssuedSession, type ResolvedSession } from "../../../src/auth/session.service.js";
 
 export interface SessionHooks {
   afterCreate?: (manager: EntityManager, session: IssuedSession) => Promise<void>;
