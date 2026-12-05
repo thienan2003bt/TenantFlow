@@ -6,7 +6,7 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 ## Current evidence
 
 Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
-67 application HTTP checks, seven hook checks, five browser-tooling HTTP checks, Nest build and compiled blocklist smoke.
+67 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
 All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
@@ -30,7 +30,11 @@ Compiled-runtime checks passed, and pinned password-list/additions/license hashe
 
 The browser-check server serves its HTML, CSS and JavaScript as fixed local assets with no-store.
 Tooling HTTP cases verify media types, HEAD behavior, unknown/traversal paths and rejection of writes.
-The separated page passed the real browser registration and session lifecycle sequences against disposable PostgreSQL.
+Client cases execute the actual page script with DOM/fetch doubles and reject missing no-store, wrong codes,
+unsafe null-data envelopes and unreadable/inconsistent Retry-After. Invalid configuration is visible and disables controls.
+Supervisor cases cover EOF, stop, signals, spawn failure, peer exit and waiting for every child close before cleanup;
+EOF also runs against real Node children. These doubles do not establish browser CORS/cookie behavior.
+The corrected page passed real browser registration/session sequences against disposable PostgreSQL, including the visible invalid-port case.
 
 ## Database tests
 

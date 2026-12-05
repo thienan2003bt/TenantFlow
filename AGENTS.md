@@ -84,7 +84,7 @@ Repository workflows live in .agents/skills/. Use the matching skill for the req
 They complement these instructions and do not expand the task's mutation, database or publication authority.
 Frontend-only work follows its own package/tooling; the test and debugger skills below target the Nest backend.
 
-- [tenantflow-code-review](.agents/skills/tenantflow-code-review/SKILL.md): review concrete correctness and regression risks.
+- [tenantflow-code-review](.agents/skills/tenantflow-code-review/SKILL.md): select the review scope, check correctness/regressions and return a severity-grouped Markdown PR comment.
 - [tenantflow-unit-test](.agents/skills/tenantflow-unit-test/SKILL.md): focused Vitest behavior and failure-path tests.
 - [tenantflow-integration-test](.agents/skills/tenantflow-integration-test/SKILL.md): assembled HTTP, isolated PostgreSQL and browser evidence.
 - [tenantflow-debugger](.agents/skills/tenantflow-debugger/SKILL.md): reproduce, diagnose and verify backend fixes.

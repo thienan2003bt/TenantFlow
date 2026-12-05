@@ -22,9 +22,6 @@ export class PasswordService {
 
   /**
    * Hashes a raw password using Argon2.
-   * @param {string} rawPassword The raw password to hash.
-   * @returns {string} The hashed password.
-   * @throws {Error} Throws an error if hashing fails.
    */
   async hash(rawPassword: string): Promise<string> {
     try {
@@ -42,10 +39,6 @@ export class PasswordService {
 
   /**
    * Verifies a raw password against a hashed password using Argon2.
-   * @param {string} rawPassword The raw password to verify.
-   * @param {string} hashedPassword The hashed password to compare against.
-   * @returns {boolean} True if the passwords match, false otherwise.
-   * @throws {Error} Throws an error if verification fails.
    */
   async verify(rawPassword: string, hashedPassword: string): Promise<boolean> {
     try {

@@ -45,6 +45,14 @@ Apply authorized concrete fixes with a regression test at the failing layer. Run
 use the integration-test skill for HTTP/PostgreSQL/browser claims. Preserve unrelated edits and the accepted product contract.
 Report cause, changed files, actual evidence and unresolved limits. Distinguish a hypothesis or workaround from a proven correction.
 
+## Review finding to verified fix
+
+Carry the review's original location, trigger and consequence into a minimal reproduction. Separate observed facts from the hypothesis.
+Test the suspected cause with the smallest discriminating check; do not change several unrelated layers to make the symptom disappear.
+When debugging a harness, trace ownership and completion across child error/exit/close, signals, EOF, ports and container cleanup.
+Prove the reported failure when practical, fix its cause, then rerun the focused reproduction and affected caller/regression checks.
+If a failure is external or cannot be reproduced, retain that uncertainty; do not call it fixed merely because the current suite passes.
+
 ## Basis
 
 - [Nest common errors](https://docs.nestjs.com/faq/common-errors): dependency-resolution diagnostics.

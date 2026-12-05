@@ -25,8 +25,6 @@ export class PasswordBlocklistService {
 
   /**
    * Loads the password blocklist from the required assets, verifying their integrity and content.
-   * @returns {Set<string>} A Set containing all the passwords from the blocklist.
-   * @throws {Error} If any of the required assets cannot be loaded, fail integrity checks, or are malformed.
    */
   private loadBlocklist(): Set<string> {
     const passwords = new Set<string>();

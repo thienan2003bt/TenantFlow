@@ -129,9 +129,11 @@ Use a separate browser profile for test cookies; localhost cookies are shared ac
 
 5. Open http://localhost:14401/docs and follow the Swagger sequence above with the displayed test account.
 
-6. Type stop and Enter in the harness terminal. It stops its servers and removes only its owned container and temporary storage.
+6. Type stop and Enter in the harness terminal. EOF also stops acceptance; both owned children must close before container/storage cleanup.
 
-The page creates one pending test account and uses credentials: "include". It checks no-store, safe caller fields,
+The page creates one pending test account and uses credentials: "include". Registration checks status/code, no-store,
+null payloads and readable Retry-After matching retry metadata. Invalid apiPort configuration displays an error and disables checks.
+The session sequence checks no-store, safe caller fields,
 HttpOnly visibility, cookie reuse and logout. Inspect Network/Application for cookie flags, preflight, exact CORS origin and clearing.
 The sequence does not wait for expiry; deterministic database fixtures cover lifecycle deadlines and races.
 Refreshing the page generates a new test identity; repeated sequences share the current API's attempt windows.
@@ -185,7 +187,7 @@ Other useful commands:
 
 - npm.cmd run format: apply formatting; format:check verifies it.
 
-- npm.cmd run test:tools: verify the local check-page asset routes without PostgreSQL.
+- npm.cmd run test:tools: verify asset routes, client acceptance assertions and owned-process lifecycle without PostgreSQL.
 
 - npm.cmd run test:blocklist:build: verify compiled blocklist assets and loading.
 

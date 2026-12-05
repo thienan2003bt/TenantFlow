@@ -40,6 +40,15 @@ Then run the affected suite and relevant typecheck/lint checks. A backend implem
 npm.cmd run check; database behavior additionally uses the guarded test:db harness. Do not broaden prose-only work into tests.
 Report actual results and limits; avoid empty construction tests, wholesale snapshots or coverage-count targets without behavioral value.
 
+## Regression handoff
+
+Select cases from the changed contract and the review's concrete trigger, not from a target coverage percentage.
+When fixing a bug, first run a focused regression against the original behavior when practical; preserve the failure output,
+then rerun it after the correction. Report when failing-first evidence could not be obtained.
+Include exact boundaries and forbidden side effects only where meaningful. Do not encode a current bug as the expected result.
+If an assertion requires middleware, SQL locks/rollback or an actual browser, move it to the owning integration boundary.
+Finish with the tested file/command, observed result and any remaining gap; distinguish a fixture/mocking failure from a product defect.
+
 ## Basis
 
 - [Nest testing](https://docs.nestjs.com/fundamentals/testing): testing modules, overrides and isolated units.

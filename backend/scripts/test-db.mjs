@@ -1,9 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
-import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { waitForAcceptanceShutdown } from "./browser-acceptance.mjs";
 
 const browserMode = process.argv.length === 3 && process.argv[2] === "--browser";
 if (process.argv.length > 2 && !browserMode) {
@@ -172,33 +172,11 @@ try {
       stdio: "inherit",
       windowsHide: true,
     });
-    const terminal = createInterface({ input: process.stdin });
     console.log(
       "Disposable browser acceptance: http://localhost:3000/?apiPort=14401 | Swagger: http://localhost:14401/docs",
     );
     console.log("Type stop and Enter to stop the owned servers and remove the disposable database.");
-    try {
-      await new Promise((resolveExit, reject) => {
-        terminal.on("line", (line) => {
-          if (line.trim() === "stop") {
-            onSignal();
-          }
-        });
-        for (const server of [child, browserPage]) {
-          server.once("error", reject);
-          server.once("exit", () => {
-            if (interrupted) {
-              resolveExit();
-            } else {
-              reject(new Error("Acceptance server exited unexpectedly."));
-            }
-          });
-        }
-      });
-    } finally {
-      terminal.close();
-      onSignal();
-    }
+    await waitForAcceptanceShutdown([child, browserPage]);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Database test failed.");

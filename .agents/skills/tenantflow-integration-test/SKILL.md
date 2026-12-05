@@ -42,6 +42,15 @@ Browser checks establish actual credentialed requests, cookie reuse and logout; 
 Observe browser/Swagger results before marking manual acceptance complete. Keep time/race guarantees in controlled database tests.
 Report the boundary tested, commands/results, cleanup outcome and any external checks left unverified.
 
+## Failure and teardown review
+
+Match each claim to a real boundary and include relevant setup/partial-startup, timeout, signal, stdin-close and teardown failures.
+Ownership belongs to the fixture/harness that created a resource; a port number or a process name alone is not proof of ownership.
+Observe owned child completion before deleting its storage, including spawn failures and unexpected exits.
+For acceptance helpers, assert required status, body and headers before reporting PASS. A green helper cannot substitute
+for database/browser evidence that it never exercised. Keep test accounts synthetic and tests independent of retained data.
+Turn a confirmed review finding into a regression at its actual boundary; report original failure and post-fix evidence separately.
+
 ## Basis
 
 - [Nest testing](https://docs.nestjs.com/fundamentals/testing): full application lifecycle and Supertest integration.
