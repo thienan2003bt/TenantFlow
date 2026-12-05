@@ -12,6 +12,12 @@ export default defineConfig(
     rules: { curly: ["error", "all"] },
   },
   {
+    files: ["scripts/auth-browser-check/**/*.js"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.browser },
+    rules: { curly: ["error", "all"] },
+  },
+  {
     files: ["src/**/*.ts", "test/**/*.ts", "vitest.config*.ts"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {

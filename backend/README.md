@@ -139,6 +139,8 @@ Refreshing the page generates a new test identity; repeated sequences share the 
 For your existing local API instead, run node scripts/auth-browser-check.mjs and open http://localhost:3000.
 That default targets port 14400 and writes test accounts/sessions to the API's configured database.
 The page exposes registerAuth, loginAuth, readCaller, logoutAuth and browserCredentials for its console.
+Its HTML, CSS and browser JavaScript live in scripts/auth-browser-check/. The Node entry point serves only those fixed assets.
+Keep client assets out of the server script; their formatting and browser-global lint checks run with the backend checks.
 Keep the real frontend and Stack Auth separate. Stop local servers with Ctrl+C afterward; preserve PostgreSQL volumes.
 See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
@@ -166,7 +168,7 @@ npm.cmd run check
 npm.cmd run test:db
 ~~~
 
-check runs typecheck, lint, formatting, unit/HTTP/hook tests, Nest build and compiled blocklist smoke.
+check runs typecheck, lint, formatting, unit/HTTP/hook/tooling tests, Nest build and compiled blocklist smoke.
 It does not connect to PostgreSQL. Unit tests stay beside their source files; HTTP suites live under test/http/.
 Database suites live under test/database/, with their fixtures and transaction controls under test/database/support/.
 
@@ -182,6 +184,8 @@ Other useful commands:
 - npm.cmd run start:prod: run the compiled application after building.
 
 - npm.cmd run format: apply formatting; format:check verifies it.
+
+- npm.cmd run test:tools: verify the local check-page asset routes without PostgreSQL.
 
 - npm.cmd run test:blocklist:build: verify compiled blocklist assets and loading.
 

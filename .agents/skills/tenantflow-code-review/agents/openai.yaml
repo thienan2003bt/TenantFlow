@@ -1,0 +1,4 @@
+interface:
+  display_name: "TenantFlow Code Review"
+  short_description: "Review changes against TenantFlow contracts"
+  default_prompt: "Use $tenantflow-code-review for the requested TenantFlow task, following the repository instructions."

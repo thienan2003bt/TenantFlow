@@ -4,7 +4,7 @@ Choose a document by the question you need answered.
 
 ## Run and test
 
-- [Backend guide](../backend/README.md): configure the API, run tests and check registration in a browser.
+- [Backend guide](../backend/README.md): configure the API, run tests and check authentication in a browser.
 
 - [Start Here](setup/START_HERE.md): run the existing frontend and development PostgreSQL service.
 
@@ -35,6 +35,10 @@ Choose a document by the question you need answered.
 ## Follow the current PR
 
 - [Login and sessions plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md): checkpoints and acceptance for this PR; retained as a completed snapshot at closeout.
+
+## Work with an agent
+
+- [Project skill catalog](../AGENTS.md#project-skills): code review, unit tests, integration checks and debugging workflows.
 
 ## Maintain these pages
 

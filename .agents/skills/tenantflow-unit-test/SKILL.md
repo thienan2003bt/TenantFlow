@@ -1,0 +1,47 @@
+---
+name: tenantflow-unit-test
+description: "Add or repair TenantFlow backend unit tests using Vitest and Nest testing utilities. Use for isolated policies, workflow decisions and failure paths; HTTP, SQL and browser guarantees require integration evidence."
+---
+
+# TenantFlow unit tests
+
+Repository paths below are relative to the TenantFlow checkout root.
+
+Write the smallest tests that distinguish correct behavior from a plausible defect.
+
+## Choose the subject
+
+Read AGENTS.md, backend/AGENTS.md, the owning source and nearest tests first. Inspect backend/package.json,
+vitest.config.ts and installed versions before choosing APIs. Keep unit cases beside their source as .spec.ts.
+Pure rules can be instantiated directly; use Test.createTestingModule when DI wiring or provider tokens are the behavior under test.
+Replace external boundaries with explicit, typed doubles; keep the subject's actual decision logic running.
+
+For HTTP pipeline, database constraints/locking or browser cookie claims, use the integration-test skill instead.
+Do not claim those guarantees from controller calls or mocked repositories.
+
+## Write the cases
+
+- Start from observable input/output, state transitions and failure consequences. Add boundaries such as exact deadline
+  equality, generic auth denial or no side effect after a rejected operation when relevant to this change.
+- Await asynchronous results and rejection assertions. Assert meaningful outcomes; use call assertions for important
+  sequencing or forbidden side effects, not every internal method invocation.
+- Use vi.fn or vi.spyOn with readable types. Reset per-test state and restore spies/timers/globals in teardown.
+  Remember vi.mock is hoisted; avoid a factory that captures unavailable variables.
+- Control clocks only where needed. Avoid sleeps and probabilistic race tests; real row-lock races belong in the database harness.
+- Preserve explicit TypeScript variable annotations and braced multiline guards. Keep JSDoc descriptive and tag-free.
+
+Preserve the existing OXC decorator-metadata and tsconfig-path configuration. Investigate a DI failure's token,
+module registration and runtime imports before changing compiler/runner settings or adding a replacement transformer.
+
+## Verify
+
+Run from backend/: npm.cmd test -- src/auth/session.service.spec.ts is a verified example; replace the file with the subject.
+Then run the affected suite and relevant typecheck/lint checks. A backend implementation batch normally finishes with
+npm.cmd run check; database behavior additionally uses the guarded test:db harness. Do not broaden prose-only work into tests.
+Report actual results and limits; avoid empty construction tests, wholesale snapshots or coverage-count targets without behavioral value.
+
+## Basis
+
+- [Nest testing](https://docs.nestjs.com/fundamentals/testing): testing modules, overrides and isolated units.
+- [Vitest mocking](https://vitest.dev/guide/mocking.html): mock lifecycle and hoisting.
+- [Nest maintainer discussion](https://github.com/nestjs/nest/issues/17047): older DI reports are not a reason to replace working OXC configuration.

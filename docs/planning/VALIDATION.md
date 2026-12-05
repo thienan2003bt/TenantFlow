@@ -6,7 +6,7 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 ## Current evidence
 
 Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
-67 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
+67 application HTTP checks, seven hook checks, five browser-tooling HTTP checks, Nest build and compiled blocklist smoke.
 All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
@@ -27,6 +27,10 @@ One configurable guard is checked for socket identity, independent route buckets
 and method-policy overrides. Login's exact 60-second reset, DTO-invalid admission counting and retry metadata are checked.
 Shared numeric envelope fields, safe error bodies, null payloads and generated OpenAPI data schemas are also checked.
 Compiled-runtime checks passed, and pinned password-list/additions/license hashes matched their metadata.
+
+The browser-check server serves its HTML, CSS and JavaScript as fixed local assets with no-store.
+Tooling HTTP cases verify media types, HEAD behavior, unknown/traversal paths and rejection of writes.
+The separated page passed the real browser registration and session lifecycle sequences against disposable PostgreSQL.
 
 ## Database tests
 

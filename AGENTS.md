@@ -78,6 +78,20 @@ Apply these repository conventions within the current task instructions. The use
 
 - A validation page summarizes current evidence and its limits; it does not accumulate task IDs and historical runs.
 
+## Project skills
+
+Repository workflows live in .agents/skills/. Use the matching skill for the requested work; read only relevant skills.
+They complement these instructions and do not expand the task's mutation, database or publication authority.
+Frontend-only work follows its own package/tooling; the test and debugger skills below target the Nest backend.
+
+- [tenantflow-code-review](.agents/skills/tenantflow-code-review/SKILL.md): review concrete correctness and regression risks.
+- [tenantflow-unit-test](.agents/skills/tenantflow-unit-test/SKILL.md): focused Vitest behavior and failure-path tests.
+- [tenantflow-integration-test](.agents/skills/tenantflow-integration-test/SKILL.md): assembled HTTP, isolated PostgreSQL and browser evidence.
+- [tenantflow-debugger](.agents/skills/tenantflow-debugger/SKILL.md): reproduce, diagnose and verify backend fixes.
+
+Invoke explicitly with the skill name, such as $tenantflow-code-review. Automatic selection remains enabled.
+Nest/Vitest sources and relevant maintainer discussions are linked in each skill; project-specific decisions remain in their owning documents.
+
 ## Suggested commit messages
 
 Whenever you complete repository changes, including code, configuration, or documentation, include one suitable suggested commit message in your final response.

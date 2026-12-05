@@ -1,0 +1,4 @@
+interface:
+  display_name: "TenantFlow Unit Tests"
+  short_description: "Write focused Vitest tests for backend behavior"
+  default_prompt: "Use $tenantflow-unit-test for the requested TenantFlow task, following the repository instructions."
