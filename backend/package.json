@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
+    "auth:session:cleanup": "npm run build && node --env-file=.env scripts/cleanup-sessions.mjs",
     "build": "nest build",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:e2e && npm run test:hook && npm run build && node scripts/check-password-blocklist.mjs",
     "db:migration:generate": "npm run build && node scripts/migration.mjs generate",
@@ -29,7 +30,7 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "test:hook": "node --test scripts/pre-commit.test.mjs",
     "test:blocklist:build": "npm run build && node scripts/check-password-blocklist.mjs",
-    "test:db": "node scripts/test-db.mjs"
+    "test:db": "npm run build && node scripts/test-db.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",

@@ -5,9 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth contract verification on 29 November 2026 passed typecheck, lint, formatting, 325 unit tests,
+Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
 67 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 61 isolated PostgreSQL cases passed; the disposable container and storage were removed.
+All 73 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -54,7 +54,16 @@ Synthetic operation/commit failures verify renewal and logout rollback and prese
 Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
 Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
 Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
-The database cases are split across seven suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+The database cases are split across eight suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+
+Retention tests cover millisecond boundaries around seven days for expiry/revocation, earliest-event selection,
+live-row preservation, the 100-row limit, locked candidates, committed deadline changes and disjoint overlapping batches.
+A controlled same-transaction fixture change verifies the delete's defensive eligibility recheck; it does not model valid renewal of expired sessions.
+Rollback restores deleted rows, and invalid credentials remain rejected without cleanup.
+The database clock helper is controlled for exact boundaries; deletion and locking execute against real PostgreSQL.
+The harness builds the backend and runs the compiled cleanup entry point against its own database settings.
+It also checks nonzero exit and a secret-free failure message for invalid configuration, without connecting.
+
 Assembled HTTP cases live under backend/test/http/; unit tests remain beside their source files.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
@@ -75,7 +84,8 @@ with persistence/service stubbed. This verifies the UI/request pipeline, not dat
 
 Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
 Login, session resolution, idle renewal, logout and transactional eligibility revocation pass automated checks.
-Checkpoint 3 is complete with automated checks and developer-reported browser acceptance. Retention cleanup is not implemented.
+Checkpoints 1–4 are complete. Retention has automated PostgreSQL and compiled-command evidence;
+checkpoint 3 browser acceptance remains developer-reported. Integrated acceptance and PR closeout remain in checkpoint 5.
 JSON envelopes are verified through assembled HTTP tests; checkpoint 2 and 3 browser acceptance is recorded from the developer reports.
 Some standalone schema constraints have manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoint works.

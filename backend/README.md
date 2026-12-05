@@ -1,8 +1,8 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes GET /, GET /health-check, POST /auth/register, POST /auth/login and GET /auth/me.
-Login issues persisted opaque sessions; caller reads renew idle expiry. Logout remains a later checkpoint.
+It exposes GET /, GET /health-check, POST /auth/register, POST /auth/login, GET /auth/me and POST /auth/logout.
+Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session.
 The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
@@ -73,7 +73,8 @@ Shared request processing runs security/media/body checks, then the configured R
 and the service. The service checks the blocklist, hashes the exact password and opens the transaction.
 
 The local policy permits credentialed CORS only from http://localhost:3000 and uses native Nest CSRF protection.
-Auth writes require JSON, identity encoding and a body no larger than 16 KiB.
+Register/login require JSON. Logout also accepts an empty body or {}.
+Auth writes enforce identity encoding and a body no larger than 16 KiB.
 Registration admits five requests per direct socket IP per hour, including DTO-invalid requests.
 Earlier CSRF/parser/media failures do not count. Forwarded IP headers are ignored.
 
@@ -139,6 +140,23 @@ The existing frontend form and Stack Auth cookies are separate from this endpoin
 Stop the API and check-page servers you started with Ctrl+C afterward. Preserve PostgreSQL volumes.
 See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
+## Session retention cleanup
+
+After verifying the host, port, database and user selected by backend/.env and shell overrides, run from backend/:
+
+~~~powershell
+npm.cmd run auth:session:cleanup
+~~~
+
+The command builds the backend, loads backend/.env and uses the shared validated DataSource.
+Existing process environment variables take precedence. It does not apply migrations or start the HTTP application.
+Each invocation deletes at most 100 sessions invalid for at least seven days after the earliest idle expiry,
+absolute expiry or revocation. Exactly seven days qualifies; live and more recently invalid sessions remain.
+Selection locks eligible IDs with SKIP LOCKED, then deletion rechecks eligibility in the same transaction.
+Locked rows are skipped for a later invocation; a zero count does not prove no other eligible rows exist.
+The command prints the committed deletion count and closes its connection; failures produce a safe message and nonzero exit.
+Run additional batches deliberately. There is no scheduler, and authentication rejects invalid sessions without cleanup.
+
 ## Development checks
 
 ~~~powershell
@@ -150,7 +168,8 @@ check runs typecheck, lint, formatting, unit/HTTP/hook tests, Nest build and com
 It does not connect to PostgreSQL. Unit tests stay beside their source files; HTTP suites live under test/http/.
 Database suites live under test/database/, with their fixtures and transaction controls under test/database/support/.
 
-test:db creates a uniquely named PostgreSQL 17 container with independent test settings and temporary storage.
+test:db builds the backend and creates a uniquely named PostgreSQL 17 container with independent settings and temporary storage.
+It checks real retention queries and the compiled cleanup entry point, including safe configuration failure.
 It removes the container on pass or failure. Never substitute a development database for this suite.
 The [coverage summary](../docs/planning/VALIDATION.md) explains what these results establish.
 

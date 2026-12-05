@@ -1,6 +1,8 @@
 # PR plan: login and sessions
 
-Status: checkpoints 1–3 complete, with automated checks and developer-reported browser acceptance. Checkpoint 2 Swagger acceptance is also developer-reported; checkpoints 4–5 remain open. Created: 28 November 2026.
+Status: checkpoints 1–4 complete. Checkpoints 1–3 have automated checks and developer-reported browser acceptance;
+checkpoint 4 has isolated PostgreSQL and compiled-command evidence. Checkpoint 2 Swagger acceptance is developer-reported.
+Checkpoint 5 remains open. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -150,13 +152,14 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 ### 4. Bounded retention cleanup
 
-- [ ] **Objective:** invalid sessions can be removed after the accepted retention period without affecting live sessions.
+- [x] **Objective:** invalid sessions can be removed after the accepted retention period without affecting live sessions. PostgreSQL and compiled-command checks pass.
 
-- **Action:** add a bounded cleanup method in the session service and a developer-invoked entry point under
-  `backend/scripts/`; document its eventual command in the backend guide. Reuse validated database configuration.
-  Delete only rows at least seven days past the earliest idle expiry, absolute expiry or revocation.
-  Select a fixed-size batch and recheck eligibility in the deleting operation so concurrent renewal is respected.
-  Do not introduce a scheduler, queue or speculative index.
+- **Implementation:** `SessionService.cleanup` locks at most 100 eligible IDs with `SKIP LOCKED`, then deletes
+  with an eligibility recheck through the same transaction manager. The cutoff uses one database clock sample.
+  Seven days after the earliest idle expiry, absolute expiry or revocation is eligible, including equality.
+  `backend/scripts/cleanup-sessions.mjs` reuses the validated DataSource; run `npm.cmd run auth:session:cleanup`
+  from `backend/` after verifying the target database. The backend guide owns operational details.
+  No scheduler, queue, index or schema change was added.
 
 - **Command:** from `backend/`, run `npm.cmd run test:db` with cleanup boundary and overlap cases.
 
@@ -211,18 +214,19 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next implementation checkpoint: checkpoint 4, bounded retention cleanup.
+Next checkpoint: checkpoint 5, integrated acceptance and PR closeout.
 Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
 The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoints 1–3 complete. Current checks pass: 325 unit, 67 HTTP,
-61 isolated PostgreSQL and seven hook checks, typecheck, lint, formatting, build and compiled asset smoke.
+PR: no link recorded. Outcome: checkpoints 1–4 complete. Current checks pass: 326 unit, 67 HTTP,
+73 isolated PostgreSQL, two compiled cleanup-command smoke checks and seven hook checks,
+typecheck, lint, formatting, build and compiled asset smoke.
 Session insertion and resolution use transaction-bound checks; cookies follow commit and internal credentials stay out of JSON.
 Renewal tests cover deadline equality, absolute caps, monotonic timestamps, lock waits, overlapping requests and commit rollback.
 The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
 The developer reports passing checkpoint 2 browser/Swagger checks and all checkpoint 3 browser checks.
 A separate checkpoint 3 manual Swagger result has not been reported; integrated Swagger/browser acceptance remains in checkpoint 5.
-Checkpoints 4–5 remain open; the full PR is not complete.
+Checkpoint 5 remains open; the full PR is not complete.
 Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
 
 ## Implementation references

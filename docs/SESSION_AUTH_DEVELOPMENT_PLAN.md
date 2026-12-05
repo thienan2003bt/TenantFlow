@@ -16,8 +16,10 @@ The cookie is written after commit; JSON contains only current caller fields in 
 The route allows ten attempts per socket IP per minute. GET /auth/me resolves the cookie and returns current caller data.
 Resolution locks user then session, checks eligibility/revocation/deadlines and renews idle expiry without extending absolute expiry.
 Invalid credentials clear the cookie; operational failures preserve it. Logout revokes the current session before clearing its cookie.
-Internal eligibility changes revoke all sessions atomically. Checkpoints 1–3 are complete with automated evidence and developer-reported browser checks.
-Retention cleanup remains unfinished.
+Internal eligibility changes revoke all sessions atomically. Checkpoints 1–3 have automated evidence and developer-reported browser checks.
+Checkpoint 4 has isolated PostgreSQL retention tests and compiled cleanup-command smoke checks.
+Retention cleanup deletes at most 100 eligible sessions per developer invocation after seven days of invalidity.
+It skips locked rows and rechecks eligibility within the same transaction; authentication does not depend on cleanup.
 Their accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
@@ -27,7 +29,8 @@ Shared HTTP setup applies CORS, native CSRF and body checks.
 One RateLimitGuard reads route-specific count/window metadata before the global pipe constructs a credential DTO.
 RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
 AuthService coordinates registration, login, logout and internal eligibility changes with shared injected dependencies.
-SessionService owns creation, resolution and revocation through the supplied transaction manager.
+SessionService owns creation, resolution, revocation and bounded retention cleanup through the supplied transaction manager.
+The developer-invoked cleanup script uses the shared DataSource; its command lives in the backend guide.
 getDatabaseTimestamp samples PostgreSQL time through the transaction manager.
 Shared getLatestDate and createSha256Digest utilities live under backend/src/utils/.
 SessionGuard attaches a typed caller; SessionCookieService owns reading, issuance and clearing.

@@ -2,7 +2,7 @@ import { UserStatus } from "@enums/user-status.enum.ts";
 import { Injectable } from "@nestjs/common";
 import { randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import type { EntityManager, UpdateResult } from "typeorm";
+import type { DeleteResult, EntityManager, UpdateResult } from "typeorm";
 import { getDatabaseTimestamp } from "../database/database-time.js";
 import { getLatestDate } from "../utils/date.utils.js";
 import { createSha256Digest } from "../utils/hash.utils.js";
@@ -204,5 +204,38 @@ export class SessionService {
       .andWhere("revoked_at IS NULL")
       .setParameter("revokedAt", now)
       .execute();
+  }
+
+  /** Deletes one bounded batch of sessions beyond their retention period. */
+  async cleanup(manager: EntityManager): Promise<number> {
+    const now: Date = await getDatabaseTimestamp(manager);
+    const cutoff: Date = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const retainedUntilCutoffQuery: string =
+      "(idle_expires_at <= :cutoff OR absolute_expires_at <= :cutoff OR revoked_at <= :cutoff)";
+
+    const candidates: Pick<Session, "id">[] = await manager
+      .getRepository(Session)
+      .createQueryBuilder("session")
+      .select("session.id")
+      .where(retainedUntilCutoffQuery, { cutoff })
+      .orderBy("session.id", "ASC")
+      .limit(100)
+      .setLock("pessimistic_write")
+      .setOnLocked("skip_locked")
+      .getMany();
+    if (candidates.length === 0) {
+      return 0;
+    }
+
+    // Keep the selection locks and the defensive eligibility recheck in the caller's transaction.
+    const deleted: DeleteResult = await manager
+      .createQueryBuilder()
+      .delete()
+      .from(Session)
+      .whereInIds(candidates.map((session) => session.id))
+      .andWhere(retainedUntilCutoffQuery, { cutoff })
+      .execute();
+
+    return deleted.affected ?? 0;
   }
 }

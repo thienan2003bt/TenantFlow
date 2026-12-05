@@ -121,3 +121,16 @@ describe("SessionService resolution boundaries", () => {
     await expect(new SessionService().resolve(manager, "credential")).rejects.toBe(failure);
   });
 });
+
+describe("SessionService cleanup failures", () => {
+  it("propagates a clock query failure without attempting deletion", async () => {
+    const failure: Error = new Error("clock unavailable");
+    const createQueryBuilder: ReturnType<typeof vi.fn> = vi.fn();
+    const manager: EntityManager = {
+      query: vi.fn().mockRejectedValue(failure),
+      createQueryBuilder,
+    } as unknown as EntityManager;
+    await expect(new SessionService().cleanup(manager)).rejects.toBe(failure);
+    expect(createQueryBuilder).not.toHaveBeenCalled();
+  });
+});

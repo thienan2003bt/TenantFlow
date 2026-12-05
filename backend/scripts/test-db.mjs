@@ -110,6 +110,34 @@ try {
     if (interrupted || code !== 0) {
       throw new Error("PostgreSQL integration tests failed or were interrupted.");
     }
+    // Exercise the compiled entry point using only this run's disposable database settings.
+    const cleanupEnv = {
+      ...env,
+      DB_HOST: env.TENANTFLOW_TEST_DB_HOST,
+      DB_PORT: env.TENANTFLOW_TEST_DB_PORT,
+      DB_USERNAME: env.TENANTFLOW_TEST_DB_USERNAME,
+      DB_PASSWORD: env.TENANTFLOW_TEST_DB_PASSWORD,
+      DB_NAME: env.TENANTFLOW_TEST_DB_NAME,
+    };
+    const cleanupOptions = { cwd: backend, env: cleanupEnv, encoding: "utf8", windowsHide: true, timeout: 15000 };
+    const cleanup = spawnSync(process.execPath, [resolve(backend, "scripts/cleanup-sessions.mjs")], cleanupOptions);
+    if (cleanup.error || cleanup.status !== 0 || !/^Deleted \d+ session\(s\)/.test(cleanup.stdout)) {
+      throw new Error("Compiled session-cleanup smoke check failed against the disposable database.");
+    }
+    const invalidCleanup = spawnSync(process.execPath, [resolve(backend, "scripts/cleanup-sessions.mjs")], {
+      ...cleanupOptions,
+      env: { ...cleanupEnv, DB_PORT: "0", DB_PASSWORD: "cleanup-smoke-secret" },
+    });
+    if (
+      invalidCleanup.error ||
+      invalidCleanup.status !== 1 ||
+      invalidCleanup.stdout !== "" ||
+      !invalidCleanup.stderr.includes("Session cleanup command failed.") ||
+      invalidCleanup.stderr.includes("cleanup-smoke-secret")
+    ) {
+      throw new Error("Session-cleanup failure smoke check did not fail safely.");
+    }
+    console.log("Compiled session-cleanup success and safe-failure smoke checks passed.");
   } finally {
     clearTimeout(watchdog);
   }

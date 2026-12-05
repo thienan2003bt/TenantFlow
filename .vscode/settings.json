@@ -11,5 +11,8 @@
     "webapi",
     "Yubi"
   ],
-  "editor.formatOnSave": true
+  "editor.formatOnSave": true,
+  "github.copilot.enable": {
+    "*": false,
+  }
 }
