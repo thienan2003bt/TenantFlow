@@ -64,6 +64,14 @@ Apply these repository conventions within the current task instructions. The use
 
 - Leave each batch concrete and reviewable. Update the current explanation in its owning document. Keep detailed implementation plans in the chat and executable cases in tests; do not append work diaries or new-case backlogs to documentation.
 
+### Developer-run database and browser acceptance
+
+Database suites and real browser/Swagger acceptance are developer-run by default. Prepare the tests and give exact commands, prerequisites, expected results and cleanup instructions. Do not launch PostgreSQL, run database suites/migrations or start acceptance servers/browser automation without the user's explicit permission for that run, including disposable targets. General implementation, review or test requests do not grant this permission; a completed run does not authorize a repeat.
+
+If an agent-run database/browser check is necessary, ask permission first and name the command, target, purpose and expected cost. Otherwise leave it as a clearly labeled manual check and continue useful offline work. Record developer-reported results separately from agent-observed evidence. Do not rerun acceptance merely to refresh a report.
+
+Routine backend CI uses npm run check without database/browser acceptance. Workflow edits do not authorize the agent to trigger external runs.
+
 ## Documentation
 
 - Each related document has a hard maximum of 300 lines, 120 words per line and 200 words per statement.

@@ -14,6 +14,8 @@ Find the failing boundary and establish a reproducible cause before selecting a 
 Read AGENTS.md and backend/AGENTS.md, check status/branch, and record expected versus actual behavior.
 Inspect the smallest owning source, current package scripts, installed versions and relevant configuration.
 Use the reported command/input or a focused regression case. Ask for missing evidence only when it blocks useful diagnosis.
+Database suites and real browser/Swagger checks are developer-run by default, even for disposable targets. Prepare the reproduction
+and manual steps; obtain explicit permission before launching them. A previous run is not permission to repeat it.
 Do not print environment contents, passwords, credential/digest values, raw query parameters or unrestricted request bodies.
 
 ## Follow the evidence
@@ -24,7 +26,7 @@ Do not print environment contents, passwords, credential/digest values, raw quer
 - HTTP/auth: trace transport checks, CSRF, guard, validation, controller, workflow and persistence separately.
   Health is liveness, not proof of database readiness. Check cookie scope/origin and the failing response's actual status.
 - Database: verify the selected target without exposing secrets, transaction-manager ownership, committed state and lock order.
-  Reproduce writes/races through the disposable test harness. Do not reset data, synchronize schema or run migrations as a debugging shortcut.
+  Prepare writes/races for the disposable test harness; the developer runs it unless this run is explicitly approved. Do not reset data, synchronize schema or run migrations as a debugging shortcut.
 - Build/runtime: compare source execution with Nest-compiled output and asset paths. A passing typecheck does not prove alias
   rewriting or compiled startup; do not change module mode or suppress diagnostics to conceal the failure.
 

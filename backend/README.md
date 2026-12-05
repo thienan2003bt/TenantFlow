@@ -108,15 +108,22 @@ See [Nest security metadata](https://docs.nestjs.com/openapi/security) and
 
 ## Browser check
 
-For isolated acceptance, run from backend/ in an interactive terminal with Docker available:
+You run real browser/Swagger acceptance manually. Agents must ask your permission before starting it or the database suite.
+Use Node.js 24, installed backend dependencies and Docker Desktop with Linux containers; confirm docker info succeeds.
+In PowerShell, check ports with Get-NetTCPConnection -State Listen -LocalPort 3000,14401 -ErrorAction SilentlyContinue.
+No output means neither port has a listener. If occupied, stop your own server or defer acceptance; do not kill an unknown process.
+
+For isolated acceptance, run from backend/ in an interactive terminal:
 
 ~~~powershell
-npm.cmd run test:db -- --browser
+npm.cmd run check:browser
 ~~~
 
 The guarded harness builds the backend, runs the PostgreSQL suites and cleanup-command smoke checks, then keeps
 its disposable database, compiled API on 14401 and check page on 3000 running. No development database is used.
-Ports 14401 and 3000 must be free. Existing servers are not stopped on a conflict.
+check:browser is the named alias for test:db -- --browser; run it once for combined database/browser acceptance.
+Wait for Server is running on http://localhost:14401 and Open http://localhost:3000 before opening the page.
+Ports 14401 and 3000 must be free.
 Use a separate browser profile for test cookies; localhost cookies are shared across ports.
 
 1. Open http://localhost:3000/?apiPort=14401 as a normal top-level page. Expect origin http://localhost:3000 and Secure context: true.
@@ -130,6 +137,10 @@ Use a separate browser profile for test cookies; localhost cookies are shared ac
 5. Open http://localhost:14401/docs and follow the Swagger sequence above with the displayed test account.
 
 6. Type stop and Enter in the harness terminal. EOF also stops acceptance; both owned children must close before container/storage cleanup.
+
+Success includes the PostgreSQL suite and both cleanup smoke checks passing, both page sequences reporting PASS, the Swagger
+responses above, and the final Removed disposable PostgreSQL container and its test storage. message with exit code zero.
+If startup or a test fails, keep the first failure output, wait for cleanup and report that failure; do not substitute a development database.
 
 The page creates one pending test account and uses credentials: "include". Registration checks status/code, no-store,
 null payloads and readable Retry-After matching retry metadata. Invalid apiPort configuration displays an error and disables checks.
@@ -167,13 +178,20 @@ Run additional batches deliberately. There is no scheduler, and authentication r
 
 ~~~powershell
 npm.cmd run check
-npm.cmd run test:db
 ~~~
 
 check runs typecheck, lint, formatting, unit/HTTP/hook/tooling tests, Nest build and compiled blocklist smoke.
 It does not connect to PostgreSQL. Unit tests stay beside their source files; HTTP suites live under test/http/.
 Database suites live under test/database/, with their fixtures and transaction controls under test/database/support/.
 
+For database-only acceptance, you run the following manually from backend/ with Node.js 24, installed dependencies and Docker available:
+
+~~~powershell
+npm.cmd run test:db
+~~~
+
+Skip this separate command when running check:browser, which already includes the same database suite.
+Agents must obtain explicit permission before executing either command, even for disposable targets.
 test:db builds the backend and creates a uniquely named PostgreSQL 17 container with independent settings and temporary storage.
 It checks real retention queries and the compiled cleanup entry point, including safe configuration failure.
 It removes the container on pass or failure. Never substitute a development database for this suite.
@@ -193,6 +211,18 @@ Other useful commands:
 
 The backend pre-commit gate runs lint, unit tests and HTTP tests when backend paths are staged.
 It does not run database tests or modify the Git index.
+
+## Backend CI
+
+The [CI workflow](../.github/workflows/ci.yml) runs Backend Checks for pull requests and pushes to dev/main when backend/,
+.githooks/ or the workflow changes. It installs backend/package-lock.json with npm ci on Node.js 24, then runs npm run check
+from backend/: typecheck, lint, formatting, unit/HTTP/hook/tooling tests, Nest build and compiled blocklist smoke.
+Push filtering compares the pushed branch with its previous commit; PR filtering uses the PR base.
+The job has a 15-minute timeout; a newer run cancels the superseded run for the same PR/ref.
+
+PostgreSQL suites and real browser/Swagger acceptance remain manual. Compose readiness is a separate infrastructure smoke check,
+not backend auth verification. CI configuration is not evidence of a successful hosted run; inspect Backend Checks after your push.
+See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
 
 ## Code boundaries
 

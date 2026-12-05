@@ -10,6 +10,14 @@ Repository paths below are relative to the TenantFlow checkout root.
 Choose the real boundary required by the claim. Read AGENTS.md, backend/AGENTS.md, backend/README.md,
 the relevant Vitest configuration and existing suite before changing the harness.
 
+## Execution ownership
+
+HTTP tests with persistence doubles and Node tooling tests may run as scoped offline checks. PostgreSQL suites and real
+browser/Swagger acceptance are developer-run by default. Prepare cases and provide exact commands, prerequisites, expected
+results and cleanup steps from backend/README.md. Obtain explicit permission before an agent executes those checks, including
+disposable targets, direct runners or browser automation. General review/test requests and previous runs do not authorize them.
+Do not rerun acceptance to refresh a report; label missing evidence pending and developer reports as developer-reported.
+
 ## HTTP
 
 Keep assembled API cases under backend/test/http/ as .e2e-spec.ts. Create a Nest application, apply the same
@@ -21,7 +29,7 @@ and important side effects; distinguish an HTTP test with persistence doubles fr
 ## PostgreSQL
 
 Put database cases under backend/test/database/ as .db-spec.ts and reuse support/auth-database.ts.
-Run npm.cmd run test:db from backend/. Its ownership-checked container and tmpfs storage are the permitted test target;
+Give the developer npm.cmd run test:db from backend/. Its ownership-checked container and tmpfs storage are the permitted test target;
 do not substitute backend/.env or weaken fixture/harness identity checks to connect elsewhere.
 Read the migration guide before schema-related work; a test request does not authorize retained-database migration or reset.
 
@@ -32,14 +40,15 @@ including failure paths. Keep lock order and independent-session behavior observ
 
 ## Browser and tools
 
-Use npm.cmd run test:db -- --browser in an interactive terminal for the disposable compiled API/check page.
+Give the developer npm.cmd run check:browser in an interactive terminal for the disposable compiled API/check page.
 Follow backend/README.md for current URLs and steps. Type stop and Enter afterward and verify owned resources are removed.
 Do not stop an unknown process to resolve a port conflict. Preserve the real frontend/Stack Auth and development volumes.
 The check page's client files live in backend/scripts/auth-browser-check/; the Node entry point only serves its fixed assets.
 Tooling HTTP cases use npm.cmd run test:tools and do not require PostgreSQL.
 
 Browser checks establish actual credentialed requests, cookie reuse and logout; mocks/Supertest do not substitute for that evidence.
-Observe browser/Swagger results before marking manual acceptance complete. Keep time/race guarantees in controlled database tests.
+Require actual browser/Swagger results before marking manual acceptance complete; distinguish developer reports from direct observation.
+Keep time/race guarantees in controlled database tests.
 Report the boundary tested, commands/results, cleanup outcome and any external checks left unverified.
 
 ## Failure and teardown review

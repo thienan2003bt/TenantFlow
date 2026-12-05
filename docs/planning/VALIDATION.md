@@ -36,6 +36,13 @@ Supervisor cases cover EOF, stop, signals, spawn failure, peer exit and waiting 
 EOF also runs against real Node children. These doubles do not establish browser CORS/cookie behavior.
 The corrected page passed real browser registration/session sequences against disposable PostgreSQL, including the visible invalid-port case.
 
+## Manual execution ownership
+
+Database suites and real browser/Swagger acceptance are developer-run by default. Agents provide the
+[manual procedure](../../backend/README.md#browser-check) and obtain explicit permission before executing it, including disposable targets.
+Use test:db for database-only evidence or check:browser once for combined database/browser evidence.
+Prior acceptance is retained as dated evidence, not permission to rerun it or proof of a later change.
+
 ## Database tests
 
 npm.cmd run test:db uses a guarded, disposable PostgreSQL 17 instance.
@@ -98,7 +105,9 @@ The harness's stop command removed its owned API/check-page processes, container
 Earlier checkpoint 2 browser/Swagger and checkpoint 3 browser acceptance were developer-reported.
 Keep those reports distinct from this agent-observed integrated acceptance.
 Checkpoints 1–5 are complete for local implementation and acceptance. PR publication, review and merge remain developer actions.
-Hosted backend CI, frontend integration and production operation are unverified.
+Hosted backend CI, frontend integration and production operation are unverified. The CI workflow now configures a path-filtered
+Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run the PostgreSQL suite or real browser acceptance.
+This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
 Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
 Stack Auth frontend screens do not establish that the Nest endpoints work.
 

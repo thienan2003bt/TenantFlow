@@ -48,7 +48,9 @@ unsupported production requirements, preference-only rewrites or speculative opt
 For each confirmed issue, record its cause and original location before editing. When repairs are authorized, make the smallest
 coherent correction, add a regression test at the failing layer and run it against the failing behavior when practical.
 Use the unit-test/integration-test/debugger skills for their respective boundaries; do not mock away the reported guarantee.
-Recheck the final diff and affected callers after fixes, run the applicable checks, and update owning documentation if behavior changes.
+Recheck the final diff and affected callers after fixes, run applicable offline checks, and update owning documentation if behavior changes.
+Database suites and real browser/Swagger checks are developer-run by default. Obtain explicit permission before executing them;
+provide the manual command and mark that evidence pending otherwise. Do not repeat acceptance just to refresh a review.
 Continue until confirmed in-scope findings are resolved or a concrete blocker requires user input. Optional suggestions remain
 optional; do not introduce unrelated features, dependencies, schema changes or bulk formatting to manufacture a clean result.
 
@@ -64,13 +66,15 @@ remain required; JSDoc stays descriptive without tagged sections. Do not classif
 
 ## Markdown PR comment
 
-Return the comment in the conversation unless posting is explicitly requested. Do not create a separate review file by default.
+Return the comment inside a fenced markdown code block in the conversation, ready to paste into GitHub.
+Use repository-relative file:line references or verified GitHub links inside it, not local filesystem links.
+Do not post it or create a separate review file unless explicitly requested.
 Start with [SKILL tenantflow-code-review], then Scope with the baseline and included working changes.
 Include only severity sections that contain findings, using this structure:
 
 ### 🚫 Blockers
 
-- **Fixed/Open — file:line — [rule] Short title.** Trigger, impact, correction and verification. Link the current file/line.
+- **Fixed/Open — file:line — [rule] Short title.** Trigger, impact, correction and verification. Reference the current file/line.
 
 ### ⚠️ Warnings
 

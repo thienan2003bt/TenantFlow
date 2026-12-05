@@ -37,7 +37,9 @@ module registration and runtime imports before changing compiler/runner settings
 
 Run from backend/: npm.cmd test -- src/auth/session.service.spec.ts is a verified example; replace the file with the subject.
 Then run the affected suite and relevant typecheck/lint checks. A backend implementation batch normally finishes with
-npm.cmd run check; database behavior additionally uses the guarded test:db harness. Do not broaden prose-only work into tests.
+npm.cmd run check, which excludes database/browser acceptance. For database behavior, prepare the guarded test:db cases
+and give the developer the manual command; obtain explicit permission before running that harness or real browser checks.
+Do not repeat prior acceptance runs or broaden prose-only work into tests.
 Report actual results and limits; avoid empty construction tests, wholesale snapshots or coverage-count targets without behavioral value.
 
 ## Regression handoff

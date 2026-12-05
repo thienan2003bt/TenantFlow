@@ -6,6 +6,8 @@ These instructions apply to `backend/` and to guidance about this application. R
 
 The developer owns new backend feature implementation. As explicitly requested on 24 November 2026, apply concrete fixes identified within the current task directly and verify them, using tool approval only where the environment requires it. Do not stop at suggested repairs or request duplicate conversational permission for already authorized fixes. Continue guiding new feature work unless asked to implement it. This preference does not authorize unrelated features, dependency installation, migration/database operations or Git/publication mutations; the root instructions retain those boundaries.
 
+Database suites and real browser/Swagger acceptance follow the root developer-run policy: provide the manual procedure, and obtain explicit permission before executing them, even against disposable resources. Ordinary offline checks remain available within the task.
+
 Keep the application in `backend/`, use the installed local Nest CLI, and retain the selected ESM/Vitest conventions. Prefer the CLI's colocated feature structure and `--format` when adding features; the developer runs generators unless explicitly asking the agent to do so.
 
 Before migration-related work, read the [migration workflow and data-safety guide](src/database/migrations/README.md). It owns migration commands, registration, SQL review, history preservation, failure handling and isolated database checks. Keep those instructions there rather than duplicating them in planning documents. The guide does not expand the current task's Git or database execution authority.
