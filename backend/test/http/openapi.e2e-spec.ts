@@ -162,6 +162,7 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     });
     const verificationSchema: request.Response["body"] = document.components.schemas.VerifyEmailDto;
     expect(verificationSchema.required).toEqual(["token"]);
+    expect(verificationSchema.additionalProperties).toBe(false);
     expect(verificationSchema.properties.token).toMatchObject({
       type: "string",
       minLength: 43,

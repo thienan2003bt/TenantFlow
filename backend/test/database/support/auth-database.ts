@@ -73,13 +73,17 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     dataSource = new DataSource(options);
     await dataSource.initialize();
     if (verifyMigrations) {
-      if (!(await dataSource.showMigrations())) {
+      // This is an ownership-checked disposable database; reverse the complete registered chain.
+      await dataSource.runMigrations();
+      for (let index: number = 0; index < dataSource.migrations.length; index += 1) {
         await dataSource.undoLastMigration();
       }
       const pendingBefore: boolean = await dataSource.showMigrations();
       await dataSource.runMigrations();
       const pendingAfter: boolean = await dataSource.showMigrations();
-      await dataSource.undoLastMigration();
+      for (let index: number = 0; index < dataSource.migrations.length; index += 1) {
+        await dataSource.undoLastMigration();
+      }
       const rows: { tablename: string }[] = await dataSource.query<{ tablename: string }[]>(
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
       );
@@ -92,7 +96,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   });
 
   beforeEach(async () => {
-    await dataSource.query('TRUNCATE TABLE "sessions", "password_credentials", "users"');
+    await dataSource.query('TRUNCATE TABLE "email_verification_token", "sessions", "password_credentials", "users"');
   });
 
   afterAll(async () => {

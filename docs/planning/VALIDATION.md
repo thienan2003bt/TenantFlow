@@ -5,10 +5,17 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
-67 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
-All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
-These results describe the reviewed code, not every environment where it may be run.
+Offline verification on 6 December 2026 passed typecheck, lint, formatting, 369 unit tests,
+86 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
+New token/workflow and HTTP cases cover confirmation input, safe errors, throttling, post-lock time and failure propagation.
+The OpenAPI regression verifies that unknown verification fields are documented as rejected.
+
+The prior login/session state passed 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks on 5 December;
+the disposable container and storage were removed. That run predates email verification and its migration-chain changes.
+The 29 new PostgreSQL cases are prepared and typechecked, but unexecuted: activation/session revocation, replay, expiry,
+lock waits, rollback, constraints and migration reversal still require developer-run test:db acceptance.
+The original AddEmailVerification migration is preserved; its registration and a separate constraints migration are prepared.
+No database migration or browser acceptance was executed for this email-verification batch.
 
 The developer separately reported passing earlier manual isolated-schema checks.
 Keep that report distinct from automated evidence.

@@ -35,7 +35,7 @@ Start PostgreSQL from the repository root if needed:
 docker compose up -d --wait --wait-timeout 90 postgres
 ~~~
 
-Before starting the API, apply InitialAuth to the database selected by backend/.env and any shell overrides.
+Before starting the API, apply the registered migrations to the database selected by backend/.env and any shell overrides.
 Verify the host, port, database and user using the [migration guide](src/database/migrations/README.md).
 A migration applied to a scratch/test database does not initialize tenantflow_dev.
 From backend/, apply pending registered migrations:
@@ -80,6 +80,19 @@ Earlier CSRF/parser/media failures do not count. Forwarded IP headers are ignore
 
 A 429 includes a browser-readable Retry-After. Counter state resets when the API process restarts.
 Auth responses use no-store and fixed safe error bodies; passwords, hashes and SQL are not returned or logged.
+
+## Email verification confirmation
+
+POST /auth/email-verification/confirm accepts only { token: string }; no session is required.
+Success activates a pending account, consumes the token and revokes prior sessions atomically.
+It returns HTTP 200 with code 1001 and data: null; sign in again afterward.
+Invalid/expired proof returns the same safe 400. Tokens and verification URLs must not be logged.
+Token issuance and email delivery are not implemented; current database cases create isolated fixtures.
+The [accepted contract](../docs/requirements/BACKEND_REQUIREMENTS.md#email-verification-confirmation) owns exact rules.
+
+The existing token-table migration is registered alongside a new forward constraints migration.
+Preserve applied migration files/history. Run test:db in isolation before applying pending migrations to retained data;
+see the [migration guide](src/database/migrations/README.md). Current database acceptance is pending.
 
 ## Swagger UI
 

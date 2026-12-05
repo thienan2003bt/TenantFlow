@@ -1,7 +1,6 @@
 # Backend requirements
 
 This document defines the accepted backend contract, not a list of completed features.
-Registration is implemented; login/session routes remain design requirements.
 The [backend guide](../../backend/README.md) owns commands and the
 [coverage summary](../planning/VALIDATION.md) owns verification evidence.
 
@@ -163,10 +162,30 @@ Login verifies either the stored hash or a maintained dummy hash for an unknown 
 Return generic credential/eligibility denial without promising identical timing.
 Input, throttling and persistence failures remain distinguishable.
 
+### Email verification confirmation
+
+POST /auth/email-verification/confirm accepts only a token string in a JSON object, without requiring a session.
+Use canonical base64url encoding of 32 random bytes; preserve the exact 43-character token and store only its SHA-256 digest.
+Admit ten attempts per socket IP per minute before DTO validation, using an independent route bucket.
+Existing CSRF, media/body limits, no-store and safe response conventions apply.
+
+Lock the user before its token and sample database time after both locks.
+Accept only an unconsumed token with created_at <= database time < expires_at whose email snapshot matches the current account.
+Only pending, unverified, non-deleted accounts can activate. Consumption, activation and revocation of all prior sessions
+commit atomically; failure rolls everything back. Success is HTTP 200/code 1001 with data: null and no session issuance.
+The user signs in again. Invalid, expired, consumed or ineligible proof returns the same HTTP 400/code 2001.
+Token issuance and email delivery are separate from this confirmation boundary.
+
+EmailVerificationToken / email_verification_token stores application UUID id, user_id, canonical email snapshot,
+unique lowercase hexadecimal token_digest, created_at, expires_at and nullable consumed_at.
+Use timestamptz(3), finite instants, created_at < expires_at, and consumption within [created_at, expires_at).
+The user foreign key restricts deletion/update; digest selection is opt-in. Preserve the existing singular table name.
+Applied migration history is immutable; subsequent constraints use a new forward migration.
+
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.
-The three identity tables are global and contain no tenant IDs, roles, profile data or provider credentials.
+Identity tables are global and contain no tenant IDs, roles, profile data or provider credentials.
 Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
 
 User / users:
