@@ -8,7 +8,7 @@ import {
   buildAuthSuccessDocumentation,
   type AuthEndpointDecorator,
 } from "./auth-endpoint.documentation.js";
-import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
+import { EmailVerifiedResponse, LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
 
 export interface AuthEndpointPolicy {
   path: string;
@@ -16,7 +16,7 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  requestBody: "credentials" | "empty" | "none";
+  requestBody: "credentials" | "token" | "empty" | "none";
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
@@ -25,7 +25,7 @@ export interface AuthEndpointPolicy {
   rateLimit?: RateLimitOptions;
   errors: readonly ErrorStatus[];
 }
-export type AuthOperation = "register" | "login" | "me" | "logout";
+export type AuthOperation = "register" | "login" | "me" | "logout" | "verifyEmail";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
@@ -84,6 +84,25 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     invalidInputMessage: "Invalid request input.",
     rateLimitMessage: "Too many requests.",
     errors: [400, 403, 413, 415, 500, 503],
+  },
+  verifyEmail: {
+    requestBody: "token",
+    cookie: "none",
+    path: "/auth/email-verification/confirm",
+    status: HttpStatus.OK,
+    summary: "Confirm ownership of an account email",
+    description:
+      "Consumes a valid verification token and activates its pending account atomically. Revokes existing sessions. No session is required or issued.",
+    successDescription: "Email verified. Sign in again to continue.",
+    response: EmailVerifiedResponse,
+    invalidInputMessage: "Invalid or expired verification link.",
+    rateLimitMessage: "Too many verification attempts.",
+    rateLimit: {
+      key: "auth:email-verification:confirm",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 403, 413, 415, 429, 500, 503],
   },
 };
 

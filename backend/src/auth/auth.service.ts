@@ -1,15 +1,18 @@
 import { UserStatus } from "@enums/user-status.enum.ts";
-import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID, type UUID } from "node:crypto";
-import { DataSource, type EntityManager, QueryFailedError } from "typeorm";
+import { DataSource, type EntityManager, QueryFailedError, UpdateResult } from "typeorm";
 import { getDatabaseTimestamp } from "../database/database-time.js";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { getLatestDate } from "../utils/date.utils.js";
+import { createSha256Digest } from "../utils/hash.utils.js";
 import { mapAuthUser } from "./auth-user.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
+import { isEmailVerificationToken } from "./email-verification-token.js";
+import { EmailVerificationToken } from "./entities/email-verification-token.entity.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { User } from "./entities/user.entity.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
@@ -221,6 +224,89 @@ export class AuthService {
           deletedAt,
         });
         await this.sessionService.revokeAllForUser(manager, foundUser.id, now);
+      });
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+  }
+
+  /** Consumes a verification token and activates its pending account atomically. */
+  async verifyEmail(token: string): Promise<void> {
+    if (isEmailVerificationToken(token) === false) {
+      throw new BadRequestException();
+    }
+    const tokenDigest: string = createSha256Digest(token);
+
+    try {
+      await this.dataSource.transaction("READ COMMITTED", async (manager: EntityManager): Promise<void> => {
+        const candidate: EmailVerificationToken | null = await manager.getRepository(EmailVerificationToken).findOne({
+          select: { id: true, userId: true },
+          where: { tokenDigest },
+        });
+        if (candidate === null) {
+          throw new BadRequestException();
+        }
+
+        const user: User | null = await manager.getRepository(User).findOne({
+          where: { id: candidate.userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          user === null ||
+          user.status !== UserStatus.PENDING_VERIFICATION ||
+          user.emailVerifiedAt !== null ||
+          user.deletedAt !== null
+        ) {
+          throw new BadRequestException();
+        }
+
+        const verification: EmailVerificationToken | null = await manager
+          .getRepository(EmailVerificationToken)
+          .findOne({
+            where: { id: candidate.id, userId: user.id, tokenDigest },
+            lock: { mode: "pessimistic_write" },
+          });
+        if (
+          verification === null ||
+          verification.consumedAt !== null ||
+          verification.emailCanonical !== user.emailCanonical
+        ) {
+          throw new BadRequestException();
+        }
+
+        const now: Date = await getDatabaseTimestamp(manager);
+        const nowMs: number = now.getTime();
+        if (nowMs < verification.createdAt.getTime() || nowMs >= verification.expiresAt.getTime()) {
+          throw new BadRequestException();
+        }
+
+        const consumed: UpdateResult = await manager
+          .createQueryBuilder()
+          .update(EmailVerificationToken)
+          .set({ consumedAt: now })
+          .where("id= :id", { id: verification.id })
+          .andWhere("user_id= :userId", { userId: user.id })
+          .andWhere("token_digest= :tokenDigest", { tokenDigest })
+          .andWhere("consumed_at IS NULL")
+          .andWhere("expires_at > :now", { now })
+          .execute();
+        if (consumed.affected !== 1) {
+          throw new BadRequestException();
+        }
+
+        const activated: UpdateResult = await manager.update(User, user.id, {
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: now,
+          updatedAt: getLatestDate(now, user.updatedAt),
+        });
+        if (activated.affected !== 1) {
+          throw new Error("Verification did not update the locked account.");
+        }
+
+        await this.sessionService.revokeAllForUser(manager, user.id, now);
       });
     } catch (error: unknown) {
       if (isPersistenceUnavailable(error)) {

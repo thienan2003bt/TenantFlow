@@ -1,4 +1,5 @@
 import type { DataSourceOptions } from "typeorm";
+import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity.js";
 import { PasswordCredential } from "../auth/entities/password-credential.entity.js";
 import { Session } from "../auth/entities/session.entity.js";
 import { User } from "../auth/entities/user.entity.js";
@@ -13,7 +14,7 @@ export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOp
     username: config.DB_USERNAME,
     password: config.DB_PASSWORD,
     database: config.DB_NAME,
-    entities: [User, PasswordCredential, Session],
+    entities: [User, PasswordCredential, Session, EmailVerificationToken],
     migrations: [InitialAuth1795512053650],
     // Schema changes are applied through reviewed migrations, not application startup.
     synchronize: false,

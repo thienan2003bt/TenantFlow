@@ -3,6 +3,7 @@ import { ApiCode, ApiResponseBase, type ApiResponseEnvelope } from "../../http/a
 import type { AuthUser } from "../auth.service.js";
 
 export const REGISTRATION_ACCEPTED_MESSAGE: string = "Registration request accepted.";
+export const EMAIL_VERIFIED_MESSAGE: string = "Email verified. Sign in to continue";
 
 export class AuthUserResponse implements AuthUser {
   @ApiProperty({ format: "uuid" })
@@ -37,4 +38,15 @@ export class LoginAcceptedResponse extends ApiResponseBase implements ApiRespons
 
   @ApiProperty({ type: LoginResponseData })
   data!: LoginResponseData;
+}
+
+export class EmailVerifiedResponse extends ApiResponseBase implements ApiResponseEnvelope<null, ApiCode.OK> {
+  @ApiProperty({ enum: [ApiCode.OK], example: ApiCode.OK })
+  declare code: ApiCode.OK;
+
+  @ApiProperty({ example: EMAIL_VERIFIED_MESSAGE })
+  declare message: string;
+
+  @ApiProperty({ type: Object, nullable: true, enum: [null], example: null })
+  data: null;
 }
