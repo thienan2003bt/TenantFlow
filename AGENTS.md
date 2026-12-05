@@ -26,6 +26,8 @@ Apply these repository conventions within the current task instructions. The use
 
 - State commit, push, PR, and deployment status accurately. Do not imply that a Git or publishing action happened without evidence.
 
+- Return all generated GitHub content, including PR titles/descriptions, comments, issues and commit messages, inside fenced Markdown code blocks for direct copying. Give titles and bodies separate blocks. Keep explanatory chat outside the copyable text and use GitHub-compatible references inside it.
+
 ## Repository context and scope
 
 - The developer owns new backend feature implementation and learning checkpoints. Preference updated on 24 November 2026: when the agent identifies a concrete fix within the current task, apply it directly and run the necessary verification rather than handing back repair instructions. Use the tool approval flow only when required by the environment; do not ask for redundant conversational permission. This authorizes identified fixes, not unrelated feature scaffolding, dependency installation, migration/database operations or Git/publication mutations. Continue guiding new feature implementation unless the user asks the agent to implement it.
