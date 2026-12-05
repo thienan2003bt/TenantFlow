@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { PasswordBlocklistService } from "../dist/auth/password-blocklist.service.js";
+import { PasswordBlocklistService } from "../dist/auth/password/password-blocklist.service.js";
 import { AuthInputError } from "../dist/errors/auth-input.error.js";
 
-const source = new URL("../src/auth/data/password-blocklist/", import.meta.url);
-const compiled = new URL("../dist/auth/data/password-blocklist/", import.meta.url);
+const source = new URL("../src/auth/password/data/password-blocklist/", import.meta.url);
+const compiled = new URL("../dist/auth/password/data/password-blocklist/", import.meta.url);
 for (const filename of [
   "10k-most-common.txt",
   "additional-passwords.txt",

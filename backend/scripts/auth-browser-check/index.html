@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TenantFlow authentication check</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <h1>Authentication browser check</h1>
+    <p>These checks create one pending test account and use the TenantFlow session cookie in this browser.</p>
+    <p>Restart the API before running the six-request sequence. Repeat runs share its hourly limit.</p>
+    <p id="context"></p>
+    <p id="account"></p>
+    <button id="connect">Check API connection</button>
+    <button id="register">Run six registration checks</button>
+    <button id="sessions">Run session lifecycle checks</button>
+    <pre id="result">Ready. Check the API connection first.</pre>
+  </body>
+</html>

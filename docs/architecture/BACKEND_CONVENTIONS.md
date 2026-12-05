@@ -9,6 +9,9 @@ The [backend guide](../../backend/README.md) owns commands and current runtime b
 Keep controllers thin, services focused on workflows, and database constraints responsible for durable invariants.
 Group code by feature using Nest's ordinary colocated structure.
 An endpoint does not automatically need a separate service.
+Name functions and methods with verbs describing their action; use nouns for variables and types.
+Keep conventional Nest decorator names. Put reusable, feature-independent operations in backend/src/utils/.
+Keep database queries and auth policy with their owning database/feature code.
 
 - Middleware: early transport checks and request context.
 
@@ -42,6 +45,42 @@ The blocklist remains registration policy in the service.
 Return deliberate response objects, not ORM entities.
 Never expose password hashes, session digests, token hashes, raw query parameters or unrestricted request bodies.
 Keep account-existence disclosures consistent with the auth contract.
+
+JSON API responses use { code, message, data, meta? }. Controllers call the typed createSuccessResponse factory;
+the global filter calls createFailureResponse. Keep HTTP statuses meaningful: errors never become HTTP 200.
+data is explicit: endpoint data on success, null on errors or accepted requests without a result.
+meta is omitted unless it contains useful caller metadata; throttling supplies retryAfterSeconds alongside Retry-After.
+Plaintext health/greeting routes, files/streams and HTTP 204/HEAD responses do not require JSON wrapping.
+Swagger UI and its document keep their native formats.
+
+Application codes describe stable public outcomes, not physical infrastructure or debug traces.
+The first digit identifies the family; the final three digits are assigned identifiers within it:
+1xxx success, 2xxx request/authentication failure, 3xxx service failure.
+Never derive an HTTP status from the number, renumber an existing outcome or reuse a retired value.
+Frontend code branches on code, not message text. Native database/queue codes and raw causes stay internal.
+The same public outcome can originate from different components; this keeps clients independent of infrastructure.
+
+The [source registry and factories](../../backend/src/http/api-response.ts) own these values:
+
+| Code | Meaning | Typical HTTP status |
+| --- | --- | --- |
+| 1001 | OK | 200 |
+| 1002 | ACCEPTED | 202 |
+| 2001 | INVALID_INPUT | 400 |
+| 2002 | INVALID_CREDENTIALS | 401 |
+| 2003 | AUTH_REQUIRED | 401; reserved for session resolution |
+| 2004 | CSRF_REJECTED | 403 |
+| 2005 | NOT_FOUND | 404 |
+| 2006 | PAYLOAD_TOO_LARGE | 413 |
+| 2007 | UNSUPPORTED_MEDIA_TYPE | 415 |
+| 2008 | RATE_LIMITED | 429 |
+| 3001 | INTERNAL_ERROR | 500 |
+| 3002 | SERVICE_UNAVAILABLE | 503 |
+
+This is TenantFlow's convention, not an asserted industry standard. Other production guidelines use different designs:
+[Google AIP-193](https://google.aip.dev/193) combines status with a reason/domain pair;
+[Azure](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#handling-errors) specifies stable string codes.
+Detailed operational diagnosis and correlation are separate from these public outcomes.
 
 ## Identity and tenant access
 

@@ -26,6 +26,8 @@ Apply these repository conventions within the current task instructions. The use
 
 - State commit, push, PR, and deployment status accurately. Do not imply that a Git or publishing action happened without evidence.
 
+- Return all generated GitHub content, including PR titles/descriptions, comments, issues and commit messages, inside fenced Markdown code blocks for direct copying. Give titles and bodies separate blocks. Keep explanatory chat outside the copyable text and use GitHub-compatible references inside it.
+
 ## Repository context and scope
 
 - The developer owns new backend feature implementation and learning checkpoints. Preference updated on 24 November 2026: when the agent identifies a concrete fix within the current task, apply it directly and run the necessary verification rather than handing back repair instructions. Use the tool approval flow only when required by the environment; do not ask for redundant conversational permission. This authorizes identified fixes, not unrelated feature scaffolding, dependency installation, migration/database operations or Git/publication mutations. Continue guiding new feature implementation unless the user asks the agent to implement it.
@@ -64,6 +66,14 @@ Apply these repository conventions within the current task instructions. The use
 
 - Leave each batch concrete and reviewable. Update the current explanation in its owning document. Keep detailed implementation plans in the chat and executable cases in tests; do not append work diaries or new-case backlogs to documentation.
 
+### Developer-run database and browser acceptance
+
+Database suites and real browser/Swagger acceptance are developer-run by default. Prepare the tests and give exact commands, prerequisites, expected results and cleanup instructions. Do not launch PostgreSQL, run database suites/migrations or start acceptance servers/browser automation without the user's explicit permission for that run, including disposable targets. General implementation, review or test requests do not grant this permission; a completed run does not authorize a repeat.
+
+If an agent-run database/browser check is necessary, ask permission first and name the command, target, purpose and expected cost. Otherwise leave it as a clearly labeled manual check and continue useful offline work. Record developer-reported results separately from agent-observed evidence. Do not rerun acceptance merely to refresh a report.
+
+Routine backend CI uses npm run check without database/browser acceptance. Workflow edits do not authorize the agent to trigger external runs.
+
 ## Documentation
 
 - Each related document has a hard maximum of 300 lines, 120 words per line and 200 words per statement.
@@ -77,6 +87,20 @@ Apply these repository conventions within the current task instructions. The use
 - Replace outdated explanations instead of appending chronological work logs or speculative case inventories.
 
 - A validation page summarizes current evidence and its limits; it does not accumulate task IDs and historical runs.
+
+## Project skills
+
+Repository workflows live in .agents/skills/. Use the matching skill for the requested work; read only relevant skills.
+They complement these instructions and do not expand the task's mutation, database or publication authority.
+Frontend-only work follows its own package/tooling; the test and debugger skills below target the Nest backend.
+
+- [tenantflow-code-review](.agents/skills/tenantflow-code-review/SKILL.md): select the review scope, check correctness/regressions and return a severity-grouped Markdown PR comment.
+- [tenantflow-unit-test](.agents/skills/tenantflow-unit-test/SKILL.md): focused Vitest behavior and failure-path tests.
+- [tenantflow-integration-test](.agents/skills/tenantflow-integration-test/SKILL.md): assembled HTTP, isolated PostgreSQL and browser evidence.
+- [tenantflow-debugger](.agents/skills/tenantflow-debugger/SKILL.md): reproduce, diagnose and verify backend fixes.
+
+Invoke explicitly with the skill name, such as $tenantflow-code-review. Automatic selection remains enabled.
+Nest/Vitest sources and relevant maintainer discussions are linked in each skill; project-specific decisions remain in their owning documents.
 
 ## Suggested commit messages
 

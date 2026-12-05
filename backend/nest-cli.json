@@ -6,9 +6,12 @@
     "deleteOutDir": true,
     "assets": [
       {
-        "include": "auth/data/password-blocklist/**/*",
+        "include": "auth/password/data/password-blocklist/**/*",
         "watchAssets": true
       }
     ]
+  },
+  "generateOptions": {
+    "spec": false
   }
 }

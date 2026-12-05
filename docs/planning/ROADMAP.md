@@ -5,9 +5,14 @@ The [SRS](../requirements/TenantFlow-SRS.md#24-canonical-release-boundaries) own
 
 ## Current state
 
-The Nest backend supports protected local registration on the existing auth schema.
-Automated checks pass; actual browser acceptance remains separate.
-The Next.js frontend still uses Stack Auth. Tenant-owned business APIs are not implemented.
+The Nest backend supports protected registration, password login, caller reads, idle renewal, logout,
+transactional account-state revocation and bounded session retention cleanup.
+Login/session checkpoints 1–5 are complete for local implementation and acceptance. Unit, HTTP, isolated PostgreSQL,
+compiled startup, real browser and Swagger checks pass; see the [PR plan](../v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md)
+and [verification evidence](VALIDATION.md). PR publication and merge remain developer actions.
+
+Next identity-stage handoff: publish/review the login/session branch before beginning the tenant model.
+The Next.js frontend still uses Stack Auth. Tenant-owned business APIs and production readiness are separate work.
 
 ## Delivery sequence
 

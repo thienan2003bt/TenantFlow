@@ -1,0 +1,118 @@
+import { applyDecorators, Header, HttpCode, HttpStatus, type Type } from "@nestjs/common";
+import { ApiCookieAuth, ApiOperation } from "@nestjs/swagger";
+import { AUTH_REQUIRED_RESPONSE, type ErrorDefinition, type ErrorStatus } from "../http/error-response.js";
+import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
+import {
+  buildAuthErrorDocumentation,
+  buildAuthRequestDocumentation,
+  buildAuthSuccessDocumentation,
+  type AuthEndpointDecorator,
+} from "./auth-endpoint.documentation.js";
+import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
+
+export interface AuthEndpointPolicy {
+  path: string;
+  status: HttpStatus;
+  summary: string;
+  description: string;
+  successDescription: string;
+  requestBody: "credentials" | "empty" | "none";
+  cookie: "issue" | "clear" | "none";
+  response?: Type<unknown>;
+  unauthorizedResponse?: ErrorDefinition;
+  invalidInputMessage: string;
+  rateLimitMessage: string;
+  rateLimit?: RateLimitOptions;
+  errors: readonly ErrorStatus[];
+}
+export type AuthOperation = "register" | "login" | "me" | "logout";
+
+export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
+  register: {
+    requestBody: "credentials",
+    cookie: "none",
+    path: "/auth/register",
+    status: HttpStatus.ACCEPTED,
+    summary: "Request local account registration",
+    description:
+      "Creates a pending account atomically. New and duplicate canonical emails receive the same response; duplicates preserve credentials. No session or email is issued. Only email and password fields are accepted.",
+    successDescription: "Registration accepted, including an existing canonical email.",
+    response: RegistrationAcceptedResponse,
+    invalidInputMessage: "Invalid registration input.",
+    rateLimitMessage: "Too many registration attempts.",
+    rateLimit: { key: "auth:register", limit: 5, windowMs: 3_600_000 },
+    errors: [400, 403, 413, 415, 429, 500, 503],
+  },
+  login: {
+    requestBody: "credentials",
+    cookie: "issue",
+    path: "/auth/login",
+    status: HttpStatus.OK,
+    summary: "Sign in with local account credentials",
+    description:
+      "Checks the supplied credentials and rechecks current eligibility and credential state transactionally. Persists an opaque session and sets an HttpOnly cookie only after commit. Returns safe caller fields in data.user.",
+    successDescription: "Login accepted; session issued through an HttpOnly, SameSite=Lax cookie with Path=/.",
+    response: LoginAcceptedResponse,
+    invalidInputMessage: "Invalid request input.",
+    rateLimitMessage: "Too many login attempts.",
+    rateLimit: { key: "auth:login", limit: 10, windowMs: 60_000 },
+    errors: [400, 401, 403, 413, 415, 429, 500, 503],
+  },
+  me: {
+    unauthorizedResponse: AUTH_REQUIRED_RESPONSE,
+    requestBody: "none",
+    cookie: "issue",
+    path: "/auth/me",
+    status: HttpStatus.OK,
+    summary: "Read the current authenticated user",
+    description: "Resolves the session, renews idle expiry and returns current caller data.",
+    successDescription: "Current caller returned; session cookie refreshed.",
+    response: LoginAcceptedResponse,
+    invalidInputMessage: "Invalid request input.",
+    rateLimitMessage: "Too many requests.",
+    errors: [401, 500, 503],
+  },
+  logout: {
+    requestBody: "empty",
+    cookie: "clear",
+    path: "/auth/logout",
+    status: HttpStatus.NO_CONTENT,
+    summary: "Sign out of the current session",
+    description:
+      "Accepts an empty body or empty JSON object. Revokes the matching session before clearing its cookie. Missing or invalid credentials also succeed.",
+    successDescription: "Current session signed out; session cookie cleared.",
+    invalidInputMessage: "Invalid request input.",
+    rateLimitMessage: "Too many requests.",
+    errors: [400, 403, 413, 415, 500, 503],
+  },
+};
+
+export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undefined {
+  const normalized: string = path.toLowerCase().replace(/\/$/, "");
+  return Object.values(AUTH_ENDPOINTS).find((policy) => policy.path === normalized);
+}
+
+/** Composes the selected endpoint's admission and response documentation. */
+export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassDecorator {
+  const policy: AuthEndpointPolicy = AUTH_ENDPOINTS[operation];
+  const decorators: AuthEndpointDecorator[] = [
+    HttpCode(policy.status),
+    Header("Cache-Control", "no-store"),
+    ApiOperation({ summary: policy.summary, description: policy.description }),
+    ...buildAuthRequestDocumentation(policy),
+    buildAuthSuccessDocumentation(policy),
+    ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
+  ];
+
+  if (operation === "me") {
+    decorators.push(ApiCookieAuth("session"));
+  }
+
+  if (policy.rateLimit !== undefined) {
+    decorators.push(RateLimit(policy.rateLimit));
+  }
+
+  return applyDecorators(...decorators);
+}
+
+export { getAuthErrorDefinition } from "./auth-endpoint.documentation.js";

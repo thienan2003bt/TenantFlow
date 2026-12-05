@@ -1,7 +1,7 @@
 import type { DataSourceOptions } from "typeorm";
-import { PasswordCredential } from "../auth/password-credential.entity.js";
-import { Session } from "../auth/session.entity.js";
-import { User } from "../auth/user.entity.js";
+import { PasswordCredential } from "../auth/entities/password-credential.entity.js";
+import { Session } from "../auth/entities/session.entity.js";
+import { User } from "../auth/entities/user.entity.js";
 import type { DatabaseEnvironment } from "./database.validation.js";
 import { InitialAuth1795512053650 } from "./migrations/1795512053650-InitialAuth.js";
 

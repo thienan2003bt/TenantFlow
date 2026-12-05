@@ -5,10 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-The full review on 25 November 2026 passed typecheck, lint, formatting, 231 tests,
-45 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 13 isolated PostgreSQL cases passed before the Swagger addition; their disposable container/storage were removed.
-The Swagger change has no schema or persistence changes; that database suite was not rerun for it.
+Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
+67 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
+All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -23,14 +22,66 @@ It also verifies copied blocklist assets and compiled loading outside the source
 Swagger checks cover generated input/response schemas, development-only routes/assets and same-origin requests
 through the existing validation, CSRF and rate limit.
 
-Regression coverage includes unknown inherited-method fields and browser-readable Retry-After.
+Regression coverage includes inherited credential DTOs, unknown/reserved fields and browser-readable Retry-After.
+One configurable guard is checked for socket identity, independent route buckets, custom windows, reset boundaries
+and method-policy overrides. Login's exact 60-second reset, DTO-invalid admission counting and retry metadata are checked.
+Shared numeric envelope fields, safe error bodies, null payloads and generated OpenAPI data schemas are also checked.
 Compiled-runtime checks passed, and pinned password-list/additions/license hashes matched their metadata.
+
+The browser-check server serves its HTML, CSS and JavaScript as fixed local assets with no-store.
+Tooling HTTP cases verify media types, HEAD behavior, unknown/traversal paths and rejection of writes.
+Client cases execute the actual page script with DOM/fetch doubles and reject missing no-store, wrong codes,
+unsafe null-data envelopes and unreadable/inconsistent Retry-After. Invalid configuration is visible and disables controls.
+Supervisor cases cover EOF, stop, signals, spawn failure, peer exit and waiting for every child close before cleanup;
+EOF also runs against real Node children. These doubles do not establish browser CORS/cookie behavior.
+The corrected page passed real browser registration/session sequences against disposable PostgreSQL, including the visible invalid-port case.
+
+## Manual execution ownership
+
+Database suites and real browser/Swagger acceptance are developer-run by default. Agents provide the
+[manual procedure](../../backend/README.md#browser-check) and obtain explicit permission before executing it, including disposable targets.
+Use test:db for database-only evidence or check:browser once for combined database/browser evidence.
+Prior acceptance is retained as dated evidence, not permission to rerun it or proof of a later change.
 
 ## Database tests
 
 npm.cmd run test:db uses a guarded, disposable PostgreSQL 17 instance.
 It verifies migration apply/revert/reapply, defaults, real password hashes, duplicate credential preservation,
 rollback and overlapping unique-email transactions.
+Login checks verify canonical-email matching, all five account states, separately stored password hashes,
+wrong-password rejection, unknown/missing-credential denial and login with a now-blocklisted stored password.
+Unit checks cover both persistence boundaries, generic denial after real/dummy verification and verifier failures.
+The dummy digest is tested against the current Argon2 hashing parameters.
+Deterministic barriers verify account, email and credential changes after password verification.
+Real PostgreSQL row-lock waits verify fresh user/credential checks after a concurrent writer commits.
+Unit checks also cover commit failure, lock order and hashing outside the transaction.
+
+Session checks cover independent random credentials, digest-only storage, database deadlines and insertion rollback.
+HTTP checks verify cookie scope, secret-free JSON and no cookie on failed issuance.
+Cookie unit checks cover production Secure/__Host- scope and remaining lifetime in seconds after commit delays.
+
+Reading/clearing checks cover missing, malformed, duplicate and noncanonical cookies with matching scope.
+Caller HTTP tests verify safe 401/500/503 bodies, no credential leakage and refresh only after committed resolution.
+Deterministic unit cases verify exact deadline equality, absolute caps and monotonic renewal after clock regression.
+Real PostgreSQL cases verify pending/active callers, expired/revoked/ineligible denial and overlapping renewals.
+User/session row-lock barriers verify fresh eligibility, revocation and database time after waits.
+Synthetic operation/commit failures verify renewal and logout rollback and preservation of the browser cookie.
+Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
+Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
+Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
+The database cases are split across nine suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+
+Retention tests cover millisecond boundaries around seven days for expiry/revocation, earliest-event selection,
+live-row preservation, the 100-row limit, locked candidates, committed deadline changes and disjoint overlapping batches.
+A controlled same-transaction fixture change verifies the delete's defensive eligibility recheck; it does not model valid renewal of expired sessions.
+Rollback restores deleted rows, and invalid credentials remain rejected without cleanup.
+The database clock helper is controlled for exact boundaries; deletion and locking execute against real PostgreSQL.
+The harness builds the backend and runs the compiled cleanup entry point against its own database settings.
+It also checks nonzero exit and a secret-free failure message for invalid configuration, without connecting.
+
+An integrated HTTP/PostgreSQL case covers registration, two independent sessions, caller reads, current-session logout,
+replayed-cookie denial and repeated logout while preserving the other session, user and credential.
+Assembled HTTP cases live under backend/test/http/; unit tests remain beside their source files.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
 and a safe 503 with rollback after a synthetic server-reported connection failure.
@@ -38,15 +89,27 @@ That synthetic failure is not a physical network-outage simulation.
 
 ## Coverage limits
 
-The localhost check page was opened in a real browser: origin http://localhost:3000, secure context true.
-Its credentialed health request returned 200 and Service is healthy!.
-The developer reported passing all six browser registration checks.
-The agent verified Swagger Try it out returning 202 and no-store in a browser against a compiled instance
-with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
+On 5 December 2026 the agent verified the compiled backend against the guarded disposable PostgreSQL instance.
+The real check page used origin http://localhost:3000, secure context true, and API http://localhost:14401.
+Its six registration responses were 202, 202, 400, 400, 400, 429 with readable Retry-After and no-store.
+The session sequence passed wrong-password/anonymous denial, pending-account login, safe caller fields,
+HttpOnly invisibility to page JavaScript, browser cookie reuse, logout, subsequent 401, repeated logout and fresh login.
 
-Hosted backend CI, production operation and the unimplemented login/session lifecycle are not covered here.
-Some standalone schema constraints have manual evidence rather than dedicated automated cases.
-Stack Auth frontend screens do not establish that the Nest endpoint works.
+Swagger Try it out used the same real account/database: login and me returned 200, logout returned an empty 204,
+me afterward returned 401 AUTH_REQUIRED, and repeated logout returned 204. Auth responses had no-store.
+This replaces the earlier service-stubbed Swagger UI evidence for the integrated lifecycle.
+Cookie flags/lifetime, expiry/renewal boundaries, races and rollback also have automated HTTP/PostgreSQL evidence;
+the browser sequence does not wait for idle/absolute expiry or simulate account eligibility changes.
+The harness's stop command removed its owned API/check-page processes, container and temporary storage.
+
+Earlier checkpoint 2 browser/Swagger and checkpoint 3 browser acceptance were developer-reported.
+Keep those reports distinct from this agent-observed integrated acceptance.
+Checkpoints 1–5 are complete for local implementation and acceptance. PR publication, review and merge remain developer actions.
+Hosted backend CI, frontend integration and production operation are unverified. The CI workflow now configures a path-filtered
+Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run the PostgreSQL suite or real browser acceptance.
+This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
+Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
+Stack Auth frontend screens do not establish that the Nest endpoints work.
 
 ## Historical context
 

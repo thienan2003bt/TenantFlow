@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { waitForAcceptanceShutdown } from "./browser-acceptance.mjs";
+
+const browserMode = process.argv.length === 3 && process.argv[2] === "--browser";
+if (process.argv.length > 2 && !browserMode) {
+  throw new Error("Use npm run test:db or npm run test:db -- --browser.");
+}
 
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const container = `tenantflow-registration-db-${randomUUID()}`;
@@ -12,6 +18,7 @@ const username = "registration_test";
 const password = randomUUID();
 let owned = false;
 let child;
+let browserPage;
 let interrupted = false;
 
 function docker(args, { allowFailure = false, timeout = 15000 } = {}) {
@@ -25,6 +32,7 @@ function docker(args, { allowFailure = false, timeout = 15000 } = {}) {
 const onSignal = () => {
   interrupted = true;
   child?.kill("SIGTERM");
+  browserPage?.kill("SIGTERM");
 };
 process.once("SIGINT", onSignal);
 process.once("SIGTERM", onSignal);
@@ -110,8 +118,65 @@ try {
     if (interrupted || code !== 0) {
       throw new Error("PostgreSQL integration tests failed or were interrupted.");
     }
+    // Exercise the compiled entry point using only this run's disposable database settings.
+    const cleanupEnv = {
+      ...env,
+      DB_HOST: env.TENANTFLOW_TEST_DB_HOST,
+      DB_PORT: env.TENANTFLOW_TEST_DB_PORT,
+      DB_USERNAME: env.TENANTFLOW_TEST_DB_USERNAME,
+      DB_PASSWORD: env.TENANTFLOW_TEST_DB_PASSWORD,
+      DB_NAME: env.TENANTFLOW_TEST_DB_NAME,
+    };
+    const cleanupOptions = { cwd: backend, env: cleanupEnv, encoding: "utf8", windowsHide: true, timeout: 15000 };
+    const cleanup = spawnSync(process.execPath, [resolve(backend, "scripts/cleanup-sessions.mjs")], cleanupOptions);
+    if (cleanup.error || cleanup.status !== 0 || !/^Deleted \d+ session\(s\)/.test(cleanup.stdout)) {
+      throw new Error("Compiled session-cleanup smoke check failed against the disposable database.");
+    }
+    const invalidCleanup = spawnSync(process.execPath, [resolve(backend, "scripts/cleanup-sessions.mjs")], {
+      ...cleanupOptions,
+      env: { ...cleanupEnv, DB_PORT: "0", DB_PASSWORD: "cleanup-smoke-secret" },
+    });
+    if (
+      invalidCleanup.error ||
+      invalidCleanup.status !== 1 ||
+      invalidCleanup.stdout !== "" ||
+      !invalidCleanup.stderr.includes("Session cleanup command failed.") ||
+      invalidCleanup.stderr.includes("cleanup-smoke-secret")
+    ) {
+      throw new Error("Session-cleanup failure smoke check did not fail safely.");
+    }
+    console.log("Compiled session-cleanup success and safe-failure smoke checks passed.");
   } finally {
     clearTimeout(watchdog);
+  }
+  if (browserMode) {
+    const browserEnv = {
+      ...env,
+      NODE_ENV: "development",
+      PORT: "14401",
+      DB_HOST: env.TENANTFLOW_TEST_DB_HOST,
+      DB_PORT: env.TENANTFLOW_TEST_DB_PORT,
+      DB_USERNAME: env.TENANTFLOW_TEST_DB_USERNAME,
+      DB_PASSWORD: env.TENANTFLOW_TEST_DB_PASSWORD,
+      DB_NAME: env.TENANTFLOW_TEST_DB_NAME,
+    };
+    child = spawn(process.execPath, [resolve(backend, "dist/main.js")], {
+      cwd: backend,
+      env: browserEnv,
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    browserPage = spawn(process.execPath, [resolve(backend, "scripts/auth-browser-check.mjs")], {
+      cwd: backend,
+      env,
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    console.log(
+      "Disposable browser acceptance: http://localhost:3000/?apiPort=14401 | Swagger: http://localhost:14401/docs",
+    );
+    console.log("Type stop and Enter to stop the owned servers and remove the disposable database.");
+    await waitForAcceptanceShutdown([child, browserPage]);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Database test failed.");

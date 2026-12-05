@@ -22,7 +22,8 @@ Use explicit UUIDs, foreign keys, tenant-aware uniqueness, soft deletion and ret
 ## API and integration boundaries
 
 Validate input at the boundary and enforce durable invariants in services and the database.
-Return explicit response objects; never serialize secrets, hashes, unrestricted entities or internal relationships.
+Return explicit JSON envelopes using the [shared response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses).
+Never serialize secrets, hashes, unrestricted entities or internal relationships.
 Use HTTPS in production and keep credentials out of logs and browser-public configuration.
 
 Lists require bounded pagination and tenant-aware queries.
@@ -140,12 +141,15 @@ Local cookie: tenantflow_session_dev, HttpOnly, SameSite=Lax, Path=/, host-only,
 Max-Age is whole seconds rounded down from remaining min(idle, absolute) validity.
 Clearing uses the same name/path/domain scope.
 
-POST /auth/register returns 202 with { message: "Registration request accepted." }.
-POST /auth/login returns 200 and a cookie; GET /auth/me returns 200 for a valid session.
-Login/me expose only { user: { id, email, status, emailVerified } }, using display email and stored verification state.
-POST /auth/logout returns 204 without a body.
+JSON responses use { code, message, data, meta? }, with stable numeric application codes distinct from HTTP status.
+POST /auth/register returns HTTP 202 with code 1002, the generic acceptance message and data: null.
+POST /auth/login returns HTTP 200, code 1001, message "OK" and a cookie when session issuance is implemented.
+GET /auth/me returns the same success envelope for a valid session.
+Login/me data contains only { user: { id, email, status, emailVerified } }, using stored display email and verification state.
+POST /auth/logout returns HTTP 204 without a body.
 
-Errors use { statusCode, code, message } with fixed safe messages:
+Errors use the same envelope with data: null and fixed safe messages. Optional meta.retryAfterSeconds accompanies 429.
+The shared convention owns numeric assignments; these semantic names describe each HTTP outcome:
 
 - 400 INVALID_INPUT.
 - 401 INVALID_CREDENTIALS for login, AUTH_REQUIRED for session resolution.

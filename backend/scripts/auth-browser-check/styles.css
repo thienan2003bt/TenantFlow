@@ -1,0 +1,15 @@
+body {
+  font: 16px system-ui;
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 16px;
+}
+button {
+  margin: 8px 8px 8px 0;
+  padding: 10px;
+}
+pre {
+  white-space: pre-wrap;
+  background: #f1f5f9;
+  padding: 16px;
+}
