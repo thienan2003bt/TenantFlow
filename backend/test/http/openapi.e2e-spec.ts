@@ -54,6 +54,7 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
       .expect(200);
     expect(initializer.text).toMatch(/"validatorUrl": null/);
     expect(initializer.text).toMatch(/"persistAuthorization": false/);
+    expect(initializer.text).toMatch(/"withCredentials": true/);
     await request(app.getHttpServer()).get("/docs-yaml").expect(404);
     expect(register).not.toHaveBeenCalled();
   });
@@ -111,6 +112,12 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     const meOperation: request.Response["body"] = document.paths["/auth/me"].get;
     expect(Object.keys(meOperation.responses).sort()).toEqual(["200", "401", "500", "503"]);
     expect(meOperation.requestBody).toBeUndefined();
+    expect(meOperation.security).toEqual([{ session: [] }]);
+    expect(document.components.securitySchemes.session).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+      name: "tenantflow_session_dev",
+    });
     expect(meOperation.responses[401].content["application/json"].example).toEqual({
       code: ApiCode.AUTH_REQUIRED,
       message: "Authentication required.",
@@ -122,6 +129,8 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(meOperation.responses[200].headers["Set-Cookie"].schema.type).toBe("string");
     expect(meOperation.responses[401].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
     const loginOperation: request.Response["body"] = document.paths["/auth/login"].post;
+    expect(loginOperation.security).toBeUndefined();
+    expect(operation.security).toBeUndefined();
     expect(loginOperation.responses[200].content["application/json"].schema.$ref).toBe(
       "#/components/schemas/LoginAcceptedResponse",
     );
@@ -149,6 +158,7 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(Object.keys(logoutOperation.responses).sort()).toEqual(["204", "400", "403", "413", "415", "500", "503"]);
     expect(logoutOperation.responses["204"].content).toBeUndefined();
     expect(logoutOperation.responses["204"].headers["Set-Cookie"]).toBeDefined();
+    expect(logoutOperation.security).toBeUndefined();
     expect(logoutOperation.requestBody.required).toBe(false);
 
     expect(logoutOperation.requestBody.content["application/json"].schema).toMatchObject({

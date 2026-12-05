@@ -16,11 +16,12 @@ The cookie is written after commit; JSON contains only current caller fields in 
 The route allows ten attempts per socket IP per minute. GET /auth/me resolves the cookie and returns current caller data.
 Resolution locks user then session, checks eligibility/revocation/deadlines and renews idle expiry without extending absolute expiry.
 Invalid credentials clear the cookie; operational failures preserve it. Logout revokes the current session before clearing its cookie.
-Internal eligibility changes revoke all sessions atomically. Checkpoints 1–3 have automated evidence and developer-reported browser checks.
-Checkpoint 4 has isolated PostgreSQL retention tests and compiled cleanup-command smoke checks.
+Internal eligibility changes revoke all sessions atomically. Checkpoints 1–5 are complete for local implementation and acceptance.
+The compiled backend passed real browser and Swagger login/me/logout checks against disposable PostgreSQL.
 Retention cleanup deletes at most 100 eligible sessions per developer invocation after seven days of invalidity.
 It skips locked rows and rechecks eligibility within the same transaction; authentication does not depend on cleanup.
-Their accepted behavior is defined in the
+Publication and merge remain developer actions. This does not establish frontend integration or production readiness.
+The accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
 ## Request path

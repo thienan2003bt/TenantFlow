@@ -7,7 +7,7 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
 67 application HTTP checks, seven hook checks, Nest build and compiled blocklist smoke.
-All 73 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
+All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
 These results describe the reviewed code, not every environment where it may be run.
 
 The developer separately reported passing earlier manual isolated-schema checks.
@@ -54,7 +54,7 @@ Synthetic operation/commit failures verify renewal and logout rollback and prese
 Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
 Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
 Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
-The database cases are split across eight suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+The database cases are split across nine suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
 
 Retention tests cover millisecond boundaries around seven days for expiry/revocation, earliest-event selection,
 live-row preservation, the 100-row limit, locked candidates, committed deadline changes and disjoint overlapping batches.
@@ -64,6 +64,8 @@ The database clock helper is controlled for exact boundaries; deletion and locki
 The harness builds the backend and runs the compiled cleanup entry point against its own database settings.
 It also checks nonzero exit and a secret-free failure message for invalid configuration, without connecting.
 
+An integrated HTTP/PostgreSQL case covers registration, two independent sessions, caller reads, current-session logout,
+replayed-cookie denial and repeated logout while preserving the other session, user and credential.
 Assembled HTTP cases live under backend/test/http/; unit tests remain beside their source files.
 
 Protected HTTP cases cover new/duplicate input, validation, CSRF/throttle denial,
@@ -72,23 +74,25 @@ That synthetic failure is not a physical network-outage simulation.
 
 ## Coverage limits
 
-The localhost check page was opened in a real browser: origin http://localhost:3000, secure context true.
-Its credentialed health request returned 200 and Service is healthy!.
-The developer reported passing all six browser registration checks.
-The developer also reports passing all checkpoint 2 browser and Swagger checks, including cookie storage/reuse,
-caller reads, idle renewal and invalid-cookie handling. This is developer-reported manual evidence; the agent did not rerun it.
-The developer reports passing all checkpoint 3 browser checks on 29 November 2026. This is user-reported evidence; the agent did not rerun them.
-No separate checkpoint 3 manual Swagger result has been reported; generated logout schemas and HTTP behavior pass automated checks.
-The agent verified Swagger Try it out returning 202 and no-store in a browser against a compiled instance
-with persistence/service stubbed. This verifies the UI/request pipeline, not database writes through Swagger.
+On 5 December 2026 the agent verified the compiled backend against the guarded disposable PostgreSQL instance.
+The real check page used origin http://localhost:3000, secure context true, and API http://localhost:14401.
+Its six registration responses were 202, 202, 400, 400, 400, 429 with readable Retry-After and no-store.
+The session sequence passed wrong-password/anonymous denial, pending-account login, safe caller fields,
+HttpOnly invisibility to page JavaScript, browser cookie reuse, logout, subsequent 401, repeated logout and fresh login.
 
-Hosted backend CI, production operation and the unfinished full login/session lifecycle are not covered here.
-Login, session resolution, idle renewal, logout and transactional eligibility revocation pass automated checks.
-Checkpoints 1–4 are complete. Retention has automated PostgreSQL and compiled-command evidence;
-checkpoint 3 browser acceptance remains developer-reported. Integrated acceptance and PR closeout remain in checkpoint 5.
-JSON envelopes are verified through assembled HTTP tests; checkpoint 2 and 3 browser acceptance is recorded from the developer reports.
-Some standalone schema constraints have manual evidence rather than dedicated automated cases.
-Stack Auth frontend screens do not establish that the Nest endpoint works.
+Swagger Try it out used the same real account/database: login and me returned 200, logout returned an empty 204,
+me afterward returned 401 AUTH_REQUIRED, and repeated logout returned 204. Auth responses had no-store.
+This replaces the earlier service-stubbed Swagger UI evidence for the integrated lifecycle.
+Cookie flags/lifetime, expiry/renewal boundaries, races and rollback also have automated HTTP/PostgreSQL evidence;
+the browser sequence does not wait for idle/absolute expiry or simulate account eligibility changes.
+The harness's stop command removed its owned API/check-page processes, container and temporary storage.
+
+Earlier checkpoint 2 browser/Swagger and checkpoint 3 browser acceptance were developer-reported.
+Keep those reports distinct from this agent-observed integrated acceptance.
+Checkpoints 1–5 are complete for local implementation and acceptance. PR publication, review and merge remain developer actions.
+Hosted backend CI, frontend integration and production operation are unverified.
+Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
+Stack Auth frontend screens do not establish that the Nest endpoints work.
 
 ## Historical context
 

@@ -1,8 +1,8 @@
 # PR plan: login and sessions
 
-Status: checkpoints 1–4 complete. Checkpoints 1–3 have automated checks and developer-reported browser acceptance;
-checkpoint 4 has isolated PostgreSQL and compiled-command evidence. Checkpoint 2 Swagger acceptance is developer-reported.
-Checkpoint 5 remains open. Created: 28 November 2026.
+Status: checkpoints 1–5 complete for local implementation and acceptance on 5 December 2026.
+Automated checks and agent-observed compiled API/browser/Swagger acceptance passed against disposable PostgreSQL.
+PR publication, review and merge remain developer actions. Created: 28 November 2026.
 Proposed branch: `feat/auth-login-sessions`. Target: `dev`.
 
 ## Purpose and lifetime
@@ -32,8 +32,7 @@ The [backend guide](../../backend/README.md) owns runtime commands; the
 [migration guide](../../backend/src/database/migrations/README.md) owns migration safety.
 The [coverage summary](../planning/VALIDATION.md) owns verified feature claims.
 
-The developer owns remaining feature implementation and Git operations. The requested auth refactor consolidates
-workflow services, validation, rate limiting and response definitions without adding session behavior.
+Implementation and local acceptance are complete. The developer owns Git operations, publication, review and merge.
 Dependency installation, retained-database operations, staging, commits, publication and branch changes remain separate actions.
 
 ## PR boundary
@@ -168,35 +167,32 @@ caller read and logout complete the browser round trip. Necessary safeguards shi
 
 ### 5. Integrated acceptance and PR closeout
 
-- [ ] **Objective:** demonstrate the full local browser/API/database flow and document its actual limits.
+- [x] **Objective:** demonstrate the full local browser/API/database flow and document its actual limits. Automated and real browser/Swagger checks pass.
 
-- **Action:** extend `backend/test/http/auth-security.e2e-spec.ts`, add session PostgreSQL cases under
-  `backend/test/database/`, and extend the guarded disposable test harness only as needed.
-  Preserve independent storage and cleanup ownership checks; never substitute the development database.
+- **Implementation:** assembled HTTP checks and nine PostgreSQL suites cover the acceptance matrix below.
+  `auth-lifecycle.db-spec.ts` verifies the complete registration/login/me/logout path with independent sessions.
+  The guarded harness retains independent database settings, temporary storage and ownership-checked cleanup.
 
-- **Action:** extend the existing `backend/scripts/auth-browser-check.mjs` for login/me/logout with
-  `credentials: "include"`. Keep the real frontend and Stack Auth untouched.
-  Update controller DTO metadata, `configure-openapi.ts` and `openapi.e2e-spec.ts` for the new routes/cookie behavior.
-  Swagger remains development-only and uses the same request protections.
+- **Implementation:** the existing check page runs a credentialed session lifecycle and displays synthetic test credentials.
+  OpenAPI describes browser-managed cookie authentication for me, public login/register and idempotent logout.
+  Swagger remains development-only with normal request protections; the real frontend and Stack Auth are unchanged.
 
-- **Command:** from `backend/`, run `npm.cmd run check`, then `npm.cmd run test:db`.
-  Start the configured API with `npm.cmd run start:dev` and the check page with
-  `node scripts/auth-browser-check.mjs`; use the backend guide's database prerequisites.
-  The check page writes test accounts/sessions; choose local test identities deliberately.
+- **Command:** from `backend/`, run `npm.cmd run check` and `npm.cmd run test:db`.
+  For repeatable isolated browser acceptance, use `npm.cmd run test:db -- --browser` in an interactive terminal.
+  The backend guide owns URLs, expected responses and the stop command. The check page creates disposable test accounts/sessions.
 
 - **Check:** the acceptance matrix below passes, compiled startup works, Swagger describes real behavior,
   and actual browser cookie/CORS/CSRF evidence is distinguished from Supertest results.
 
-- **Action:** update current explanations in `backend/README.md`, `docs/SESSION_AUTH_DEVELOPMENT_PLAN.md`,
-  `docs/planning/ROADMAP.md` and `docs/planning/VALIDATION.md` after implementation.
-  Update canonical requirements only if an accepted contract changes. Replace stale text rather than adding a diary.
+- **Documentation:** the backend guide, authentication overview, roadmap and coverage summary describe the completed slice.
+  The accepted contract is unchanged.
 
-- **Closeout:** fill this plan's outcome, PR link and remaining limits, mark checkpoints from evidence,
-  and retain the snapshot. Do not claim frontend integration or production readiness.
+- **Closeout:** local acceptance is complete; publication handoff and limits are recorded below.
+  Retain this snapshot and add the PR link after the developer publishes it.
 
-## Required acceptance matrix
+## Acceptance matrix
 
-| Layer | Evidence required before completion |
+| Layer | Verified acceptance boundary |
 | --- | --- |
 | Login | Exact email/password handling; dummy verification for unknown users; eligible/ineligible statuses; separate throttle windows; no blocklist lookup. |
 | Persistence | Raw session secret absent from stored data; rollback on session creation/revocation failures; no cookie before successful commit. |
@@ -214,20 +210,34 @@ do not create a production activation shortcut or silently mark development user
 ## Current next action and completion record
 
 Current branch: `feat/auth-login-sessions`; the developer completed the branch move. Git operations remain developer actions.
-Next checkpoint: checkpoint 5, integrated acceptance and PR closeout.
+Next action: developer publication/review of this branch against `dev`; no implementation checkpoint remains in this slice.
 Canonical lookup, real/dummy verification, eligibility denial, safe lookup/commit failures and transactional rechecks are verified.
 The ten-per-minute window and common numeric response envelope are complete; use the shared factories for future JSON endpoints.
 
-PR: no link recorded. Outcome: checkpoints 1–4 complete. Current checks pass: 326 unit, 67 HTTP,
-73 isolated PostgreSQL, two compiled cleanup-command smoke checks and seven hook checks,
+PR: not published in this task; no link recorded. Outcome: checkpoints 1–5 complete for local implementation and acceptance. Current checks pass: 326 unit, 67 HTTP,
+74 isolated PostgreSQL, two compiled cleanup-command smoke checks and seven hook checks,
 typecheck, lint, formatting, build and compiled asset smoke.
 Session insertion and resolution use transaction-bound checks; cookies follow commit and internal credentials stay out of JSON.
 Renewal tests cover deadline equality, absolute caps, monotonic timestamps, lock waits, overlapping requests and commit rollback.
 The [response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) owns the user-approved common envelope.
-The developer reports passing checkpoint 2 browser/Swagger checks and all checkpoint 3 browser checks.
-A separate checkpoint 3 manual Swagger result has not been reported; integrated Swagger/browser acceptance remains in checkpoint 5.
-Checkpoint 5 remains open; the full PR is not complete.
-Plan review: 18 local links/anchors, source references, scope consistency, document limits and whitespace checked successfully.
+On 5 December 2026 the agent observed passing browser registration/session checks and Swagger login/me/logout
+against the compiled API and disposable PostgreSQL, including 401 after logout and repeated empty 204 logout.
+Earlier checkpoint 2 browser/Swagger and checkpoint 3 browser checks remain developer-reported evidence.
+Frontend integration, hosted backend CI and production operation are outside this local acceptance.
+Git state was not mutated; publication/review/merge remain developer actions.
+Documentation links/anchors, scope consistency, document limits and whitespace are checked at closeout.
+
+## Publication handoff
+
+Suggested PR title: feat(auth): add password login and persisted sessions
+
+Suggested description: Adds password login, database-backed opaque sessions, caller resolution with idle renewal,
+current-session logout, transactional account-state revocation and bounded seven-day retention cleanup.
+Session secrets remain out of stored rows and JSON; cookies follow successful commits.
+
+Validation: 326 unit, 67 HTTP, 74 isolated PostgreSQL, seven hook checks and two compiled cleanup-command smoke checks;
+typecheck, lint, formatting, build, compiled assets and real browser/Swagger acceptance passed.
+The frontend still uses Stack Auth; frontend integration, hosted backend CI and production operation are unverified.
 
 ## Implementation references
 

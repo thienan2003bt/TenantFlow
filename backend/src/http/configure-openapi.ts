@@ -15,9 +15,18 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
   const config: Omit<OpenAPIObject, "paths"> = new DocumentBuilder()
     .setTitle("TenantFlow API")
     .setDescription(
-      "Local development API. Try it out sends real requests; registration creates pending accounts and allows five attempts per IP per hour.",
+      "Local development API. Try it out sends real requests. Register a test account, then login, read /auth/me and logout. The browser manages the HttpOnly session cookie; do not paste it into Authorize. Registration allows five attempts per hour and login ten per minute per socket IP.",
     )
     .setVersion("0.0.1")
+    .addCookieAuth(
+      "tenantflow_session_dev",
+      {
+        type: "apiKey",
+        in: "cookie",
+        description: "Browser-managed HttpOnly session cookie. Sign in with POST /auth/login on this origin.",
+      },
+      "session",
+    )
     .build();
   const documentFactory: () => OpenAPIObject = () => {
     const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
@@ -33,6 +42,6 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
   SwaggerModule.setup("docs", app, documentFactory, {
     raw: ["json"],
     customSiteTitle: "TenantFlow API",
-    swaggerOptions: { validatorUrl: null, persistAuthorization: false },
+    swaggerOptions: { validatorUrl: null, persistAuthorization: false, withCredentials: true },
   });
 }

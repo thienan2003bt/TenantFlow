@@ -1,5 +1,5 @@
 import { applyDecorators, Header, HttpCode, HttpStatus, type Type } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiCookieAuth, ApiOperation } from "@nestjs/swagger";
 import { AUTH_REQUIRED_RESPONSE, type ErrorDefinition, type ErrorStatus } from "../http/error-response.js";
 import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
 import {
@@ -103,6 +103,10 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
     buildAuthSuccessDocumentation(policy),
     ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
   ];
+
+  if (operation === "me") {
+    decorators.push(ApiCookieAuth("session"));
+  }
 
   if (policy.rateLimit !== undefined) {
     decorators.push(RateLimit(policy.rateLimit));

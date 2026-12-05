@@ -1,8 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
+import { createInterface } from "node:readline";
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+
+const browserMode = process.argv.length === 3 && process.argv[2] === "--browser";
+if (process.argv.length > 2 && !browserMode) {
+  throw new Error("Use npm run test:db or npm run test:db -- --browser.");
+}
 
 const backend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const container = `tenantflow-registration-db-${randomUUID()}`;
@@ -12,6 +18,7 @@ const username = "registration_test";
 const password = randomUUID();
 let owned = false;
 let child;
+let browserPage;
 let interrupted = false;
 
 function docker(args, { allowFailure = false, timeout = 15000 } = {}) {
@@ -25,6 +32,7 @@ function docker(args, { allowFailure = false, timeout = 15000 } = {}) {
 const onSignal = () => {
   interrupted = true;
   child?.kill("SIGTERM");
+  browserPage?.kill("SIGTERM");
 };
 process.once("SIGINT", onSignal);
 process.once("SIGTERM", onSignal);
@@ -140,6 +148,57 @@ try {
     console.log("Compiled session-cleanup success and safe-failure smoke checks passed.");
   } finally {
     clearTimeout(watchdog);
+  }
+  if (browserMode) {
+    const browserEnv = {
+      ...env,
+      NODE_ENV: "development",
+      PORT: "14401",
+      DB_HOST: env.TENANTFLOW_TEST_DB_HOST,
+      DB_PORT: env.TENANTFLOW_TEST_DB_PORT,
+      DB_USERNAME: env.TENANTFLOW_TEST_DB_USERNAME,
+      DB_PASSWORD: env.TENANTFLOW_TEST_DB_PASSWORD,
+      DB_NAME: env.TENANTFLOW_TEST_DB_NAME,
+    };
+    child = spawn(process.execPath, [resolve(backend, "dist/main.js")], {
+      cwd: backend,
+      env: browserEnv,
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    browserPage = spawn(process.execPath, [resolve(backend, "scripts/auth-browser-check.mjs")], {
+      cwd: backend,
+      env,
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    const terminal = createInterface({ input: process.stdin });
+    console.log(
+      "Disposable browser acceptance: http://localhost:3000/?apiPort=14401 | Swagger: http://localhost:14401/docs",
+    );
+    console.log("Type stop and Enter to stop the owned servers and remove the disposable database.");
+    try {
+      await new Promise((resolveExit, reject) => {
+        terminal.on("line", (line) => {
+          if (line.trim() === "stop") {
+            onSignal();
+          }
+        });
+        for (const server of [child, browserPage]) {
+          server.once("error", reject);
+          server.once("exit", () => {
+            if (interrupted) {
+              resolveExit();
+            } else {
+              reject(new Error("Acceptance server exited unexpectedly."));
+            }
+          });
+        }
+      });
+    } finally {
+      terminal.close();
+      onSignal();
+    }
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Database test failed.");

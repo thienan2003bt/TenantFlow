@@ -84,60 +84,62 @@ Auth responses use no-store and fixed safe error bodies; passwords, hashes and S
 ## Swagger UI
 
 With NODE_ENV=development, start the API and open http://localhost:14400/docs.
-The OpenAPI document is available at http://localhost:14400/docs-json.
-These routes are not registered in other environments.
+The OpenAPI document is at http://localhost:14400/docs-json. Neither route is registered in other environments.
+In disposable browser mode below, use port 14401 instead.
 
-Expand Authentication → POST /auth/register, click Try it out, edit the example email/password and click Execute.
-Use a distinct test email when checking a new account. Expect 202 for new and duplicate canonical emails.
-The UI also documents input rules, safe error bodies, no-store and Retry-After headers.
+Under Authentication, expand each operation and choose Try it out, then Execute:
 
-Swagger uses the API's origin, so it needs no separate frontend server or CORS exception.
-It sends real requests: successful registration creates a pending account, and invalid DTOs count toward
-five attempts per IP per hour. A 429 includes Retry-After; restart the local API for a fresh test window.
+1. Register a distinct test email/password with POST /auth/register; expect 202. Skip this if the check page already created the account.
 
-Swagger metadata describes the API; the existing global pipe, guards and services enforce the rules.
-UI assets are served locally and the external Swagger validator is disabled.
-See the [Nest Swagger guide](https://docs.nestjs.com/openapi/introduction).
+2. POST /auth/login with that account; expect 200 with data.user. The browser stores the HttpOnly cookie.
+
+3. GET /auth/me; expect 200 with the same caller. Its documented cookie scheme describes the browser-managed session.
+
+4. POST /auth/logout with {} or no body; expect an empty 204. GET /auth/me now returns 401; repeated logout returns 204.
+
+Use the test credentials displayed on the check page to share its account. All auth responses have no-store.
+Swagger uses the API's origin and normal validation, CSRF and admission rules. Registration allows five attempts
+per hour; login allows ten per minute per socket IP. DTO-invalid requests also count. A 429 includes Retry-After.
+
+Sign in through the login operation; do not paste a cookie into Authorize. Swagger cannot manually set a browser's Cookie header.
+withCredentials enables browser-supplied cookies; authorization values are not persisted. UI assets are local and the external validator is disabled.
+See [Nest security metadata](https://docs.nestjs.com/openapi/security) and
+[Swagger cookie limitations](https://swagger.io/docs/specification/v3_0/authentication/cookie-authentication/).
 
 ## Browser check
 
-The requesting page must be http://localhost:3000 in a normal top-level browser tab.
-Origin null identifies an opaque context, such as a sandboxed or local-file page.
-Browser local-network protection may block such a request before it reaches the API.
-
-1. Stop any frontend/test server using port 3000. Leave PostgreSQL running.
-
-2. Start or restart the API above for a fresh attempt window.
-
-3. In another terminal, from backend/, run:
+For isolated acceptance, run from backend/ in an interactive terminal with Docker available:
 
 ~~~powershell
-node scripts/auth-browser-check.mjs
+npm.cmd run test:db -- --browser
 ~~~
 
-4. Navigate the address bar to http://localhost:3000. Do not open a saved HTML file or blank page.
+The guarded harness builds the backend, runs the PostgreSQL suites and cleanup-command smoke checks, then keeps
+its disposable database, compiled API on 14401 and check page on 3000 running. No development database is used.
+Ports 14401 and 3000 must be free. Existing servers are not stopped on a conflict.
+Use a separate browser profile for test cookies; localhost cookies are shared across ports.
 
-5. Confirm Origin: http://localhost:3000 and Secure context: true on the page.
+1. Open http://localhost:3000/?apiPort=14401 as a normal top-level page. Expect origin http://localhost:3000 and Secure context: true.
 
-6. Click Check API connection. Expect 200 and Service is healthy!. This checks liveness, not schema readiness.
+2. Click Check API connection; expect 200 and Service is healthy!. This checks liveness, not schema readiness.
 
-7. Click Run six registration checks once. Expect 202, 202, 400, 400, 400, 429.
+3. Run six registration checks once; expect 202, 202, 400, 400, 400, 429 and a readable Retry-After.
 
-The sequence uses test credentials and creates one pending account in the local database.
-It covers new/duplicate input, weak/blocked passwords, unknown fields and throttling.
+4. Run session lifecycle checks; expect PASS for anonymous denial, wrong-password denial, login, caller reuse, logout, denial afterward and fresh login.
 
-The page already defines registerAuth and browserCredentials for console use.
-Select its top-level execution context. Check context before a manual request:
+5. Open http://localhost:14401/docs and follow the Swagger sequence above with the displayed test account.
 
-~~~javascript
-({ url: location.href, origin: location.origin, secure: isSecureContext })
-~~~
+6. Type stop and Enter in the harness terminal. It stops its servers and removes only its owned container and temporary storage.
 
-In Network, inspect the JSON preflight, exact allowed origin, credential grant and no-store header.
-Registration must not set a TenantFlow session cookie.
-The existing frontend form and Stack Auth cookies are separate from this endpoint.
+The page creates one pending test account and uses credentials: "include". It checks no-store, safe caller fields,
+HttpOnly visibility, cookie reuse and logout. Inspect Network/Application for cookie flags, preflight, exact CORS origin and clearing.
+The sequence does not wait for expiry; deterministic database fixtures cover lifecycle deadlines and races.
+Refreshing the page generates a new test identity; repeated sequences share the current API's attempt windows.
 
-Stop the API and check-page servers you started with Ctrl+C afterward. Preserve PostgreSQL volumes.
+For your existing local API instead, run node scripts/auth-browser-check.mjs and open http://localhost:3000.
+That default targets port 14400 and writes test accounts/sessions to the API's configured database.
+The page exposes registerAuth, loginAuth, readCaller, logoutAuth and browserCredentials for its console.
+Keep the real frontend and Stack Auth separate. Stop local servers with Ctrl+C afterward; preserve PostgreSQL volumes.
 See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
 ## Session retention cleanup
