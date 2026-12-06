@@ -10,7 +10,7 @@
         "watchAssets": true
       },
       {
-        "include": "auth/templates/**/*",
+        "include": "mailer/templates/**/*",
         "watchAssets": true
       }
     ]

@@ -1,15 +1,13 @@
 import { Environment } from "@enums/environment.enum.ts";
-import { Inject, Injectable, OnModuleDestroy } from "@nestjs/common";
+import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Transporter } from "nodemailer";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
-import { renderVerificationEmail, type VerificationEmailContent } from "./email-verification-template.js";
+import type { MailMessage } from "./mail-message.js";
 
 @Injectable()
-export class LocalVerificationMailerService implements OnModuleDestroy {
+export class MailerService implements OnModuleDestroy {
   private readonly transport: Transporter;
-
   constructor(@Inject(ConfigService) private readonly config: ConfigService) {
     this.transport = nodemailer.createTransport({
       host: "127.0.0.1",
@@ -26,28 +24,26 @@ export class LocalVerificationMailerService implements OnModuleDestroy {
     });
   }
 
-  /** Delivers a verification token to the local development mailbox. */
-  async send(recipient: string, token: string, expiresAt: Date): Promise<void> {
+  /** Sends a prepared message through the local development/test SMTP adapter. */
+  async send(message: MailMessage): Promise<void> {
     const environment: Environment = this.config.getOrThrow<Environment>("NODE_ENV");
     if ([Environment.DEVELOPMENT, Environment.TEST].includes(environment) === false) {
       throw new MailDeliveryUnavailableError();
     }
 
     try {
-      const content: VerificationEmailContent = renderVerificationEmail(token, expiresAt);
       await this.transport.sendMail({
         from: { name: "TenantFlow", address: "no-reply@tenantflow.test" },
-        to: { name: "", address: recipient },
-        subject: "Verify your TenantFlow email",
-        html: content.html,
-        text: content.text,
+        to: { name: "", address: message.to },
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
         signal: AbortSignal.timeout(10_000),
       });
     } catch (error: unknown) {
       throw new MailDeliveryUnavailableError(error);
     }
   }
-
   onModuleDestroy(): void {
     this.transport.close();
   }

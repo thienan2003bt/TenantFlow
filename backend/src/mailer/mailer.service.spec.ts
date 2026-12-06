@@ -3,29 +3,30 @@ import { ConfigService } from "@nestjs/config";
 import nodemailer, { type Transporter } from "nodemailer";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
-import * as template from "./email-verification-template.js";
-import { LocalVerificationMailerService } from "./local-verification-mailer.service.js";
+import type { MailMessage } from "./mail-message.js";
+import { MailerService } from "./mailer.service.js";
 
-const token: string = Buffer.alloc(32, 7).toString("base64url");
-const expiresAt: Date = new Date("2026-12-06T12:00:00.123Z");
-
-describe("Local verification mail adapter (SMTP doubled)", () => {
+const message: MailMessage = {
+  to: "Caller@Example.com",
+  subject: "An application message",
+  html: "<p>Hello</p>",
+  text: "Hello",
+};
+describe("Reusable local mail transport (SMTP doubled)", () => {
   let transport: Transporter;
   let sendMail: MockInstance<Transporter["sendMail"]>;
   let createTransport: MockInstance<typeof nodemailer.createTransport>;
-  let service: LocalVerificationMailerService;
-
+  let service: MailerService;
   beforeEach(() => {
     transport = nodemailer.createTransport({ jsonTransport: true });
     sendMail = vi.spyOn(transport, "sendMail").mockResolvedValue(undefined);
     createTransport = vi.spyOn(nodemailer, "createTransport").mockReturnValue(transport);
-    service = new LocalVerificationMailerService(new ConfigService({ NODE_ENV: Environment.DEVELOPMENT }));
+    service = new MailerService(new ConfigService({ NODE_ENV: Environment.DEVELOPMENT }));
   });
   afterEach(() => {
     service?.onModuleDestroy();
     vi.restoreAllMocks();
   });
-
   it("uses bounded loopback SMTP with message logging and external content disabled", () => {
     expect(createTransport).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -43,46 +44,37 @@ describe("Local verification mail adapter (SMTP doubled)", () => {
       }),
     );
   });
-
-  it("reads NODE_ENV and sends the standalone HTML and text to the stored recipient", async () => {
-    await service.send("Caller@Example.com", token, expiresAt);
-    expect(sendMail).toHaveBeenCalledTimes(1);
+  it("sends prepared content without depending on auth data or template policy", async () => {
+    await service.send(message);
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({
         from: { name: "TenantFlow", address: "no-reply@tenantflow.test" },
-        to: { name: "", address: "Caller@Example.com" },
-        subject: "Verify your TenantFlow email",
-        html: expect.stringContaining(token),
-        text: expect.stringContaining(token),
+        to: { name: "", address: message.to },
+        subject: message.subject,
+        html: message.html,
+        text: message.text,
         signal: expect.any(AbortSignal),
       }),
     );
   });
-
   it.each([Environment.PRODUCTION, Environment.PROVISIONING])(
-    "rejects delivery in %s before touching SMTP",
+    "rejects local transport use in %s",
     async (environment) => {
-      const restricted: LocalVerificationMailerService = new LocalVerificationMailerService(
-        new ConfigService({ NODE_ENV: environment }),
-      );
+      const restricted: MailerService = new MailerService(new ConfigService({ NODE_ENV: environment }));
       try {
-        await expect(restricted.send("caller@example.com", token, expiresAt)).rejects.toBeInstanceOf(
-          MailDeliveryUnavailableError,
-        );
+        await expect(restricted.send(message)).rejects.toBeInstanceOf(MailDeliveryUnavailableError);
         expect(sendMail).not.toHaveBeenCalled();
       } finally {
         restricted.onModuleDestroy();
       }
     },
   );
-
   it("caps a send at ten seconds", async () => {
     const deadline: MockInstance<typeof AbortSignal.timeout> = vi.spyOn(AbortSignal, "timeout");
-    await service.send("caller@example.com", token, expiresAt);
+    await service.send(message);
     expect(deadline).toHaveBeenCalledExactlyOnceWith(10_000);
   });
-
-  it("keeps the operation pending until the SMTP promise settles", async () => {
+  it("waits for SMTP completion", async () => {
     let finish!: (value: unknown) => void;
     sendMail.mockImplementationOnce(
       () =>
@@ -91,7 +83,7 @@ describe("Local verification mail adapter (SMTP doubled)", () => {
         }),
     );
     let completed: boolean = false;
-    const pending: Promise<void> = service.send("caller@example.com", token, expiresAt).then(() => {
+    const pending: Promise<void> = service.send(message).then(() => {
       completed = true;
     });
     try {
@@ -102,26 +94,12 @@ describe("Local verification mail adapter (SMTP doubled)", () => {
     }
     expect(completed).toBe(true);
   });
-
-  it("wraps SMTP failures once without retrying or exposing them as success", async () => {
+  it("wraps delivery failures once without retrying", async () => {
     const failure: Error = new Error("private SMTP response");
     sendMail.mockRejectedValueOnce(failure);
-    await expect(service.send("caller@example.com", token, expiresAt)).rejects.toMatchObject({
-      name: "MailDeliveryUnavailableError",
-      cause: failure,
-    });
+    await expect(service.send(message)).rejects.toMatchObject({ name: "MailDeliveryUnavailableError", cause: failure });
     expect(sendMail).toHaveBeenCalledTimes(1);
   });
-
-  it("fails closed if an email asset cannot be rendered", async () => {
-    const failure: Error = new Error("missing template asset");
-    vi.spyOn(template, "renderVerificationEmail").mockImplementationOnce(() => {
-      throw failure;
-    });
-    await expect(service.send("caller@example.com", token, expiresAt)).rejects.toMatchObject({ cause: failure });
-    expect(sendMail).not.toHaveBeenCalled();
-  });
-
   it("closes the transport on module destruction", () => {
     const close: MockInstance<Transporter["close"]> = vi.spyOn(transport, "close");
     service.onModuleDestroy();

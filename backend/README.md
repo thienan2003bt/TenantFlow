@@ -90,8 +90,11 @@ Issuance commits before the local SMTP send. The response waits for SMTP complet
 SMTP has a ten-second send deadline; delivery failure returns a safe 503 and retains the token and issuance count.
 
 The development/test adapter uses loopback SMTP port 1025; Mailpit's UI is http://127.0.0.1:8025.
-Standalone [inline-CSS HTML and text assets](src/auth/templates/README.md) are CC0-dedicated and copied into dist.
-No template token or SMTP message content is logged. Real Mailpit delivery still requires manual acceptance.
+Standalone [inline-CSS HTML and text assets](src/mailer/templates/README.md) are CC0-dedicated and copied into dist.
+The button targets FRONTEND_VERIFICATION_URL (default http://localhost:3000/auth/verify-email) with #token=... .
+Use HTTPS outside loopback, without credentials, query or fragment in the configured base. The frontend page is not implemented yet.
+HTML hides the raw proof/technical timestamp; the link remains sensitive. No token/message content is logged.
+Real Mailpit delivery still requires manual acceptance.
 
 POST /auth/email-verification/confirm accepts only { token: string }; no session is required.
 Success atomically consumes proof, activates the account and revokes prior sessions: HTTP 200/code 1001, data: null.

@@ -11,14 +11,16 @@ Login/session checkpoints 1–5 are complete for local implementation and accept
 compiled startup, real browser and Swagger checks pass; see the [PR plan](../v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md)
 and [verification evidence](VALIDATION.md). PR publication and merge remain developer actions.
 
-Next identity-stage handoff: publish/review the login/session branch before beginning the tenant model.
+The current identity slice is [email verification](../v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md).
+Confirmation and authenticated request/resend are implemented, including bounded local SMTP and frontend button/link preparation.
+Real mailbox acceptance, registration integration, the frontend destination and token retention remain open before closeout.
 The Next.js frontend still uses Stack Auth. Tenant-owned business APIs and production readiness are separate work.
 
 ## Delivery sequence
 
 1. Foundation: application setup, configuration, PostgreSQL and reviewed migrations.
 
-2. Identity: registration, login, session resolution, caller read and logout.
+2. Identity: registration, login, session resolution, caller read, logout and email verification/account activation.
 
 3. Tenant model: organizations and membership with server-enforced isolation.
 

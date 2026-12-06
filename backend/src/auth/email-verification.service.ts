@@ -1,5 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { LocalVerificationMailerService } from "./local-verification-mailer.service.js";
+import { MailerService } from "../mailer/mailer.service.js";
+import { MailTemplateService } from "../mailer/mail-template.service.js";
+import type { MailContent } from "../mailer/mail-message.js";
+import { ConfigService } from "@nestjs/config";
+import { DEFAULT_FRONTEND_VERIFICATION_URL } from "../config/frontend-verification.config.js";
+import { buildVerificationLink } from "./verification-link.js";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, EntityManager, MoreThan } from "typeorm";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
@@ -14,14 +19,15 @@ import { createSha256Digest } from "../utils/hash.utils.js";
 interface VerificationDelivery {
   recipient: string;
   token: string;
-  expiresAt: Date;
 }
 
 @Injectable()
 export class EmailVerificationService {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
-    @Inject(LocalVerificationMailerService) private readonly mailer: LocalVerificationMailerService,
+    @Inject(MailerService) private readonly mailer: MailerService,
+    @Inject(MailTemplateService) private readonly templates: MailTemplateService,
+    @Inject(ConfigService) private readonly config: ConfigService,
   ) {}
 
   /** Issues verification proof for an eligible account and delivers it after commit. */
@@ -77,7 +83,6 @@ export class EmailVerificationService {
           return {
             recipient: user.email,
             token,
-            expiresAt,
           };
         },
       );
@@ -89,7 +94,10 @@ export class EmailVerificationService {
     }
 
     if (delivery !== null) {
-      await this.mailer.send(delivery.recipient, delivery.token, delivery.expiresAt);
+      const baseUrl: string = this.config.get<string>("FRONTEND_VERIFICATION_URL", DEFAULT_FRONTEND_VERIFICATION_URL);
+      const verificationUrl: string = buildVerificationLink(baseUrl, delivery.token);
+      const content: MailContent = this.templates.verification(verificationUrl);
+      await this.mailer.send({ to: delivery.recipient, subject: "Verify your TenantFlow email", ...content });
     }
   }
 }

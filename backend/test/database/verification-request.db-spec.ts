@@ -10,7 +10,8 @@ import { RegisterDto } from "../../src/auth/dto/register.dto.js";
 import { EmailVerificationService } from "../../src/auth/email-verification.service.js";
 import { EmailVerificationToken } from "../../src/auth/entities/email-verification-token.entity.js";
 import { User } from "../../src/auth/entities/user.entity.js";
-import { LocalVerificationMailerService } from "../../src/auth/local-verification-mailer.service.js";
+import type { MailMessage } from "../../src/mailer/mail-message.js";
+import { verificationTokenFromMessage } from "../support/verification-message.js";
 import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
 import * as databaseTime from "../../src/database/database-time.js";
 import { MailDeliveryUnavailableError } from "../../src/errors/mail-delivery-unavailable.error.js";
@@ -59,15 +60,14 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
       .expect("Cache-Control", "no-store");
     expect(response.body).toMatchObject({ code: ApiCode.ACCEPTED, data: null });
     expect(database.sendVerification).toHaveBeenCalledTimes(1);
-    const [recipient, token, expiresAt]: Parameters<LocalVerificationMailerService["send"]> =
-      database.sendVerification.mock.calls[0];
-    expect(recipient).toBe(fixture.user.email);
+    const message: MailMessage = database.sendVerification.mock.calls[0][0];
+    const token: string = verificationTokenFromMessage(message);
+    expect(message.to).toBe(fixture.user.email);
     expect(response.text).not.toContain(token);
     const stored: EmailVerificationToken = await database.dataSource
       .getRepository(EmailVerificationToken)
       .findOneByOrFail({ tokenDigest: createSha256Digest(token) });
     expect(stored.tokenDigest).toBeUndefined();
-    expect(stored.expiresAt).toEqual(expiresAt);
     expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBe(3_600_000);
     expect(stored.consumedAt).toBeNull();
     await request(app.getHttpServer())
@@ -130,7 +130,7 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
       .getRepository(User)
       .findOneByOrFail({ emailCanonical: "another@example.com" });
     await issuer.request(other.id);
-    expect(database.sendVerification).toHaveBeenCalledWith(other.email, expect.any(String), expect.any(Date));
+    expect(database.sendVerification).toHaveBeenCalledWith(expect.objectContaining({ to: other.email }));
   });
 
   it.each([UserStatus.ACTIVE, UserStatus.INACTIVE, UserStatus.FROZEN, UserStatus.DELETED])(
@@ -222,7 +222,7 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
       .send({})
       .expect(503);
     expect(response.text).not.toContain("private");
-    const token: string = database.sendVerification.mock.calls[0][1];
+    const token: string = verificationTokenFromMessage(database.sendVerification.mock.calls[0][0]);
     expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(1);
     await issuer.request(fixture.user.id);
     expect(database.sendVerification).toHaveBeenCalledTimes(1);
@@ -231,7 +231,8 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
 
   it("makes committed token state visible and releases the user lock before invoking SMTP", async () => {
     const fixture: SessionFixture = await database.createSessionFixture();
-    database.sendVerification.mockImplementationOnce(async (_recipient, token) => {
+    database.sendVerification.mockImplementationOnce(async (message) => {
+      const token: string = verificationTokenFromMessage(message);
       await database.dataSource.transaction(async (manager: EntityManager): Promise<void> => {
         const user: User | null = await manager
           .getRepository(User)
@@ -249,7 +250,7 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
   it("preserves older links until confirmation activates the account", async () => {
     const fixture: VerificationFixture = await createVerificationFixture(database);
     await issuer.request(fixture.user.id);
-    const newToken: string = database.sendVerification.mock.calls[0][1];
+    const newToken: string = verificationTokenFromMessage(database.sendVerification.mock.calls[0][0]);
     expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(2);
     await database.service.verifyEmail(fixture.token);
     await expect(database.service.verifyEmail(newToken)).rejects.toBeInstanceOf(BadRequestException);

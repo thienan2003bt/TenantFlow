@@ -28,7 +28,7 @@
         line-height: 1px;
       "
     >
-      Your verification token is ready. Complete one quick step to verify your email.
+      One quick step to verify your email and get your account ready.
     </div>
     <table
       role="presentation"
@@ -111,57 +111,40 @@
                   Verify your email
                 </h1>
                 <p style="margin: 0 0 24px; color: #4d5c73; font-size: 16px; line-height: 25px">
-                  One quick step to get your account ready. Use the verification token below to confirm your email
-                  address.
+                  One quick step to get your account ready. Confirm your email address using the button below.
                 </p>
                 <table
                   role="presentation"
-                  width="100%"
                   cellpadding="0"
                   cellspacing="0"
                   border="0"
-                  style="
-                    width: 100%;
-                    table-layout: fixed;
-                    border: 1px solid #cddbf7;
-                    border-radius: 10px;
-                    background-color: #eef4ff;
-                  "
+                  style="margin: 0 0 20px; border-collapse: separate"
                 >
                   <tr>
-                    <td style="padding: 18px 16px">
-                      <p
+                    <td align="center" style="border-radius: 8px; background-color: #2457d6">
+                      <a
+                        href="{{verificationUrl}}"
+                        target="_blank"
+                        rel="noreferrer"
                         style="
-                          margin: 0 0 10px;
-                          color: #36527d;
-                          font-size: 11px;
-                          line-height: 16px;
+                          display: inline-block;
+                          padding: 15px 26px;
+                          border: 1px solid #2457d6;
+                          border-radius: 8px;
+                          background-color: #2457d6;
+                          color: #ffffff;
+                          font-size: 16px;
+                          line-height: 22px;
                           font-weight: bold;
-                          letter-spacing: 1.2px;
-                          text-transform: uppercase;
+                          text-decoration: none;
                         "
+                        >Verify email</a
                       >
-                        Your verification token
-                      </p>
-                      <p
-                        style="
-                          margin: 0;
-                          color: #173f9a;
-                          font-family: Consolas, &quot;Courier New&quot;, monospace;
-                          font-size: 17px;
-                          line-height: 26px;
-                          font-weight: bold;
-                          word-break: break-all;
-                          overflow-wrap: anywhere;
-                        "
-                      >
-                        {{token}}
-                      </p>
                     </td>
                   </tr>
                 </table>
                 <p style="margin: 18px 0 0; color: #4d5c73; font-size: 13px; line-height: 21px">
-                  Valid until <strong style="color: #17243b; font-weight: bold">{{expiresAt}}</strong> (UTC).
+                  For your security, this link expires one hour after it is requested.
                 </p>
                 <p
                   style="
@@ -173,7 +156,8 @@
                     line-height: 23px;
                   "
                 >
-                  After verification, sign in again to continue. Keep this token private and share it with no one.
+                  After verification, sign in again to continue. If this link has expired, request a new verification
+                  email.
                 </p>
               </td>
             </tr>

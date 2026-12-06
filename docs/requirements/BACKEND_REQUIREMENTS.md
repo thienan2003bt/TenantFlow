@@ -195,7 +195,12 @@ Generate fresh 32-byte proof and store its digest, current email snapshot and on
 Deliver only after commit, with a ten-second SMTP deadline. The development/test adapter targets loopback Mailpit.
 Successful/unnecessary/suppressed requests share HTTP 202/code 1002 and data: null; this does not promise inbox delivery.
 Delivery failure is HTTP 503/code 3002. Retain committed proof and quota after uncertain SMTP failure; do not retry automatically.
-Older links remain valid until expiry or activation. HTML/text content comes from standalone template assets.
+Older links remain valid until expiry or activation. Original CC0 HTML/text assets provide a button and plain-text link.
+Use the server-owned FRONTEND_VERIFICATION_URL, never a request-provided destination or Host header.
+Require absolute HTTPS, or loopback HTTP, without credentials/query/fragment; append proof as #token=... .
+The HTML shows friendly expiry guidance rather than raw proof or an ISO timestamp. The link remains sensitive.
+The future frontend removes the fragment before analytics, uses no-store/no-referrer and confirms through explicit-user-action POST.
+GET navigation/page loading must not consume proof. The frontend destination page remains a separate checkpoint.
 Registration-triggered delivery is a separate integration; this operation does not issue a session or activate an account.
 
 ### Minimal auth persistence mapping

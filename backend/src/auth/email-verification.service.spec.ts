@@ -9,7 +9,11 @@ import { createSha256Digest } from "../utils/hash.utils.js";
 import { EmailVerificationService } from "./email-verification.service.js";
 import { EmailVerificationToken } from "./entities/email-verification-token.entity.js";
 import { User } from "./entities/user.entity.js";
-import { LocalVerificationMailerService } from "./local-verification-mailer.service.js";
+import { MailerService } from "../mailer/mailer.service.js";
+import { MailerModule } from "../mailer/mailer.module.js";
+import type { MailMessage } from "../mailer/mail-message.js";
+import { ConfigService } from "@nestjs/config";
+import { verificationTokenFromMessage } from "../../test/support/verification-message.js";
 
 const now: Date = new Date("2026-12-06T10:00:00.123Z");
 interface RecentQuery {
@@ -28,7 +32,7 @@ describe("Verification issuance policy (persistence doubled)", () => {
   let findRecent: Mock<(options: RecentQuery) => Promise<Pick<EmailVerificationToken, "createdAt">[]>>;
   let insert: ReturnType<typeof vi.fn>;
   let transaction: ReturnType<typeof vi.fn>;
-  let send: Mock<LocalVerificationMailerService["send"]>;
+  let send: Mock<MailerService["send"]>;
 
   beforeEach(async () => {
     user = Object.assign(new User(), {
@@ -56,14 +60,18 @@ describe("Verification issuance policy (persistence doubled)", () => {
       insert,
     } as unknown as EntityManager;
     transaction = vi.fn(async (_isolation: string, work: (m: EntityManager) => Promise<unknown>) => work(manager));
-    send = vi.fn<LocalVerificationMailerService["send"]>().mockResolvedValue(undefined);
+    send = vi.fn<MailerService["send"]>().mockResolvedValue(undefined);
     module = await Test.createTestingModule({
+      imports: [MailerModule],
       providers: [
         EmailVerificationService,
         { provide: getDataSourceToken(), useValue: { transaction } },
-        { provide: LocalVerificationMailerService, useValue: { send } },
+        { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
       ],
-    }).compile();
+    })
+      .overrideProvider(MailerService)
+      .useValue({ send })
+      .compile();
     service = module.get(EmailVerificationService);
   });
 
@@ -75,10 +83,11 @@ describe("Verification issuance policy (persistence doubled)", () => {
   it("stores only the digest and sends to the stored recipient with a one-hour database deadline", async () => {
     await service.request(user.id);
     expect(findUser).toHaveBeenCalledWith({ where: { id: user.id }, lock: { mode: "pessimistic_write" } });
-    const [recipient, raw, expiresAt]: Parameters<LocalVerificationMailerService["send"]> = send.mock.calls[0];
-    expect(recipient).toBe(user.email);
+    const message: MailMessage = send.mock.calls[0][0];
+    const raw: string = verificationTokenFromMessage(message);
+    const expiresAt: Date = new Date(now.getTime() + 3_600_000);
+    expect(message.to).toBe(user.email);
     expect(raw).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(expiresAt.getTime()).toBe(now.getTime() + 3_600_000);
     expect(insert).toHaveBeenCalledWith(
       EmailVerificationToken,
       expect.objectContaining({
@@ -92,6 +101,15 @@ describe("Verification issuance policy (persistence doubled)", () => {
     );
     expect(JSON.stringify(insert.mock.calls)).not.toContain(raw);
     expect(findRecent.mock.calls[0][0].where.userId).toBe(user.id);
+  });
+
+  it("uses the configured frontend path and keeps proof out of the request target", async () => {
+    module.get(ConfigService).set("FRONTEND_VERIFICATION_URL", "https://app.example.com/account/verify");
+    await service.request(user.id);
+    const message: MailMessage = send.mock.calls[0][0];
+    const token: string = verificationTokenFromMessage(message);
+    expect(message.html).toContain('href="https://app.example.com/account/verify#token=' + token + '"');
+    expect(message.text).not.toContain("localhost");
   });
 
   it("uses the most recent issuance for cooldown even when an older token exists", async () => {

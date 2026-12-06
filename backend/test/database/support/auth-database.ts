@@ -1,7 +1,8 @@
 import { ConfigService } from "@nestjs/config";
 import { getDataSourceToken } from "@nestjs/typeorm";
 import { EmailVerificationService } from "../../../src/auth/email-verification.service.js";
-import { LocalVerificationMailerService } from "../../../src/auth/local-verification-mailer.service.js";
+import { MailerService } from "../../../src/mailer/mailer.service.js";
+import { MailerModule } from "../../../src/mailer/mailer.module.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { createHash } from "node:crypto";
@@ -55,7 +56,7 @@ export interface SessionFixture {
 }
 
 export interface AuthDatabase {
-  readonly sendVerification: Mock<LocalVerificationMailerService["send"]>;
+  readonly sendVerification: Mock<MailerService["send"]>;
   readonly dataSource: DataSource;
   readonly service: AuthService;
   readonly passwords: PasswordService;
@@ -71,9 +72,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   let dataSource: DataSource;
   let service: AuthService;
   const passwords: PasswordService = new PasswordService();
-  const sendVerification: Mock<LocalVerificationMailerService["send"]> = vi
-    .fn<LocalVerificationMailerService["send"]>()
-    .mockResolvedValue(undefined);
+  const sendVerification: Mock<MailerService["send"]> = vi.fn<MailerService["send"]>().mockResolvedValue(undefined);
   let migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
 
   beforeAll(async () => {
@@ -125,17 +124,19 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
 
   async function createHttpApp(authService: AuthService = service): Promise<NestExpressApplication> {
     const module: TestingModule = await Test.createTestingModule({
-      imports: [ValidationModule],
+      imports: [ValidationModule, MailerModule],
       controllers: [AuthController],
       providers: [
         EmailVerificationService,
         { provide: getDataSourceToken(), useValue: dataSource },
-        { provide: LocalVerificationMailerService, useValue: { send: sendVerification } },
         SessionCookieService,
-        { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
+        { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
         { provide: AuthService, useValue: authService },
       ],
-    }).compile();
+    })
+      .overrideProvider(MailerService)
+      .useValue({ send: sendVerification })
+      .compile();
     const app: NestExpressApplication = module.createNestApplication<NestExpressApplication>(httpApplicationOptions);
     configureHttpApplication(app);
     await app.init();

@@ -9,10 +9,10 @@ import { SessionCookieService } from "./session-cookie.service.js";
 import { SessionGuard } from "./session.guard.js";
 import { SessionService } from "./session.service.js";
 import { EmailVerificationService } from "./email-verification.service.js";
-import { LocalVerificationMailerService } from "./local-verification-mailer.service.js";
+import { MailerModule } from "../mailer/mailer.module.js";
 
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule, MailerModule],
   providers: [
     AuthService,
     PasswordService,
@@ -22,7 +22,6 @@ import { LocalVerificationMailerService } from "./local-verification-mailer.serv
     SessionService,
     SessionCookieService,
     EmailVerificationService,
-    LocalVerificationMailerService,
   ],
   controllers: [AuthController],
 })

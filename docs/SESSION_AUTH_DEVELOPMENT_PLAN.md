@@ -46,6 +46,15 @@ Database suites live under backend/test/database/, with fixtures and transaction
 HTTP suites live under backend/test/http/; unit tests remain beside their source files.
 Shared transport, rate limiting and error responses are in backend/src/http/; global validation is in backend/src/validation/.
 
+## Email verification
+
+The [email verification branch plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md) tracks the current checkpoints.
+Request/resend passes transport checks, rate limit, SessionGuard and controller before EmailVerificationService.
+It locks/rechecks the caller, enforces quota, inserts digest-only proof and commits before building a frontend link.
+MailerModule renders through HelpersModule and awaits bounded SMTP delivery; the shared filter maps failures safely.
+Public confirmation validates proof and atomically consumes it, activates the pending user and revokes prior sessions.
+The frontend destination, registration-triggered delivery and token retention remain later checkpoints.
+
 ## Reading order
 
 Use the [backend guide](../backend/README.md) to run or test the application.

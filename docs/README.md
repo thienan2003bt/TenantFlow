@@ -34,7 +34,9 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Login and sessions plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md): checkpoints and acceptance for this PR; retained as a completed snapshot at closeout.
+- [Email verification plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md): current branch scope, request flow and manageable checkpoints.
+
+- [Login and sessions plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md): completed local implementation/acceptance snapshot; publication and merge remain developer actions.
 
 ## Work with an agent
 
@@ -45,7 +47,7 @@ Choose a document by the question you need answered.
 Each document should answer one reader question and link to the owner of other details.
 Keep current explanations, not chronological work logs or accumulating proposed-case lists.
 General implementation discussion and reviews belong in the chat; executable cases belong in tests.
-The explicitly requested login/session PR plan above is maintained only for its PR and then retained as a snapshot.
+The explicitly requested branch plans above are maintained for their PRs and retained as completed snapshots at closeout.
 
 Limits: 300 lines per document, 120 words per line and 200 words per statement.
 A statement is a prose paragraph, list item or table entry.
