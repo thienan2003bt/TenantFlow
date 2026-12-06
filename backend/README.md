@@ -103,7 +103,7 @@ Sign in again afterward. Invalid/expired proof returns the same safe 400.
 The [accepted contract](../docs/requirements/BACKEND_REQUIREMENTS.md#email-verification-confirmation) owns exact rules.
 Preserve applied migration history; see the [migration guide](src/database/migrations/README.md).
 
-## Password reset confirmation
+## Password reset
 
 POST /auth/password-reset/confirm accepts only { token: string, password: string }; no existing session is required.
 Use the exact password policy and blocklist. Success replaces the password, consumes proof, invalidates sibling links and
@@ -116,8 +116,15 @@ revokes all existing sessions in one transaction, then returns:
 Sign in normally afterward. Pending accounts remain unverified; active accounts retain verification.
 Unknown/expired/retired proof and invalid input receive safe 400 responses. The route admits ten attempts per socket IP/minute.
 Responses are no-store and issue no session cookie. The [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#password-reset-confirmation) owns exact rules.
-Checkpoint 2 uses test-only proof issued by the guarded database fixtures; run npm.cmd run test:db for automated acceptance.
-Request/email delivery and frontend recovery arrive later. No public/debug issuance route or reset mail delivery exists yet.
+POST /auth/password-reset/request accepts only { email: string } and returns generic 202/code 1002/data null before account lookup or SMTP.
+The message is "If the account is eligible, password reset instructions will be sent." Full/closing background admission returns safe 503.
+Eligible accounts share a sixty-second cooldown and five issuances per rolling hour; proof lasts thirty minutes.
+Set FRONTEND_PASSWORD_RESET_URL in backend/.env; its default is http://localhost:3000/auth/reset-password.
+The base permits HTTPS or explicit loopback HTTP and no credentials/query/fragment; proof is appended as #token=... .
+Local SMTP and Mailpit reuse verification's setup. A committed reset schedules a separate proof-free password-change notice.
+The [dispatcher guide](../docs/architecture/AUTH_BACKGROUND_WORK.md) explains capacity, shutdown and the memory-only delivery limit.
+The reset frontend is not implemented yet. For manual Mailpit acceptance, copy test proof from the link fragment into Swagger confirmation.
+Run npm.cmd run test:db for isolated automated acceptance with SMTP doubled; that does not prove real Mailpit/inbox delivery.
 
 ## Swagger UI
 
@@ -265,8 +272,8 @@ See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/bui
 
 ## Code boundaries
 
-ValidationModule registers APP_PIPE once; controllers use concrete DTO classes with plain @Body().
-Registration/login share AuthCredentialsDto; reset confirmation uses PasswordResetDto with exact token/password validation.
+ValidationModule registers APP_PIPE once; controllers use concrete DTOs. Registration/login share AuthCredentialsDto;
+reset confirmation/request use PasswordResetDto and RequestPasswordResetDto.
 Reserved/unknown keys are rejected before transformation. Shared parsing functions also protect direct service callers.
 AuthService owns registration, transactional login, logout and eligibility changes; PasswordResetService owns reset confirmation.
 PasswordBlocklistService loads checksum-pinned local assets and fails closed; login does not apply the blocklist.

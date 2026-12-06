@@ -25,7 +25,8 @@ The current identity slice is [password reset](../v0.1.0/AUTH_PASSWORD_RESET_PR_
 Its five checkpoints cover constrained input/persistence, transactional confirmation, public request/local delivery,
 frontend recovery and retention/closeout. Checkpoints 1–2 are complete for the local confirmation foundation and automated acceptance.
 Confirmation atomically replaces the password, retires sibling proof and revokes every session while preserving account state.
-Checkpoint 3 is next: public request admission and local email delivery. Frontend recovery and reset retention remain pending.
+Checkpoint 3 request admission, bounded background issuance and local mail delivery pass automated checks.
+Real Mailpit request-to-confirm acceptance remains before checkpoint 3 closeout; frontend recovery and reset retention follow.
 Implement first and validate afterward; TDD is not part of this branch plan.
 Authenticated password change follows as a separate identity slice before tenant-owned business APIs.
 

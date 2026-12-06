@@ -19,6 +19,7 @@ const EXPECTED_SORTED_PATHS: string[] = [
   "/auth/logout",
   "/auth/me",
   "/auth/password-reset/confirm",
+  "/auth/password-reset/request",
   "/auth/register",
   "/health-check",
 ];

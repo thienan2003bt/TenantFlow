@@ -1,12 +1,12 @@
 import { Environment } from "@enums/environment.enum.ts";
-import { Inject, Injectable, type OnModuleDestroy } from "@nestjs/common";
+import { Inject, Injectable, OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import nodemailer, { type Transporter } from "nodemailer";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 import type { MailMessage } from "./mail-message.js";
 
 @Injectable()
-export class MailerService implements OnModuleDestroy {
+export class MailerService implements OnApplicationShutdown {
   private readonly transport: Transporter;
   constructor(@Inject(ConfigService) private readonly config: ConfigService) {
     this.transport = nodemailer.createTransport({
@@ -44,7 +44,8 @@ export class MailerService implements OnModuleDestroy {
       throw new MailDeliveryUnavailableError(error);
     }
   }
-  onModuleDestroy(): void {
+
+  onApplicationShutdown(): void {
     this.transport.close();
   }
 }

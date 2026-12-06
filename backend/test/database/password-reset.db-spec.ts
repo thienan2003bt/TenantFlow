@@ -88,7 +88,10 @@ describe("Password reset confirmation with isolated PostgreSQL", () => {
       expect(
         await database.passwords.verify(password, (await database.getPasswordCredential(other.id)).passwordHash),
       ).toBe(true);
-      expect(database.sendVerification).not.toHaveBeenCalled();
+      await database.dispatcher.waitForIdle();
+      expect(database.sendVerification).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ to: fixture.user.email, subject: "Your TenantFlow password changed" }),
+      );
     } finally {
       await app.close();
     }
@@ -223,6 +226,8 @@ describe("Password reset confirmation with isolated PostgreSQL", () => {
           }
         },
       }),
+      database.dispatcher,
+      database.resetMail,
     );
     let commit: MockInstance | undefined;
     let createRunner: MockInstance | undefined;
@@ -259,6 +264,8 @@ describe("Password reset confirmation with isolated PostgreSQL", () => {
       database.passwords,
       new PasswordBlocklistService(),
       new ControlledSessionService({ afterRevokeAll: () => barrier.pause() }),
+      database.dispatcher,
+      database.resetMail,
     );
     const first: Promise<PromiseSettledResult<void>[]> = Promise.allSettled([
       controlled.confirm(fixture.token, replacement),
@@ -338,6 +345,8 @@ describe("Password reset confirmation with isolated PostgreSQL", () => {
       database.passwords,
       new PasswordBlocklistService(),
       sessions,
+      database.dispatcher,
+      database.resetMail,
     );
     const controlledAuth: AuthService = new AuthService(
       new PasswordBlocklistService(),

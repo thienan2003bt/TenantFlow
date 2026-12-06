@@ -22,6 +22,8 @@ Choose a document by the question you need answered.
 
 - [ADR 0001](architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md): why the stack was selected.
 
+- [Authentication background work](architecture/AUTH_BACKGROUND_WORK.md): dispatcher purpose, shutdown, limitations and future broker integration.
+
 - [Auth overview](SESSION_AUTH_DEVELOPMENT_PLAN.md): how the current auth components fit together.
 
 ## Understand status
@@ -34,7 +36,7 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): next branch scope, request flow and implementation-first checkpoints.
+- [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): current branch scope, request flow and implementation-first checkpoints.
 
 - [Email verification plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #14.
 

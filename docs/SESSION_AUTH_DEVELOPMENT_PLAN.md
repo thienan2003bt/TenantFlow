@@ -70,7 +70,10 @@ Public POST confirmation passes the existing transport, rate guard and strict DT
 It applies the blocklist and hashes outside locks, then locks user/credential/reset proof and samples PostgreSQL time.
 Consumption, password replacement, sibling-link invalidation and all-session revocation share one transaction.
 Success preserves account/verification state and requires normal login; replayed, expired or ineligible proof is rejected.
-Unit/HTTP cases and real isolated PostgreSQL fixtures cover this boundary; request/mail delivery and frontend recovery remain pending.
+Public request admission now defers lookup/issuance/delivery through a bounded in-process dispatcher.
+Issuance commits digest-only proof before SMTP and enforces database-backed cooldown/quota. Reset success schedules a proof-free notice.
+The [background-work guide](architecture/AUTH_BACKGROUND_WORK.md) owns shutdown, crash-loss limits and future broker integration.
+Unit/HTTP and isolated PostgreSQL evidence are recorded separately from pending real Mailpit acceptance; the reset frontend remains pending.
 
 ## Reading order
 

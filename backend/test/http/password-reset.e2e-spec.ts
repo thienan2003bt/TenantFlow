@@ -1,3 +1,4 @@
+import { AuthWorkDispatcherService } from "../../src/auth/auth-work-dispatcher.service.js";
 import { BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -29,6 +30,7 @@ describe("Password reset HTTP contract (workflow doubled)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: AuthWorkDispatcherService, useValue: { enqueue: vi.fn().mockReturnValue(true) } },
         { provide: AuthService, useValue: {} },
         { provide: EmailVerificationService, useValue: {} },
         { provide: PasswordResetService, useValue: { confirm } },

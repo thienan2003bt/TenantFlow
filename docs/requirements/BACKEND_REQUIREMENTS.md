@@ -222,26 +222,37 @@ Cleanup is independent of proof validity and is not triggered by HTTP or a sched
 POST /auth/password-reset/confirm is public and accepts only token/password string fields in a JSON object.
 Use the exact replacement-password policy and local blocklist; hash before acquiring database locks.
 Reset proof is canonical unpadded base64url for 32 random bytes; only its SHA-256 digest is persisted.
-Lock the current user, credential and token in that order, then sample PostgreSQL time.
-Reject unknown, consumed, invalidated, future-created, expired or wrong-email proof; expiry equality is invalid.
+Lock user, credential and token in that order, then sample PostgreSQL time. Reject unknown, consumed, invalidated, future-created, expired or wrong-email proof; expiry equality is invalid.
 Only non-deleted active or pending_verification accounts with a local credential may recover.
 
 Atomically consume proof, replace the credential/passwordChangedAt, invalidate every unused sibling reset link and revoke all sessions.
-Use the transaction manager for every write; failure including commit rolls back all effects.
-Keep lifecycle timestamps monotonic. Sibling invalidation may follow expiry and must not predate creation.
+Use the transaction manager for every write; failure including commit rolls back all effects. Keep lifecycle timestamps monotonic. Sibling invalidation may follow expiry and must not predate creation.
 Preserve account status and emailVerifiedAt. Reset does not activate, unfreeze or automatically sign in an account.
 
 Success is HTTP 200/code 1001, message "Password reset. Sign in to continue.", data null and no Set-Cookie.
 Invalid input/proof uses safe 400/code 2001 with "Invalid password reset input or link."; retain safe 500/503 mapping.
 The independent socket-IP bucket admits ten attempts per 60 seconds, including DTO-invalid attempts.
 Existing JSON/body limits, CSRF, no-store and readable Retry-After rules apply. Never return or log proof/password/hash.
-Issuance, delivery, frontend recovery and reset-token retention are later checkpoints, not working routes in this increment.
+After commit, schedule a proof-free changed-password notice. Admission/delivery failure preserves reset success.
+Frontend recovery and reset-token retention remain later checkpoints.
+
+### Password reset requests
+
+POST /auth/password-reset/request is public and accepts only email, using the existing canonical-email policy.
+Return 202/code 1002/data null with "If the account is eligible, password reset instructions will be sent."
+Admit before account lookup/SMTP through the bounded [dispatcher](../architecture/AUTH_BACKGROUND_WORK.md); full/closing admission returns safe 503.
+Unknown, ineligible, missing-credential and quota-suppressed requests share generic acceptance; no cookie is issued or renewed.
+Lock/recheck user then credential, sample database time, and issue only for non-deleted active/pending accounts.
+Use thirty-minute proof, a sixty-second account cooldown and five issuances where created_at > now - one hour, counting all rows.
+Exactly sixty seconds permits issuance. Commit before SMTP; uncertain delivery failure retains proof/quota without automatic retry.
+Use stored recipient and server-owned FRONTEND_PASSWORD_RESET_URL, HTTPS or explicit loopback HTTP, without base query/fragment.
+Append proof only as #token=... . GET navigation never changes a password. The request has its own ten-attempt/minute socket-IP bucket.
+Existing strict JSON, CSRF, no-store, safe errors and readable Retry-After apply. Real inbox delivery is not promised by acceptance.
 
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.
-Identity tables are global and contain no tenant IDs, roles, profile data or provider credentials.
-Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
+Identity tables are global and contain no tenant IDs, roles, profile data or provider credentials. Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
 
 User / users:
 
@@ -276,8 +287,7 @@ PasswordResetToken / password_reset_token:
 - Index user_id/created_at for future issuance limits. Rejection works independently of later cleanup.
 
 All user foreign keys use ON DELETE RESTRICT and ON UPDATE RESTRICT.
-Disable relation cascades, eager/lazy relation loading and automatic orphan deletion.
-Credential uniqueness establishes at most one row; the registration transaction establishes both local records.
+Disable relation cascades, eager/lazy relation loading and automatic orphan deletion. Credential uniqueness establishes at most one row; the registration transaction establishes both local records.
 
 Services maintain update/activity/revocation/password-change timestamps explicitly.
 Serialize exposed instants as UTC ISO 8601 and use one consistent database time per lifecycle operation.

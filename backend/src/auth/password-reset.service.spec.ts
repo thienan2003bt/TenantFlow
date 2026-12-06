@@ -1,4 +1,10 @@
-import { BadRequestException } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { AuthWorkDispatcherService } from "./auth-work-dispatcher.service.js";
+import { PasswordResetMailService } from "./password-reset-mail.service.js";
+import { MailerService } from "../mailer/mailer.service.js";
+import { MailTemplateService } from "../mailer/mail-template.service.js";
+import { TemplateRendererService } from "../helpers/template-renderer.service.js";
+import { BadRequestException, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { AuthInputError } from "../errors/auth-input.error.js";
@@ -14,14 +20,32 @@ describe("Password reset admission and failure boundaries", () => {
   let dataSource: DataSource;
   let passwords: PasswordService;
   let service: PasswordResetService;
+  let dispatcher: AuthWorkDispatcherService;
+  let mailer: MailerService;
 
   beforeEach(() => {
     dataSource = new DataSource({ type: "postgres" });
     passwords = new PasswordService();
-    service = new PasswordResetService(dataSource, passwords, new PasswordBlocklistService(), new SessionService());
+    dispatcher = new AuthWorkDispatcherService();
+    mailer = new MailerService(new ConfigService({ NODE_ENV: "test" }));
+    const delivery: PasswordResetMailService = new PasswordResetMailService(
+      new ConfigService({}),
+      mailer,
+      new MailTemplateService(new TemplateRendererService()),
+    );
+    vi.spyOn(dispatcher, "enqueue").mockReturnValue(true);
+    service = new PasswordResetService(
+      dataSource,
+      passwords,
+      new PasswordBlocklistService(),
+      new SessionService(),
+      dispatcher,
+      delivery,
+    );
   });
 
   afterEach(() => {
+    mailer.onApplicationShutdown();
     vi.restoreAllMocks();
   });
 
@@ -78,5 +102,30 @@ describe("Password reset admission and failure boundaries", () => {
       name: PersistenceUnavailableError.name,
       cause: failure,
     });
+  });
+
+  it.each(["capacity", "exception"])(
+    "preserves committed confirmation after notice admission %s failure",
+    async (mode) => {
+      const warn: MockInstance = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+      vi.spyOn(passwords, "hash").mockResolvedValue("replacement-hash");
+      vi.spyOn(dataSource, "transaction").mockResolvedValue("stored@example.com");
+      if (mode === "capacity") {
+        vi.spyOn(dispatcher, "enqueue").mockReturnValue(false);
+      } else {
+        vi.spyOn(dispatcher, "enqueue").mockImplementation(() => {
+          throw new Error("private notice details");
+        });
+      }
+      await expect(service.confirm(token, password)).resolves.toBeUndefined();
+      expect(warn).toHaveBeenCalledExactlyOnceWith("Password change notice could not be admitted.");
+    },
+  );
+
+  it("does not enqueue a notice when the transaction rejects", async () => {
+    vi.spyOn(passwords, "hash").mockResolvedValue("replacement-hash");
+    vi.spyOn(dataSource, "transaction").mockRejectedValue(new Error("commit failed"));
+    await expect(service.confirm(token, password)).rejects.toThrow("commit failed");
+    expect(dispatcher.enqueue).not.toHaveBeenCalled();
   });
 });

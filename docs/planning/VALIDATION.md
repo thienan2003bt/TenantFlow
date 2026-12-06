@@ -5,23 +5,32 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 6 December 2026 the agent observed passing typecheck, lint, formatting, 477 unit tests, 127 HTTP checks,
+On 6 December 2026 the agent observed passing typecheck, lint, formatting, 506 unit tests, 139 HTTP checks,
 seven hook checks, 30 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
-The checkpoint 3 initial-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
+The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent also observed all 181 PostgreSQL tests passing across 16 suites on 6 December 2026.
+With explicit permission, the agent also observed all 204 PostgreSQL tests passing across 17 suites on 6 December 2026.
 The current run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
-The 39 added PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
+Reset schema/confirmation PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
 invalidation, two-session revocation, active/pending preservation, unrelated-account isolation and recovery with the new password.
 Synthetic revocation/commit failures prove rollback; real lock barriers cover fresh state, overlapping confirmations and login/reset in both orders.
 The PostgreSQL clock is controlled for exact boundaries; SQL, locks and credential hashing run against the real isolated database.
 Unit cases cover admission and persistence mapping; HTTP doubles cover safe envelopes, commit-wait behavior, strict input,
 throttling, CSRF/media rejection and OpenAPI. The integrated PostgreSQL case also exercises the actual reset HTTP route.
-No browser, mailbox or external SMTP reset acceptance is claimed; issuance, delivery, frontend and reset retention remain pending.
+
+The 23-case reset-request PostgreSQL suite covers stored-recipient selection, thirty-minute issuance, generic public acceptance,
+cooldown/hour boundaries including consumed history, clock regression, uncertain SMTP retention and issuance commit rollback.
+Controlled locks cover overlapping requests, fresh account state and request/confirmation in both orders. A complete HTTP
+request-to-confirm flow checks digest-only persistence, session denial, fresh login and a proof-free notice with SMTP doubled.
+
+Dispatcher cases exercise deferral, two active/twenty waiting slots, overload, handled failure, idle synchronization and shutdown deadlines.
+A real testing-module lifecycle case verifies dispatcher draining before MailerModule closes; fake timers control its pending work.
+Configuration, mail presentation and compiled checks cover fragment proof, safe destinations, copied assets and escaped rendering.
+Notice admission/delivery failures preserve committed reset success. Real Mailpit/inbox acceptance remains pending; frontend and reset retention follow.
 
 Earlier email-verification coverage includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
 recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.

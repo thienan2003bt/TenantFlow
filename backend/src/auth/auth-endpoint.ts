@@ -11,6 +11,7 @@ import {
 import {
   EmailVerifiedResponse,
   LoginAcceptedResponse,
+  PasswordResetRequestResponse,
   PasswordResetResponse,
   RegistrationAcceptedResponse,
   VerificationRequestAcceptedResponse,
@@ -22,7 +23,7 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset";
+  requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset" | "email";
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
@@ -32,7 +33,14 @@ export interface AuthEndpointPolicy {
   errors: readonly ErrorStatus[];
 }
 export type AuthOperation =
-  "register" | "login" | "me" | "logout" | "verifyEmail" | "requestVerification" | "confirmPasswordReset";
+  | "register"
+  | "login"
+  | "me"
+  | "logout"
+  | "verifyEmail"
+  | "requestVerification"
+  | "confirmPasswordReset"
+  | "requestPasswordReset";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
@@ -145,6 +153,25 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     rateLimitMessage: "Too many password reset attempts.",
     rateLimit: {
       key: "auth:password-reset:confirm",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 403, 413, 415, 429, 500, 503],
+  },
+  requestPasswordReset: {
+    requestBody: "email",
+    cookie: "none",
+    path: "/auth/password-reset/request",
+    status: HttpStatus.ACCEPTED,
+    summary: "Request password reset instructions",
+    description:
+      "Admits background recovery work. Unknown, ineligible and quota-suppressed accounts receive the same accepted response. Acceptance does not guarantee delivery.",
+    successDescription: "Password reset request accepted.",
+    response: PasswordResetRequestResponse,
+    invalidInputMessage: "Invalid password reset request.",
+    rateLimitMessage: "Too many password reset requests.",
+    rateLimit: {
+      key: "auth:password-reset:request",
       limit: 10,
       windowMs: 60_000,
     },

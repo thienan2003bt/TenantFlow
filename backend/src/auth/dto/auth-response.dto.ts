@@ -6,6 +6,8 @@ export const REGISTRATION_ACCEPTED_MESSAGE: string = "Registration request accep
 export const EMAIL_VERIFIED_MESSAGE: string = "Email verified. Sign in to continue";
 export const VERIFICATION_REQUEST_ACCEPTED_MESSAGE: string = "Verification request accepted.";
 export const PASSWORD_RESET_MESSAGE: string = "Password reset. Sign in to continue.";
+export const PASSWORD_RESET_REQUEST_MESSAGE: string =
+  "If the account is eligible, password reset instructions will be sent.";
 
 export class AuthUserResponse implements AuthUser {
   @ApiProperty({ format: "uuid" })
@@ -75,5 +77,27 @@ export class PasswordResetResponse extends ApiResponseBase implements ApiRespons
   declare message: string;
 
   @ApiProperty({ type: Object, nullable: true, enum: [null], example: null })
+  data!: null;
+}
+
+export class PasswordResetRequestResponse
+  extends ApiResponseBase
+  implements ApiResponseEnvelope<null, ApiCode.ACCEPTED>
+{
+  @ApiProperty({
+    enum: [ApiCode.ACCEPTED],
+    example: ApiCode.ACCEPTED,
+  })
+  declare code: ApiCode.ACCEPTED;
+
+  @ApiProperty({ example: PASSWORD_RESET_REQUEST_MESSAGE })
+  declare message: string;
+
+  @ApiProperty({
+    type: Object,
+    nullable: true,
+    enum: [null],
+    example: null,
+  })
   data!: null;
 }

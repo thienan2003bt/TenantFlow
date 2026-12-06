@@ -2,8 +2,8 @@
 
 Branch: `feat/auth-password-reset`. Target: `dev`. Created: 6 December 2026.
 Status: checkpoints 1–2 are complete for local confirmation implementation and automated acceptance.
-Offline checks pass: 477 unit and 127 HTTP cases. All 181 PostgreSQL cases and both compiled retention smoke checks pass.
-Request/mail delivery, frontend recovery and reset-token retention remain pending; checkpoint 3 is next.
+Checkpoint 3 implementation and automated acceptance pass: 506 unit, 139 HTTP and 204 PostgreSQL cases, plus retention smoke checks.
+Real Mailpit request-to-confirm acceptance remains pending for checkpoint 3. Frontend recovery and reset-token retention follow.
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -20,7 +20,7 @@ The developer owns feature code, branch creation, migrations and browser/databas
 
 ## Proposed branch contract
 
-Confirmation and constrained persistence are implemented; request, delivery, frontend and retention behavior below remains planned.
+Confirmation, constrained persistence, public request admission and local mail delivery are implemented; frontend and reset retention remain planned.
 The implemented [confirmation contract](../requirements/BACKEND_REQUIREMENTS.md#password-reset-confirmation) is owned by backend requirements.
 Reuse existing exact-password validation, blocklist, Argon2id, safe envelopes, CSRF, no-store and socket-IP throttling.
 
@@ -60,7 +60,8 @@ Admit every valid email through the same bounded in-process dispatcher before ac
 Use two active jobs and at most 20 waiting jobs per process; reject capacity exhaustion with generic safe 503.
 Unknown, ineligible and quota-suppressed accounts receive the same HTTP response through the same admission path.
 Do not await account-specific SMTP on the public request path: its duration/failure would reveal account eligibility.
-Drain accepted jobs on graceful shutdown within a bounded deadline and handle every task rejection with a static safe warning.
+Drain for up to thirty seconds on shutdown, then drop queued jobs; in-flight promises retain rejection handlers and are not forcibly cancelled.
+Handle every task rejection with a static warning. SMTP closes in onApplicationShutdown after dispatcher module destruction.
 Process termination can lose accepted work; 202 promises admission, not durable delivery. Users can request again.
 A durable outbox/provider and distributed admission controls are deployment follow-ups, not prerequisites for local acceptance.
 
@@ -133,12 +134,12 @@ Email issuance and frontend UX are not yet complete. No email-delivery success i
 
 ### 3. Public request, local delivery and complete backend flow
 
-- [ ] Add the email-only request DTO and 30-minute token lifetime constant with issuance.
+- [x] Add the email-only request DTO and 30-minute token lifetime constant with issuance.
 
-- [ ] Add common bounded admission, background issuance, account limits, shutdown handling and generic public acceptance.
-- [ ] Add validated reset destination, escaped reset/notice assets and compiled asset checks; reuse MailerModule.
-- [ ] Deliver reset proof only after commit; attach the post-reset notice without jeopardizing committed success.
-- [ ] Validate unknown/ineligible/quota behavior, concurrency, bounded capacity, SMTP failure and safe logging after implementation.
+- [x] Add common bounded admission, background issuance, account limits, shutdown handling and generic public acceptance.
+- [x] Add validated reset destination, escaped reset/notice assets and compiled asset checks; reuse MailerModule.
+- [x] Deliver reset proof only after commit; attach the post-reset notice without jeopardizing committed success.
+- [x] Validate unknown/ineligible/quota behavior, concurrency, bounded capacity, SMTP failure and safe logging after implementation.
 - [ ] Complete real Mailpit request-to-confirm acceptance and confirm the public response does not await SMTP/account lookup.
 
 Done when a real local message enables recovery, old credentials/sessions fail and fresh login succeeds.
@@ -166,11 +167,12 @@ No scheduler or HTTP cleanup route is included. Publication/review/merge are dev
 
 ## Current next action and sources
 
-Continue on feat/auth-password-reset with checkpoint 3: public request admission and local email delivery.
-Confirmation, secret-free HTTP/OpenAPI behavior, rollback and controlled concurrency pass with fixture-issued proof.
+Finish checkpoint 3 with developer-run real Mailpit acceptance: request, received link, Swagger confirmation and changed-password notice.
+Verify generic unknown-account/cooldown acceptance, replay denial, old-session denial and fresh login; then proceed to checkpoint 4.
+The automated request-to-confirm lifecycle uses real isolated PostgreSQL and doubled SMTP.
 The disposable PostgreSQL container/storage were removed; this run did not access the retained development database.
 Database and browser/mailbox acceptance remain developer-run unless authorized for a specific agent run.
-The current reset evidence is unit/HTTP and isolated PostgreSQL acceptance; real browser/mailbox recovery is not yet implemented.
+Real reset mailbox delivery and the frontend lifecycle are unverified. See the [background-work guide](../architecture/AUTH_BACKGROUND_WORK.md) for dispatcher limits and future broker migration.
 
 - [Nest validation](https://docs.nestjs.com/techniques/validation): DTO metadata, strict validation and Swagger mapped-type imports.
 - [TypeORM generation](https://typeorm.io/docs/migrations/generating/) and [setup](https://typeorm.io/docs/migrations/setup/): migration generation and explicit registration.

@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Inject, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { AuthWorkDispatcherService } from "./auth-work-dispatcher.service.js";
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Post,
+  Req,
+  Res,
+  ServiceUnavailableException,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBody, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { ApiCode, createSuccessResponse } from "../http/api-response.js";
@@ -10,6 +22,8 @@ import {
   EmailVerifiedResponse,
   LoginAcceptedResponse,
   PASSWORD_RESET_MESSAGE,
+  PASSWORD_RESET_REQUEST_MESSAGE,
+  PasswordResetRequestResponse,
   PasswordResetResponse,
   REGISTRATION_ACCEPTED_MESSAGE,
   RegistrationAcceptedResponse,
@@ -25,6 +39,7 @@ import { SessionCookieService } from "./session-cookie.service.js";
 import { SessionGuard, type SessionRequest } from "./session.guard.js";
 import { AuthenticatedCaller } from "./session.service.js";
 import { PasswordResetService } from "./password-reset.service.js";
+import { RequestPasswordResetDto } from "./dto/request-password-reset.dto.js";
 
 @ApiTags("Authentication")
 @Controller("auth")
@@ -35,6 +50,7 @@ export class AuthController {
     @Inject(SessionCookieService) private readonly sessionCookie: SessionCookieService,
     @Inject(EmailVerificationService) private readonly emailVerificationService: EmailVerificationService,
     @Inject(PasswordResetService) private readonly passwordResetService: PasswordResetService,
+    @Inject(AuthWorkDispatcherService) private readonly authWorkDispatcherService: AuthWorkDispatcherService,
   ) {}
 
   @Post("register")
@@ -103,5 +119,19 @@ export class AuthController {
     await this.passwordResetService.confirm(token, password);
 
     return createSuccessResponse(null, { message: PASSWORD_RESET_MESSAGE });
+  }
+
+  @Post("password-reset/request")
+  @AuthEndpoint("requestPasswordReset")
+  @ApiBody({ type: RequestPasswordResetDto })
+  requestPasswordReset(@Body() input: RequestPasswordResetDto): PasswordResetRequestResponse {
+    const accepted: boolean = this.authWorkDispatcherService.enqueue(() =>
+      this.passwordResetService.request(input.email),
+    );
+    if (accepted === false) {
+      throw new ServiceUnavailableException();
+    }
+
+    return createSuccessResponse(null, { code: ApiCode.ACCEPTED, message: PASSWORD_RESET_REQUEST_MESSAGE });
   }
 }
