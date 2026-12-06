@@ -63,6 +63,15 @@ EmailVerificationTokenRetentionService deletes at most 100 token rows invalid fo
 Its script uses the shared DataSource, a caller-owned transaction and PostgreSQL time; it never starts the HTTP application.
 Expiry/consumption validation works independently of cleanup. See the coverage summary for current retention evidence.
 
+## Password reset confirmation
+
+The [password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md) tracks checkpoints 1–5; confirmation checkpoints 1–2 are complete.
+Public POST confirmation passes the existing transport, rate guard and strict DTO validation to PasswordResetService.
+It applies the blocklist and hashes outside locks, then locks user/credential/reset proof and samples PostgreSQL time.
+Consumption, password replacement, sibling-link invalidation and all-session revocation share one transaction.
+Success preserves account/verification state and requires normal login; replayed, expired or ineligible proof is rejected.
+Unit/HTTP cases and real isolated PostgreSQL fixtures cover this boundary; request/mail delivery and frontend recovery remain pending.
+
 ## Reading order
 
 Use the [backend guide](../backend/README.md) to run or test the application.

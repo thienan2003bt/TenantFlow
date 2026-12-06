@@ -38,7 +38,7 @@ Hosting is not selected. Preserve the development PostgreSQL volume.
 ## Accepted initial session-auth contract
 
 The first slice is registration, login, caller read and current-session logout.
-Verification delivery, recovery, password change, logout-all and frontend replacement have separate designs.
+Email verification and reset confirmation follow the contracts below. Reset issuance, password change and logout-all remain separate increments.
 The password policy below reflects the developer's accepted 24 November 2026 revision.
 These project rules are not a standards-compliance claim.
 
@@ -217,6 +217,26 @@ and the complete rolling-hour issuance history. Selection locks token IDs with S
 through the same transaction manager. Rollback restores rows. Do not change users, credentials or sessions.
 Cleanup is independent of proof validity and is not triggered by HTTP or a scheduler.
 
+### Password reset confirmation
+
+POST /auth/password-reset/confirm is public and accepts only token/password string fields in a JSON object.
+Use the exact replacement-password policy and local blocklist; hash before acquiring database locks.
+Reset proof is canonical unpadded base64url for 32 random bytes; only its SHA-256 digest is persisted.
+Lock the current user, credential and token in that order, then sample PostgreSQL time.
+Reject unknown, consumed, invalidated, future-created, expired or wrong-email proof; expiry equality is invalid.
+Only non-deleted active or pending_verification accounts with a local credential may recover.
+
+Atomically consume proof, replace the credential/passwordChangedAt, invalidate every unused sibling reset link and revoke all sessions.
+Use the transaction manager for every write; failure including commit rolls back all effects.
+Keep lifecycle timestamps monotonic. Sibling invalidation may follow expiry and must not predate creation.
+Preserve account status and emailVerifiedAt. Reset does not activate, unfreeze or automatically sign in an account.
+
+Success is HTTP 200/code 1001, message "Password reset. Sign in to continue.", data null and no Set-Cookie.
+Invalid input/proof uses safe 400/code 2001 with "Invalid password reset input or link."; retain safe 500/503 mapping.
+The independent socket-IP bucket admits ten attempts per 60 seconds, including DTO-invalid attempts.
+Existing JSON/body limits, CSRF, no-store and readable Retry-After rules apply. Never return or log proof/password/hash.
+Issuance, delivery, frontend recovery and reset-token retention are later checkpoints, not working routes in this increment.
+
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.
@@ -247,6 +267,13 @@ Session / sessions:
 - Check created_at <= last_seen_at < idle_expires_at <= absolute_expires_at.
 - Check revoked_at is null or >= created_at, and all stored session lifecycle instants are finite.
 - Index user_id for account-wide revocation. Do not add speculative cleanup indexes.
+
+PasswordResetToken / password_reset_token:
+
+- Application UUID id; user_id FK; canonical-email snapshot; unique lowercase SHA-256 token_digest excluded from default selection.
+- created_at/expires_at and nullable consumed_at/invalidated_at are finite timestamptz(3); creation precedes expiry.
+- Consumption is within the validity interval. Invalidation is at/after creation and mutually exclusive with consumption.
+- Index user_id/created_at for future issuance limits. Rejection works independently of later cleanup.
 
 All user foreign keys use ON DELETE RESTRICT and ON UPDATE RESTRICT.
 Disable relation cascades, eager/lazy relation loading and automatic orphan deletion.

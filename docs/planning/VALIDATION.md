@@ -5,14 +5,25 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 6 December 2026 the agent observed passing typecheck, lint, formatting, 457 unit tests, 107 HTTP checks,
+On 6 December 2026 the agent observed passing typecheck, lint, formatting, 477 unit tests, 127 HTTP checks,
 seven hook checks, 30 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The checkpoint 3 initial-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent also observed all 142 PostgreSQL tests passing across 14 suites on 6 December 2026.
-This includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
+With explicit permission, the agent also observed all 181 PostgreSQL tests passing across 16 suites on 6 December 2026.
+The current run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
+assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
+
+The 39 added PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
+invalidation, two-session revocation, active/pending preservation, unrelated-account isolation and recovery with the new password.
+Synthetic revocation/commit failures prove rollback; real lock barriers cover fresh state, overlapping confirmations and login/reset in both orders.
+The PostgreSQL clock is controlled for exact boundaries; SQL, locks and credential hashing run against the real isolated database.
+Unit cases cover admission and persistence mapping; HTTP doubles cover safe envelopes, commit-wait behavior, strict input,
+throttling, CSRF/media rejection and OpenAPI. The integrated PostgreSQL case also exercises the actual reset HTTP route.
+No browser, mailbox or external SMTP reset acceptance is claimed; issuance, delivery, frontend and reset retention remain pending.
+
+Earlier email-verification coverage includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
 recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.
 Both compiled session/token cleanup commands passed against the owned PostgreSQL 17 target, including safe configuration
 failure with nonzero exit and no secret leakage. The harness removed its container and temporary storage successfully.

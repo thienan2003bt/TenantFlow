@@ -11,6 +11,21 @@ import { createVerificationFixture, type VerificationFixture } from "./support/e
 describe("Email verification schema with isolated PostgreSQL", () => {
   const database: AuthDatabase = useAuthDatabase();
 
+  /** Reverts the applied chain through the named migration on the owned disposable database. */
+  async function revertThroughMigration(name: string): Promise<void> {
+    const executed: { name: string }[] = await database.dataSource.query<{ name: string }[]>(
+      "SELECT name FROM migrations ORDER BY timestamp DESC, id DESC",
+    );
+    const targetIndex: number = executed.findIndex((migration) => migration.name === name);
+    if (targetIndex === -1) {
+      throw new Error("Expected applied migration was not found.");
+    }
+
+    for (let index: number = 0; index <= targetIndex; index += 1) {
+      await database.dataSource.undoLastMigration();
+    }
+  }
+
   it("stores only the digest and excludes it from default entity selection", async () => {
     const fixture: VerificationFixture = await createVerificationFixture(database);
     const selected: EmailVerificationToken = await database.dataSource
@@ -83,10 +98,14 @@ describe("Email verification schema with isolated PostgreSQL", () => {
     ).rejects.toMatchObject({ driverError: { code: "23503", constraint: "fk_email_verification_tokens_user_id" } });
   });
 
-  it("reverts and reapplies only the constraint migration without dropping token data", async () => {
+  it("reverts through the verification constraint migration without dropping verification data", async () => {
     const fixture: VerificationFixture = await createVerificationFixture(database);
     try {
-      await database.dataSource.undoLastMigration();
+      await revertThroughMigration("AddEmailVerificationConstraints1796515200000");
+      const constraints: { conname: string }[] = await database.dataSource.query<{ conname: string }[]>(
+        "SELECT conname FROM pg_constraint WHERE conrelid = 'public.email_verification_token'::regclass AND conname = 'ck_email_verification_tokens_finite'",
+      );
+      expect(constraints).toEqual([]);
       expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(1);
       expect(await database.dataSource.getRepository(User).count()).toBe(1);
     } finally {
@@ -100,8 +119,7 @@ describe("Email verification schema with isolated PostgreSQL", () => {
   it("reverts the token-table migration while preserving the original auth tables and their rows", async () => {
     const fixture: VerificationFixture = await createVerificationFixture(database);
     try {
-      await database.dataSource.undoLastMigration();
-      await database.dataSource.undoLastMigration();
+      await revertThroughMigration("AddEmailVerification1796495622156");
       expect(await database.dataSource.getRepository(User).count()).toBe(1);
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(1);
       expect(await database.dataSource.getRepository(Session).count()).toBe(1);

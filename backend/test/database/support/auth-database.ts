@@ -1,3 +1,4 @@
+import { PasswordResetService } from "../../../src/auth/password-reset.service.js";
 import { ConfigService } from "@nestjs/config";
 import { getDataSourceToken } from "@nestjs/typeorm";
 import { EmailVerificationService } from "../../../src/auth/email-verification.service.js";
@@ -60,6 +61,7 @@ export interface AuthDatabase {
   readonly dataSource: DataSource;
   readonly service: AuthService;
   readonly verification: EmailVerificationService;
+  readonly reset: PasswordResetService;
   readonly passwords: PasswordService;
   readonly migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
   getPasswordCredential(userId: string): Promise<PasswordCredential>;
@@ -74,6 +76,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   let dataSource: DataSource;
   let service: AuthService;
   let verification: EmailVerificationService;
+  let reset: PasswordResetService;
   let authModule: TestingModule;
   const passwords: PasswordService = new PasswordService();
   const sendVerification: Mock<MailerService["send"]> = vi.fn<MailerService["send"]>().mockResolvedValue(undefined);
@@ -106,6 +109,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       imports: [MailerModule],
       providers: [
         AuthService,
+        PasswordResetService,
         EmailVerificationService,
         PasswordBlocklistService,
         SessionService,
@@ -119,6 +123,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       .compile();
     service = authModule.get(AuthService);
     verification = authModule.get(EmailVerificationService);
+    reset = authModule.get(PasswordResetService);
   });
 
   beforeEach(async () => {
@@ -151,6 +156,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       controllers: [AuthController],
       providers: [
         { provide: EmailVerificationService, useValue: verification },
+        { provide: PasswordResetService, useValue: reset },
         { provide: getDataSourceToken(), useValue: dataSource },
         SessionCookieService,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
@@ -215,6 +221,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     },
     get verification(): EmailVerificationService {
       return verification;
+    },
+    get reset(): PasswordResetService {
+      return reset;
     },
     passwords,
     sendVerification,

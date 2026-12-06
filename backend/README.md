@@ -1,7 +1,7 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes health, registration, login, caller, logout and email-verification request/confirmation routes.
+It exposes health, registration, login, caller, logout, email verification and password-reset confirmation routes.
 Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session.
 The health endpoint reports process liveness, not database readiness.
 
@@ -102,6 +102,22 @@ Success atomically consumes proof, activates the account and revokes prior sessi
 Sign in again afterward. Invalid/expired proof returns the same safe 400.
 The [accepted contract](../docs/requirements/BACKEND_REQUIREMENTS.md#email-verification-confirmation) owns exact rules.
 Preserve applied migration history; see the [migration guide](src/database/migrations/README.md).
+
+## Password reset confirmation
+
+POST /auth/password-reset/confirm accepts only { token: string, password: string }; no existing session is required.
+Use the exact password policy and blocklist. Success replaces the password, consumes proof, invalidates sibling links and
+revokes all existing sessions in one transaction, then returns:
+
+~~~json
+{ "code": 1001, "message": "Password reset. Sign in to continue.", "data": null }
+~~~
+
+Sign in normally afterward. Pending accounts remain unverified; active accounts retain verification.
+Unknown/expired/retired proof and invalid input receive safe 400 responses. The route admits ten attempts per socket IP/minute.
+Responses are no-store and issue no session cookie. The [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#password-reset-confirmation) owns exact rules.
+Checkpoint 2 uses test-only proof issued by the guarded database fixtures; run npm.cmd run test:db for automated acceptance.
+Request/email delivery and frontend recovery arrive later. No public/debug issuance route or reset mail delivery exists yet.
 
 ## Swagger UI
 
@@ -249,52 +265,24 @@ See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/bui
 
 ## Code boundaries
 
-ValidationModule registers APP_PIPE once. Controllers use concrete DTO classes with plain @Body().
-RegisterDto and LoginDto inherit AuthCredentialsDto in src/auth/dto/.
-Their constraints reuse the email/password functions in dto/auth-input.ts.
-Reserved and inherited Object-method keys are rejected before transformation can discard them.
-Non-HTTP callers validate through RegisterDto.fromUnknown or LoginDto.fromUnknown before calling AuthService.
+ValidationModule registers APP_PIPE once; controllers use concrete DTO classes with plain @Body().
+Registration/login share AuthCredentialsDto; reset confirmation uses PasswordResetDto with exact token/password validation.
+Reserved/unknown keys are rejected before transformation. Shared parsing functions also protect direct service callers.
+AuthService owns registration, transactional login, logout and eligibility changes; PasswordResetService owns reset confirmation.
+PasswordBlocklistService loads checksum-pinned local assets and fails closed; login does not apply the blocklist.
+Registration hashes before its transaction and accepts only the canonical-email unique conflict as a duplicate.
+Known persistence failures become a safe 503 marker; unsupported failures remain safe 500. Transactions are not retried.
 
-AuthService owns registration and transactional login orchestration.
-Registration applies the blocklist and hashing before its transaction; login verifies the stored hash without a blocklist check.
-Only the precise canonical-email unique conflict is accepted as a duplicate.
-Recognized registration-transaction and login-lookup connection failures become PersistenceUnavailableError
-with the original cause retained. Both user and credential lookups share that persistence boundary.
-The filter returns 503 for that marker and 500 for unsupported failures. Transactions are not retried.
+SessionService owns opaque issuance, resolution, revocation and retention through the caller's transaction manager.
+User-first locks protect current eligibility and credential checks. Password verification stays outside transaction locks.
+Sessions have 30-minute idle and 24-hour absolute deadlines. Renewal cannot extend the absolute deadline.
+SessionCookieService writes cookies only after commit and uses remaining lifetime in seconds.
+Local cookies use tenantflow_session_dev; production uses __Host-tenantflow_session with Secure. Both are HttpOnly,
+SameSite=Lax, Path=/ and have no Domain. SessionGuard clears invalid credentials and preserves cookies on operational failure.
+The [accepted auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract) owns the detailed rules.
 
-PasswordBlocklistService loads checksum-pinned local assets at construction and fails closed on invalid data.
-It uses exact strings and performs no runtime downloads.
-The [asset guide](src/auth/password/data/password-blocklist/README.md) owns provenance, license and updates.
-
-AuthController delegates to AuthService. auth-endpoint.ts owns per-route admission policies and composed OpenAPI responses.
-The single http/RateLimitGuard reads each endpoint's key, limit and windowMs; buckets are independent by key and socket IP.
-http/api-response.ts owns the stable numeric code registry, generic envelope and success/failure factories.
-http/error-response.ts defines safe error bodies/examples used by the global RequestExceptionFilter and OpenAPI.
-JSON auth responses use { code, message, data, meta? }; HTTP statuses remain authoritative.
-Login returns code 1001, message "OK" and data.user; registration returns code 1002 with data: null.
-Errors contain data: null. Throttling also supplies meta.retryAfterSeconds consistent with Retry-After.
-The [response convention](../docs/architecture/BACKEND_CONVENTIONS.md#inputs-and-responses) explains codes and exceptions.
-DTOs live in auth/dto/, entity mappings in auth/entities/, and password services/assets in auth/password/.
-Tests stay beside their code. No controller-local filter or separate registration/login guard is required.
-
-Login admits ten attempts per socket IP per 60 seconds, including invalid DTOs and failed credentials.
-It verifies the password before opening a short transaction, locks the user before the credential and rechecks
-canonical identity, eligibility, the encoded hash and credential lifecycle timestamps. Caller fields come from the locked row.
-SessionService inserts a digest-only session using the same manager and a database clock sampled after the locks.
-Creation/activity share one timestamp; initial idle and absolute deadlines are 30 minutes and 24 hours.
-After commit, SessionCookieService writes an HttpOnly, SameSite=Lax cookie with Path=/ and no Domain.
-Local cookie: tenantflow_session_dev; production: __Host-tenantflow_session with Secure.
-Native Nest Max-Age uses seconds, rounded down after subtracting elapsed issuance/commit time.
-Only data.user is serialized; the internal session credential is delivered exclusively through Set-Cookie.
-
-GET /auth/me uses SessionGuard to validate the cookie and resolve current account/session state transactionally.
-Renewal preserves monotonic activity/idle timestamps, the credential and the absolute deadline.
-Missing/malformed/invalid sessions return 401 AUTH_REQUIRED and clear the cookie with matching scope.
-Recognized persistence failures return 503 without clearing or refreshing the cookie.
-Shared mapAuthUser and getAuthErrorDefinition helpers keep caller mapping and documented/runtime error selection aligned.
-Unknown users and missing credentials execute PasswordService.verifyDummy with a maintained Argon2id digest;
-the result cannot authorize an account. Its validity and agreement with current hash parameters are tested.
-
-Runtime and migration CLI share explicit registrations. Keep synchronize and migrationsRun false.
-Build through Nest, which performs the chosen alias rewrite.
-The @enums/environment.enum.ts source alias depends on the ordered tsconfig paths mapping.
+AuthController and auth-endpoint.ts select route admission, safe envelopes and composed OpenAPI documentation.
+http/api-response.ts owns stable numeric codes; the global filter never returns internal causes or secrets.
+Shared caller/error helpers keep runtime and documentation aligned. Unit tests are colocated; HTTP/database suites live under test/.
+Runtime and migration CLI share explicit registrations with synchronize/migrationsRun false.
+Build through Nest for alias rewriting; preserve the ordered tsconfig paths mapping for @enums/environment.enum.ts.

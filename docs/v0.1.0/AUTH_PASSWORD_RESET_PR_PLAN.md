@@ -1,7 +1,9 @@
 # PR plan: password reset
 
 Branch: `feat/auth-password-reset`. Target: `dev`. Created: 6 December 2026.
-Status: planned; checkpoints 1–5 are open. No password-reset implementation or acceptance is claimed.
+Status: checkpoints 1–2 are complete for local confirmation implementation and automated acceptance.
+Offline checks pass: 477 unit and 127 HTTP cases. All 181 PostgreSQL cases and both compiled retention smoke checks pass.
+Request/mail delivery, frontend recovery and reset-token retention remain pending; checkpoint 3 is next.
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -18,8 +20,8 @@ The developer owns feature code, branch creation, migrations and browser/databas
 
 ## Proposed branch contract
 
-These are concrete design choices for this feature, not claims about existing endpoints.
-Move the implemented contract into [backend requirements](../requirements/BACKEND_REQUIREMENTS.md) as checkpoints land.
+Confirmation and constrained persistence are implemented; request, delivery, frontend and retention behavior below remains planned.
+The implemented [confirmation contract](../requirements/BACKEND_REQUIREMENTS.md#password-reset-confirmation) is owned by backend requirements.
 Reuse existing exact-password validation, blocklist, Argon2id, safe envelopes, CSRF, no-store and socket-IP throttling.
 
 | API | Input and outcome |
@@ -108,27 +110,30 @@ Keep pure token/hash/date helpers as imports; AuthModule owns reset providers an
 
 ### 1. Input contracts and constrained persistence
 
-- [ ] Add request/confirmation DTOs, canonical reset-token helper and 30-minute lifetime constant.
-- [ ] Add PasswordResetToken, quota lookup index, constraints and explicit entity registration.
-- [ ] Generate/review/register one forward AddPasswordReset migration; preserve existing migration history.
-- [ ] After the schema change, include reset tokens in isolated fixture truncation and adjust older migration-revert checks for the new latest migration.
-- [ ] After implementation, pass offline checks and isolated migration apply/revert/reapply plus constraint checks.
+- [x] Add the confirmation DTO and canonical reset-token helper. Request input and lifetime configuration accompany issuance in checkpoint 3.
+- [x] Add PasswordResetToken, quota lookup index, constraints and explicit entity registration.
+- [x] Register the table, constraint and constraint-name migrations; preserve their applied history.
+- [x] Include reset tokens in isolated fixture truncation; make older rollback checks target named migrations and assert actual constraint removal.
+- [x] Pass offline checks and isolated migration apply/revert/reapply. Dedicated reset-token rejection cases also pass with checkpoint 2 validation.
 
-Done when input contracts and the actual isolated schema match this plan, with evidence recorded separately.
+The confirmation input, migration chain and reset-specific constraint rejection cases pass.
+Complete recovery through email and frontend remains separate from this confirmation foundation.
 No controller method/service stub should claim successful recovery. HTTP reset routes are still absent at this checkpoint.
 Use the [migration guide](../../backend/src/database/migrations/README.md) for commands, target safety and registration.
 
 ### 2. Working transactional confirmation API
 
-- [ ] Implement public POST confirmation, endpoint policies/OpenAPI and safe response DTOs in the existing auth feature.
-- [ ] Reuse password policy/blocklist/hash; atomically consume, replace, invalidate sibling proof and revoke all sessions.
-- [ ] Add behavior/regression checks after implementation, including rollback, expiry, replay, lock waits and login/reset races.
-- [ ] Confirm real PostgreSQL behavior using isolated fixture-issued proof; never add a public/debug token-issuance route.
+- [x] Implement public POST confirmation, endpoint policies/OpenAPI and safe response DTOs in the existing auth feature.
+- [x] Reuse password policy/blocklist/hash; atomically consume, replace, invalidate sibling proof and revoke all sessions.
+- [x] Add behavior/regression checks after implementation, including schema rejection, rollback, expiry, replay, lock waits and login/reset races.
+- [x] Confirm real PostgreSQL behavior using isolated fixture-issued proof; never add a public/debug token-issuance route.
 
 Done when one fixture proof changes the password once, all prior sessions fail, fresh login succeeds and replay fails.
 Email issuance and frontend UX are not yet complete. No email-delivery success is claimed here.
 
 ### 3. Public request, local delivery and complete backend flow
+
+- [ ] Add the email-only request DTO and 30-minute token lifetime constant with issuance.
 
 - [ ] Add common bounded admission, background issuance, account limits, shutdown handling and generic public acceptance.
 - [ ] Add validated reset destination, escaped reset/notice assets and compiled asset checks; reuse MailerModule.
@@ -161,9 +166,11 @@ No scheduler or HTTP cleanup route is included. Publication/review/merge are dev
 
 ## Current next action and sources
 
-Create feat/auth-password-reset from current dev, then implement checkpoint 1 only.
+Continue on feat/auth-password-reset with checkpoint 3: public request admission and local email delivery.
+Confirmation, secret-free HTTP/OpenAPI behavior, rollback and controlled concurrency pass with fixture-issued proof.
+The disposable PostgreSQL container/storage were removed; this run did not access the retained development database.
 Database and browser/mailbox acceptance remain developer-run unless authorized for a specific agent run.
-Existing automated counts and email-verification evidence do not establish password-reset behavior.
+The current reset evidence is unit/HTTP and isolated PostgreSQL acceptance; real browser/mailbox recovery is not yet implemented.
 
 - [Nest validation](https://docs.nestjs.com/techniques/validation): DTO metadata, strict validation and Swagger mapped-type imports.
 - [TypeORM generation](https://typeorm.io/docs/migrations/generating/) and [setup](https://typeorm.io/docs/migrations/setup/): migration generation and explicit registration.

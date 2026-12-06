@@ -11,6 +11,7 @@ import {
 import {
   EmailVerifiedResponse,
   LoginAcceptedResponse,
+  PasswordResetResponse,
   RegistrationAcceptedResponse,
   VerificationRequestAcceptedResponse,
 } from "./dto/auth-response.dto.js";
@@ -21,7 +22,7 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  requestBody: "credentials" | "token" | "empty" | "none";
+  requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset";
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
@@ -30,7 +31,8 @@ export interface AuthEndpointPolicy {
   rateLimit?: RateLimitOptions;
   errors: readonly ErrorStatus[];
 }
-export type AuthOperation = "register" | "login" | "me" | "logout" | "verifyEmail" | "requestVerification";
+export type AuthOperation =
+  "register" | "login" | "me" | "logout" | "verifyEmail" | "requestVerification" | "confirmPasswordReset";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
@@ -128,6 +130,25 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
       windowMs: 60_000,
     },
     errors: [400, 401, 403, 413, 415, 429, 500, 503],
+  },
+  confirmPasswordReset: {
+    requestBody: "passwordReset",
+    cookie: "none",
+    path: "/auth/password-reset/confirm",
+    status: HttpStatus.OK,
+    summary: "Replace a forgotten password.",
+    description:
+      "Consumes valid reset proof, replaces the password, invalidates other reset links and revokes every session atomically. Account status and email verification are preserved.",
+    successDescription: "Password replaced. Sign in again to continue.",
+    response: PasswordResetResponse,
+    invalidInputMessage: "Invalid password reset input or link.",
+    rateLimitMessage: "Too many password reset attempts.",
+    rateLimit: {
+      key: "auth:password-reset:confirm",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 403, 413, 415, 429, 500, 503],
   },
 };
 

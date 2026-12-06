@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { ApiBody, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import { ApiCode, createSuccessResponse } from "../http/api-response.js";
 import { RateLimitGuard } from "../http/rate-limit.guard.js";
@@ -9,18 +9,22 @@ import {
   EMAIL_VERIFIED_MESSAGE,
   EmailVerifiedResponse,
   LoginAcceptedResponse,
+  PASSWORD_RESET_MESSAGE,
+  PasswordResetResponse,
   REGISTRATION_ACCEPTED_MESSAGE,
   RegistrationAcceptedResponse,
   VERIFICATION_REQUEST_ACCEPTED_MESSAGE,
   VerificationRequestAcceptedResponse,
 } from "./dto/auth-response.dto.js";
 import { LoginDto } from "./dto/login.dto.js";
+import { PasswordResetDto } from "./dto/password-reset.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { VerifyEmailDto } from "./dto/verify-email.dto.js";
 import { EmailVerificationService } from "./email-verification.service.js";
 import { SessionCookieService } from "./session-cookie.service.js";
 import { SessionGuard, type SessionRequest } from "./session.guard.js";
 import { AuthenticatedCaller } from "./session.service.js";
+import { PasswordResetService } from "./password-reset.service.js";
 
 @ApiTags("Authentication")
 @Controller("auth")
@@ -30,6 +34,7 @@ export class AuthController {
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(SessionCookieService) private readonly sessionCookie: SessionCookieService,
     @Inject(EmailVerificationService) private readonly emailVerificationService: EmailVerificationService,
+    @Inject(PasswordResetService) private readonly passwordResetService: PasswordResetService,
   ) {}
 
   @Post("register")
@@ -88,5 +93,15 @@ export class AuthController {
       code: ApiCode.ACCEPTED,
       message: VERIFICATION_REQUEST_ACCEPTED_MESSAGE,
     });
+  }
+
+  @Post("password-reset/confirm")
+  @AuthEndpoint("confirmPasswordReset")
+  @ApiBody({ type: PasswordResetDto })
+  async confirmPasswordReset(@Body() input: PasswordResetDto): Promise<PasswordResetResponse> {
+    const { token, password }: PasswordResetDto = input;
+    await this.passwordResetService.confirm(token, password);
+
+    return createSuccessResponse(null, { message: PASSWORD_RESET_MESSAGE });
   }
 }
