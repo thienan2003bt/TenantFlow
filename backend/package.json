@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "auth:session:cleanup": "npm run build && node --env-file=.env scripts/cleanup-sessions.mjs",
+    "auth:verification:cleanup": "npm run build && node --env-file=.env scripts/cleanup-verification-tokens.mjs",
     "build": "nest build",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:e2e && npm run test:hook && npm run test:tools && npm run build && node scripts/check-password-blocklist.mjs && node scripts/check-verification-template.mjs",
     "check:browser": "npm run test:db -- --browser",
@@ -32,7 +33,7 @@
     "test:hook": "node --test scripts/pre-commit.test.mjs",
     "test:blocklist:build": "npm run build && node scripts/check-password-blocklist.mjs",
     "test:db": "npm run build && node scripts/test-db.mjs",
-    "test:tools": "node --test scripts/auth-browser-check.test.mjs scripts/auth-browser-client.test.mjs scripts/browser-acceptance.test.mjs"
+    "test:tools": "node --test scripts/auth-browser-check.test.mjs scripts/auth-browser-client.test.mjs scripts/browser-acceptance.test.mjs scripts/cleanup-verification-tokens.test.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
