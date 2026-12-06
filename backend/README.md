@@ -1,7 +1,7 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes GET /, GET /health-check, POST /auth/register, POST /auth/login, GET /auth/me and POST /auth/logout.
+It exposes health, registration, login, caller, logout and email-verification request/confirmation routes.
 Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session.
 The health endpoint reports process liveness, not database readiness.
 
@@ -93,7 +93,7 @@ SMTP has a ten-second send deadline; delivery failure returns a safe 503 and ret
 The development/test adapter uses loopback SMTP port 1025; Mailpit's UI is http://127.0.0.1:8025.
 Standalone [inline-CSS HTML and text assets](src/mailer/templates/README.md) are CC0-dedicated and copied into dist.
 The button targets FRONTEND_VERIFICATION_URL (default http://localhost:3000/auth/verify-email) with #token=... .
-Use HTTPS outside loopback, without credentials, query or fragment in the configured base. The frontend page is not implemented yet.
+Use HTTPS outside loopback, without credentials, query or fragment in the configured base. The Next.js verification page is implemented.
 HTML hides the raw proof/technical timestamp; the link remains sensitive. No token/message content is logged.
 Real Mailpit delivery acceptance passed as developer-reported; see the coverage summary for evidence limits.
 
@@ -141,7 +141,7 @@ For isolated acceptance, run from backend/ in an interactive terminal:
 npm.cmd run check:browser
 ~~~
 
-The guarded harness builds the backend, runs the PostgreSQL suites and cleanup-command smoke checks, then keeps
+The guarded harness builds the backend, runs PostgreSQL suites and both retention-command smoke checks, then keeps
 its disposable database, compiled API on 14401 and check page on 3000 running. No development database is used.
 check:browser is the named alias for test:db -- --browser; run it once for combined database/browser acceptance.
 Wait for Server is running on http://localhost:14401 and Open http://localhost:3000 before opening the page.
@@ -160,7 +160,7 @@ Use a separate browser profile for test cookies; localhost cookies are shared ac
 
 6. Type stop and Enter in the harness terminal. EOF also stops acceptance; both owned children must close before container/storage cleanup.
 
-Success includes the PostgreSQL suite and both cleanup smoke checks passing, both page sequences reporting PASS, the Swagger
+Success includes PostgreSQL suites and both commands' success/failure smokes passing, both page sequences reporting PASS, the Swagger
 responses above, and the final Removed disposable PostgreSQL container and its test storage. message with exit code zero.
 If startup or a test fails, keep the first failure output, wait for cleanup and report that failure; do not substitute a development database.
 
@@ -176,25 +176,27 @@ That default targets port 14400 and writes test accounts/sessions to the API's c
 The page exposes registerAuth, loginAuth, readCaller, logoutAuth and browserCredentials for its console.
 Its HTML, CSS and browser JavaScript live in scripts/auth-browser-check/. The Node entry point serves only those fixed assets.
 Keep client assets out of the server script; their formatting and browser-global lint checks run with the backend checks.
-Keep the real frontend and Stack Auth separate. Stop local servers with Ctrl+C afterward; preserve PostgreSQL volumes.
+Run the real Next.js frontend separately from this check page. Stop owned servers afterward; preserve PostgreSQL volumes.
 See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
-## Session retention cleanup
+## Retention cleanup
 
 After verifying the host, port, database and user selected by backend/.env and shell overrides, run from backend/:
 
 ~~~powershell
 npm.cmd run auth:session:cleanup
+npm.cmd run auth:verification:cleanup
 ~~~
 
-The command builds the backend, loads backend/.env and uses the shared validated DataSource.
-Existing process environment variables take precedence. It does not apply migrations or start the HTTP application.
-Each invocation deletes at most 100 sessions invalid for at least seven days after the earliest idle expiry,
-absolute expiry or revocation. Exactly seven days qualifies; live and more recently invalid sessions remain.
-Selection locks eligible IDs with SKIP LOCKED, then deletion rechecks eligibility in the same transaction.
-Locked rows are skipped for a later invocation; a zero count does not prove no other eligible rows exist.
-The command prints the committed deletion count and closes its connection; failures produce a safe message and nonzero exit.
-Run additional batches deliberately. There is no scheduler, and authentication rejects invalid sessions without cleanup.
+Each command builds the backend, loads backend/.env and uses the shared validated DataSource; process variables take precedence.
+Neither applies migrations or starts HTTP. Each invocation deletes at most 100 rows invalid for at least seven days:
+sessions use the earliest idle expiry, absolute expiry or revocation; verification tokens use expiry or consumption, whichever came first.
+Exactly seven days qualifies; live/recently invalid rows remain. Recent token history still enforces the full issuance quota window.
+The transaction samples PostgreSQL time, selects IDs with FOR UPDATE SKIP LOCKED, then deletes with an eligibility recheck.
+Locked rows are skipped; zero does not prove that no eligible rows remain. Identity, credentials and other sessions are preserved.
+Commands close their connections and report committed counts; failures produce a safe message and nonzero exit.
+Run additional batches deliberately. Both commands are manual: no HTTP request or scheduler invokes them.
+Cleanup reclaims old records; authentication and verification reject invalid credentials/proof without it. Scheduling is separate work.
 
 ## Development checks
 
@@ -215,14 +217,13 @@ npm.cmd run test:db
 Skip this separate command when running check:browser, which already includes the same database suite.
 Agents must obtain explicit permission before executing either command, even for disposable targets.
 test:db builds the backend and creates a uniquely named PostgreSQL 17 container with independent settings and temporary storage.
-It checks real retention queries and the compiled cleanup entry point, including safe configuration failure.
+It checks real session/token retention queries and both compiled cleanup commands, including safe configuration failure.
 It removes the container on pass or failure. Never substitute a development database for this suite.
 The [coverage summary](../docs/planning/VALIDATION.md) explains what these results establish.
 
 Other useful commands:
 
 - npm.cmd run build: compile through Nest and copy assets.
-
 - npm.cmd run start:prod: run the compiled application after building.
 
 - npm.cmd run format: apply formatting; format:check verifies it.

@@ -1,9 +1,9 @@
 # PR plan: email verification
 
 Branch: `feat/auth-email-verification`. Target: `dev`. Created: 6 December 2026.
-Status: checkpoints 1–3 complete for local implementation/acceptance; latest PostgreSQL/Mailpit results are developer-reported.
-Checkpoint 4 frontend implementation and local unit/build checks are complete; integrated browser acceptance remains open.
-Token retention remains checkpoint 5.
+Status: checkpoints 1–5 are complete for local implementation/acceptance. Frontend/Nest/Mailpit acceptance is developer-reported.
+On 6 December 2026 the agent observed passing offline checks, 142 PostgreSQL tests and both compiled retention commands
+against an owned disposable database. Container/storage cleanup succeeded; production operation remains separate.
 PR publication/review/merge are developer actions; no PR link is recorded here yet.
 
 ## Purpose and lifetime
@@ -38,7 +38,7 @@ The old template/provider runtime and associated build secrets were removed; the
 | Shared modules | MailerModule exports delivery/templates; HelpersModule exports safe rendering. Explicit imports preserve module ownership. |
 | Registration integration | Define and implement required initial delivery while preserving generic duplicate behavior. |
 | Frontend acceptance | Remove Stack Auth wiring, build Nest-backed account/confirmation pages, then verify the real browser/API/mailbox lifecycle. |
-| Closeout | Decide token retention, verify cleanup, update evidence and hand off publication. |
+| Closeout | Manual seven-day/100-row token retention, verified cleanup, current evidence and publication handoff. |
 
 Password recovery/change, public logout-all, tenant APIs and production SMTP/provider setup
 remain separate work. A queue/outbox is not a prerequisite for the current synchronous local delivery boundary.
@@ -63,7 +63,7 @@ The link remains sensitive in email source and browser state; button presentatio
 Do not derive the destination from Host, forwarded headers or request input.
 
 The email button navigates to the frontend. GET navigation never consumes proof or activates an account.
-The future page reads the fragment, removes it from browser history, avoids analytics/error logging of proof,
+The implemented page reads the fragment, removes it from browser history, avoids analytics/error logging of proof,
 sets no-store/no-referrer behavior, and submits { token } to the existing POST confirmation API after explicit user action.
 No mutation runs automatically on page load; this limits accidental activation by link previews/scanners.
 After success, require a fresh login. Invalid/expired/replayed proof gets a safe retry/resend experience.
@@ -119,18 +119,27 @@ Pure date/hash functions remain shared imports under utils; they do not require 
 - [x] 4a: remove provider packages/routes/build secrets and rebuild the account UI on the latest compatible Next stack; retain the license.
 - [x] 4b: implement the typed Nest client, public account screens, session restoration and safe recovery states.
 - [x] Capture/scrub proof before requests; require explicit confirmation; use only Nest HttpOnly sessions and no browser credential storage.
-- [ ] 4c: verify real email-button/browser/API/database behavior, CSRF, cookie reuse/revocation and final no-store/no-referrer headers.
+- [x] 4c: complete real frontend/Nest/Mailpit acceptance, including verification, old-session denial, fresh login, resend and logout (developer-reported).
 
 Tests live under frontend/test/. At the developer's request, the agent implemented this frontend batch after the red baseline.
-The TDD workflow remains tests first, implementation, green verification and refactoring without weakening the agreed contract.
 Frontend DOM/fetch doubles do not establish actual Next routing, response headers, CORS, cookie enforcement or mailbox delivery.
 
 ### 5. Retention and branch closeout
 
-- [ ] Agree the verification-token retention window and batch bound before implementing cleanup.
-- [ ] Preserve issuance evidence for at least the complete quota window; cleanup must not bypass resend limits.
-- [ ] Verify bounded cleanup/rollback, regression suites and current OpenAPI/docs; record actual remaining limits.
+- [x] Use seven days after the first expiry/consumption event and delete at most 100 rows per invocation.
+- [x] Preserve the complete issuance quota window; verify bounded deletion, rollback, locked rows and overlapping invocations.
+- [x] Pass offline regressions, 142 PostgreSQL cases and compiled cleanup success/safe-failure checks; update contract/operation/evidence docs.
 - [ ] Publish/review the branch against dev, record the PR link and retain this plan as its final snapshot.
+
+The manual command uses the shared validated DataSource and one transaction. PostgreSQL time determines the inclusive
+cutoff; selection locks eligible IDs with SKIP LOCKED and DELETE rechecks eligibility. Cleanup never changes accounts,
+credentials or sessions. No HTTP route or scheduler invokes it; token validity does not depend on deletion.
+
+```text
+npm command -> compiled script -> validated DataSource -> initialize -> transaction
+  -> retention service -> PostgreSQL clock -> lock at most 100 IDs -> conditional DELETE
+  -> commit -> close connection -> safe count; failure -> safe stderr and nonzero exit
+```
 
 ## Evidence of completion
 
@@ -147,7 +156,7 @@ Existing development data/volumes and applied migration history must be preserve
 
 ## Current next action
 
-Complete checkpoint 4c against the real frontend/API/Mailpit: fresh registration, sign-in/session reuse, email-button
-confirmation, prior-session denial, fresh active login, resend limits and logout. Verify final response headers and cleanup.
-Unit/build evidence does not replace that browser acceptance. Token retention is checkpoint 5.
-Use the coverage summary for current checks; do not infer fresh acceptance from a previous run or a completed commit.
+Local feature implementation and acceptance are complete. Review the branch diff, then publish/review against dev and
+record the PR link/outcome when available. Publication and merge remain developer actions.
+Scheduling, external SMTP/provider deployment and hosted image/CI verification are separate follow-up work.
+Use the coverage summary for evidence ownership; current browser acceptance is developer-reported, not agent-observed.

@@ -8,7 +8,7 @@ The [backend guide](../../backend/README.md) owns commands and the
 
 Use application-owned identity, Nest/Express, TypeORM repositories/Data Mapper and PostgreSQL.
 [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns the stack decision.
-The frontend still uses Stack Auth; its replacement is a separate integration.
+The application-owned Next.js frontend uses Nest authentication and HttpOnly sessions; Stack Auth has been removed.
 
 The [SRS](TenantFlow-SRS.md#24-canonical-release-boundaries) owns product scope and tenant rules.
 Global identity does not grant tenant access. Every tenant-owned read/write must check membership and permission,
@@ -204,10 +204,18 @@ Older links remain valid until expiry or activation. Original CC0 HTML/text asse
 Use the server-owned FRONTEND_VERIFICATION_URL, never a request-provided destination or Host header.
 Require absolute HTTPS, or loopback HTTP, without credentials/query/fragment; append proof as #token=... .
 The HTML shows friendly expiry guidance rather than raw proof or an ISO timestamp. The link remains sensitive.
-The future frontend removes the fragment before analytics, uses no-store/no-referrer and confirms through explicit-user-action POST.
-GET navigation/page loading must not consume proof. The frontend destination page remains a separate checkpoint.
+The frontend removes the fragment before requests, uses no-store/no-referrer and confirms through explicit-user-action POST.
+GET navigation/page loading must not consume proof. Nest remains the only identity authority.
 Registration reuses this issuance policy for newly created accounts. Authenticated resend retains safe 503 delivery errors;
 registration handles known post-creation verification failures as generic acceptance. Neither operation activates an account.
+
+### Verification-token retention
+
+The developer-invoked cleanup deletes at most 100 tokens per transaction once expiry or consumption is at least seven days old.
+Use the first invalidating event and PostgreSQL time; exact cutoff equality qualifies. Preserve live/recently invalid proof
+and the complete rolling-hour issuance history. Selection locks token IDs with SKIP LOCKED; deletion rechecks eligibility
+through the same transaction manager. Rollback restores rows. Do not change users, credentials or sessions.
+Cleanup is independent of proof validity and is not triggered by HTTP or a scheduler.
 
 ### Minimal auth persistence mapping
 

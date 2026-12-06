@@ -1,7 +1,7 @@
 # Session authentication overview
 
 The backend owns local accounts and credentials. The application-owned Next.js account UI uses Nest directly.
-The old template/provider integration was removed. Frontend unit/build checks pass; fresh integrated browser acceptance remains open.
+The old template/provider integration was removed. Frontend unit/build checks pass; integrated acceptance is developer-reported passed.
 This page explains the current structure. The explicitly requested [PR plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md) tracks the login/session work.
 
 ## Current behavior
@@ -23,7 +23,7 @@ Internal eligibility changes revoke all sessions atomically. Checkpoints 1–5 a
 The compiled backend passed real browser and Swagger login/me/logout checks against disposable PostgreSQL.
 Retention cleanup deletes at most 100 eligible sessions per developer invocation after seven days of invalidity.
 It skips locked rows and rechecks eligibility within the same transaction; authentication does not depend on cleanup.
-Publication and merge remain developer actions. This does not establish frontend integration or production readiness.
+Publication and merge remain developer actions. Production readiness is separate from local acceptance.
 The accepted behavior is defined in the
 [auth contract](requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract).
 
@@ -57,8 +57,11 @@ It locks/rechecks the caller, enforces quota, inserts digest-only proof and comm
 MailerModule renders through HelpersModule and awaits bounded SMTP delivery; the shared filter maps failures safely.
 Public confirmation validates proof and atomically consumes it, activates the pending user and revokes prior sessions.
 Registration reuses this issuance flow only for newly created accounts. Checkpoint 3 PostgreSQL and real SMTP acceptance
-passed as developer-reported. Checkpoint 4 now implements register/login/verification/resend/account/logout UI;
-real integrated browser acceptance and token retention remain open.
+passed as developer-reported. Checkpoint 4 implements register/login/verification/resend/account/logout UI;
+the developer reports the real frontend/Nest/Mailpit lifecycle passed, including old-session denial and fresh login.
+EmailVerificationTokenRetentionService deletes at most 100 token rows invalid for seven days per manual invocation.
+Its script uses the shared DataSource, a caller-owned transaction and PostgreSQL time; it never starts the HTTP application.
+Expiry/consumption validation works independently of cleanup. See the coverage summary for current retention evidence.
 
 ## Reading order
 
