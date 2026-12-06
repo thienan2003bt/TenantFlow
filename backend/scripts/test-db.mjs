@@ -146,6 +146,42 @@ try {
       throw new Error("Session-cleanup failure smoke check did not fail safely.");
     }
     console.log("Compiled session-cleanup success and safe-failure smoke checks passed.");
+    const verificationCleanup = spawnSync(
+      process.execPath,
+      [resolve(backend, "scripts/cleanup-verification-tokens.mjs")],
+      cleanupOptions,
+    );
+    const verificationCount =
+      /^Deleted (\d+) verification token\(s\) beyond the seven-day retention period\.\r?\n$/.exec(
+        verificationCleanup.stdout ?? "",
+      );
+    if (
+      verificationCleanup.error ||
+      verificationCleanup.status !== 0 ||
+      !verificationCount ||
+      Number(verificationCount[1]) > 100 ||
+      verificationCleanup.stderr !== ""
+    ) {
+      throw new Error("Compiled verification-token cleanup smoke check failed against the disposable database.");
+    }
+    const invalidVerificationCleanup = spawnSync(
+      process.execPath,
+      [resolve(backend, "scripts/cleanup-verification-tokens.mjs")],
+      {
+        ...cleanupOptions,
+        env: { ...cleanupEnv, DB_PORT: "0", DB_PASSWORD: "verification-cleanup-smoke-secret" },
+      },
+    );
+    if (
+      invalidVerificationCleanup.error ||
+      invalidVerificationCleanup.status !== 1 ||
+      invalidVerificationCleanup.stdout !== "" ||
+      invalidVerificationCleanup.stderr !==
+        "Verification token cleanup command failed. Check the database configuration and availability.\n"
+    ) {
+      throw new Error("Verification-token cleanup failure smoke check did not fail safely.");
+    }
+    console.log("Compiled verification-token cleanup success and safe-failure smoke checks passed.");
   } finally {
     clearTimeout(watchdog);
   }

@@ -5,13 +5,54 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Auth contract verification on 5 December 2026 passed typecheck, lint, formatting, 326 unit tests,
-67 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
-All 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks passed; the disposable container and storage were removed.
-These results describe the reviewed code, not every environment where it may be run.
+On 6 December 2026 the agent observed passing typecheck, lint, formatting, 457 unit tests, 107 HTTP checks,
+seven hook checks, 30 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
+The checkpoint 3 initial-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
+account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
+HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-The developer separately reported passing earlier manual isolated-schema checks.
-Keep that report distinct from automated evidence.
+With explicit permission, the agent also observed all 142 PostgreSQL tests passing across 14 suites on 6 December 2026.
+This includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
+recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.
+Both compiled session/token cleanup commands passed against the owned PostgreSQL 17 target, including safe configuration
+failure with nonzero exit and no secret leakage. The harness removed its container and temporary storage successfully.
+The developer reported checkpoint 3 real registration-to-Mailpit acceptance, including duplicate suppression and recovery.
+No retained database or user mailbox was accessed by the agent for this update.
+
+Checkpoint 2 database and real Mailpit delivery/content, cooldown and cleanup acceptance were developer-reported
+before these registration changes. Earlier checkpoint 1 database acceptance was also developer-reported.
+Keep those earlier reports separate from the developer-reported checkpoint 3 acceptance above.
+
+Issuance cases cover authenticated caller selection, account rechecks, newest-token cooldown, exact rolling-hour boundaries,
+concurrent issuance/confirmation, commit rollback and retention of proof after uncertain delivery failure.
+SMTP is doubled in the workflow/database tests. Shared module injection, URL configuration/fragment proof and escaped rendering
+have unit coverage. Mail-adapter tests verify HTML/text content, bounded waits,
+environment restrictions and safe failure propagation; they do not establish real Mailpit or external inbox delivery.
+
+The original standalone HTML/text email assets are CC0-dedicated. The earlier token-display version had desktop (760 px)
+and mobile (375 px) static previews without horizontal overflow. The new button version has automated content/link coverage;
+the developer reported checking the delivered button email in Mailpit. Fresh standalone previews were not rerun.
+The configured frontend destination page is implemented; the developer reported passing real frontend/Nest/Mailpit acceptance.
+This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
+The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
+
+## Frontend account UI
+
+The existing Next.js 16.5/React 19.3 account app previously passed 103 frontend Vitest cases, route type generation, TypeScript,
+Next ESLint and formatting. Its optimized Turbopack production build passed without provider keys or external font requests.
+Compiled smoke checks verify register/login/verification/account routes are dynamic and the standalone Docker entry point exists.
+A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;
+the updated Docker image build and hosted workflow have not been executed here.
+
+The TDD red baseline preceded implementation. Added regressions reproduced UTF-16 truncation of a valid 128-code-point
+password before the form limit was corrected. Coverage includes exact passwords, safe envelopes, duplicate submissions,
+proof capture/scrubbing, StrictMode, retry timing, abort cleanup, session restoration and logout failure preservation.
+Provider-removal checks cover manifests, runtime source and public build/deployment configuration.
+
+DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
+or the real email-button/browser/API/mailbox lifecycle. The developer reported checkpoint 4c acceptance passed, including
+verification, old-session denial, fresh login, resend and logout. This report is distinct from agent-observed automated evidence.
+Frontend checks and real browser/mailbox acceptance were not rerun during retention closeout; no acceptance servers were started.
 
 ## Automated checks
 
@@ -69,15 +110,23 @@ Synthetic operation/commit failures verify renewal and logout rollback and prese
 Logout checks cover durable revocation, repeated/anonymous requests, input rejection and independent sessions.
 Controlled lock barriers verify logout/renewal and login/eligibility overlap in both orders.
 Account-state tests verify atomic revocation, terminal deletion and no session revival after fixture reactivation.
-The database cases are split across nine suites under backend/test/database/, with fixtures and service doubles in its support/ folder.
+Database cases live under backend/test/database/, with fixtures and service doubles in its support/ folder.
 
-Retention tests cover millisecond boundaries around seven days for expiry/revocation, earliest-event selection,
+Session-retention tests cover millisecond boundaries around seven days for expiry/revocation, earliest-event selection,
 live-row preservation, the 100-row limit, locked candidates, committed deadline changes and disjoint overlapping batches.
 A controlled same-transaction fixture change verifies the delete's defensive eligibility recheck; it does not model valid renewal of expired sessions.
 Rollback restores deleted rows, and invalid credentials remain rejected without cleanup.
 The database clock helper is controlled for exact boundaries; deletion and locking execute against real PostgreSQL.
 The harness builds the backend and runs the compiled cleanup entry point against its own database settings.
 It also checks nonzero exit and a secret-free failure message for invalid configuration, without connecting.
+
+Verification-token retention cases cover inclusive seven-day expiry/consumption boundaries, first-event selection,
+live/recently invalid rows, repeated batches, the 100-row limit, identity/session preservation and multiple accounts.
+Real SQL exercises SKIP LOCKED, disjoint overlapping batches, defensive eligibility rechecks and caller rollback.
+Recently consumed proof remains in rolling-hour quota history, while invalid proof remains rejected without deletion.
+The PostgreSQL clock helper is controlled for exact boundaries; real compiled-command smoke uses the database clock.
+Eight unit cases cover empty selection, actual affected count, clock/selection/delete failures and one database time sample.
+Eight CLI tooling cases cover success, zero, initialization/partial-initialization/cleanup/commit/teardown failures and argument rejection.
 
 An integrated HTTP/PostgreSQL case covers registration, two independent sessions, caller reads, current-session logout,
 replayed-cookie denial and repeated logout while preserving the other session, user and credential.
@@ -104,12 +153,12 @@ The harness's stop command removed its owned API/check-page processes, container
 
 Earlier checkpoint 2 browser/Swagger and checkpoint 3 browser acceptance were developer-reported.
 Keep those reports distinct from this agent-observed integrated acceptance.
-Checkpoints 1–5 are complete for local implementation and acceptance. PR publication, review and merge remain developer actions.
-Hosted backend CI, frontend integration and production operation are unverified. The CI workflow now configures a path-filtered
+Login/session and email-verification checkpoints 1–5 are complete for local implementation and acceptance.
+PR publication, review and merge remain developer actions. Hosted backend CI and production operation are unverified. The CI workflow now configures a path-filtered
 Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run the PostgreSQL suite or real browser acceptance.
 This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
 Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
-Stack Auth frontend screens do not establish that the Nest endpoints work.
+Live frontend/Nest/Mailpit acceptance is developer-reported; DOM/fetch doubles alone do not establish that integration.
 
 ## Historical context
 

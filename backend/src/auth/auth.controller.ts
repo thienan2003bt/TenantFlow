@@ -6,12 +6,18 @@ import { RateLimitGuard } from "../http/rate-limit.guard.js";
 import { AuthEndpoint } from "./auth-endpoint.js";
 import { AuthService, type LoginResult } from "./auth.service.js";
 import {
+  EMAIL_VERIFIED_MESSAGE,
+  EmailVerifiedResponse,
   LoginAcceptedResponse,
   REGISTRATION_ACCEPTED_MESSAGE,
   RegistrationAcceptedResponse,
+  VERIFICATION_REQUEST_ACCEPTED_MESSAGE,
+  VerificationRequestAcceptedResponse,
 } from "./dto/auth-response.dto.js";
 import { LoginDto } from "./dto/login.dto.js";
 import { RegisterDto } from "./dto/register.dto.js";
+import { VerifyEmailDto } from "./dto/verify-email.dto.js";
+import { EmailVerificationService } from "./email-verification.service.js";
 import { SessionCookieService } from "./session-cookie.service.js";
 import { SessionGuard, type SessionRequest } from "./session.guard.js";
 import { AuthenticatedCaller } from "./session.service.js";
@@ -23,6 +29,7 @@ export class AuthController {
   constructor(
     @Inject(AuthService) private readonly authService: AuthService,
     @Inject(SessionCookieService) private readonly sessionCookie: SessionCookieService,
+    @Inject(EmailVerificationService) private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
   @Post("register")
@@ -58,5 +65,28 @@ export class AuthController {
 
     await this.authService.logout(credential);
     this.sessionCookie.clear(response);
+  }
+
+  @Post("email-verification/confirm")
+  @AuthEndpoint("verifyEmail")
+  async verifyEmail(@Body() input: VerifyEmailDto): Promise<EmailVerifiedResponse> {
+    await this.authService.verifyEmail(input.token);
+    return createSuccessResponse(null, { message: EMAIL_VERIFIED_MESSAGE });
+  }
+
+  @Post("email-verification/request")
+  @AuthEndpoint("requestVerification")
+  @UseGuards(SessionGuard)
+  async requestVerification(@Req() request: SessionRequest): Promise<VerificationRequestAcceptedResponse> {
+    const caller: AuthenticatedCaller | undefined = request.caller;
+    if (caller === undefined) {
+      throw new UnauthorizedException();
+    }
+
+    await this.emailVerificationService.request(caller.user.id);
+    return createSuccessResponse(null, {
+      code: ApiCode.ACCEPTED,
+      message: VERIFICATION_REQUEST_ACCEPTED_MESSAGE,
+    });
   }
 }

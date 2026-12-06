@@ -2,8 +2,10 @@ import { Environment } from "@enums/environment.enum.ts";
 import { plainToInstance, Type } from "class-transformer";
 import { IsEnum, IsInt, Max, Min, validateSync, ValidationError } from "class-validator";
 import { DatabaseEnvironment } from "../database/database.validation.js";
+import { DEFAULT_FRONTEND_VERIFICATION_URL, normalizeFrontendVerificationUrl } from "./frontend-verification.config.js";
 
 class EnvironmentVariables extends DatabaseEnvironment {
+  FRONTEND_VERIFICATION_URL: string;
   @IsEnum(Environment)
   NODE_ENV: Environment;
 
@@ -28,5 +30,8 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
     throw new Error(errorMessage);
   }
 
+  validatedConfig.FRONTEND_VERIFICATION_URL = normalizeFrontendVerificationUrl(
+    config.FRONTEND_VERIFICATION_URL ?? DEFAULT_FRONTEND_VERIFICATION_URL,
+  );
   return validatedConfig;
 }

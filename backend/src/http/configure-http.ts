@@ -2,18 +2,17 @@ import { BadRequestException, UnsupportedMediaTypeException, type NestApplicatio
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { NextFunction, Request, Response } from "express";
 import { IncomingMessage } from "node:http";
-import { AUTH_ENDPOINTS, findAuthEndpointPolicy } from "../auth/auth-endpoint.js";
+import { findAuthEndpointPolicy } from "../auth/auth-endpoint.js";
 import { RequestExceptionFilter } from "./request-exception.filter.js";
 
 export const LOCAL_LISTENER_HOST: string = "127.0.0.1";
 export const FRONTEND_ORIGIN: string = "http://localhost:3000";
 export const httpApplicationOptions: NestApplicationOptions = { bodyParser: false };
 
-/** Identifies the logout route using the shared auth path policy. */
-function isLogoutRequest(request: IncomingMessage): boolean {
+/** Identifies auth operations that accept no payload or an empty JSON object. */
+function isEmptyBodyRequest(request: IncomingMessage): boolean {
   const path: string = (request.url ?? "").split("?")[0];
-
-  return request.method === "POST" && findAuthEndpointPolicy(path)?.path === AUTH_ENDPOINTS.logout.path;
+  return request.method === "POST" && findAuthEndpointPolicy(path)?.requestBody === "empty";
 }
 
 export function configureHttpApplication(app: NestExpressApplication): void {
@@ -52,9 +51,9 @@ export function configureHttpApplication(app: NestExpressApplication): void {
     const mediaType: string | undefined = request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
     const encoding: string = (request.headers["content-encoding"] ?? "identity").trim().toLowerCase();
 
-    const emptyLogoutCandidate: boolean = isLogoutRequest(request) && request.headers["content-type"] === undefined;
+    const emptyBodyCandidates: boolean = isEmptyBodyRequest(request) && request.headers["content-type"] === undefined;
 
-    if (encoding !== "identity" || (mediaType !== "application/json" && emptyLogoutCandidate === false)) {
+    if (encoding !== "identity" || (mediaType !== "application/json" && emptyBodyCandidates === false)) {
       next(new UnsupportedMediaTypeException());
       return;
     }
@@ -65,7 +64,7 @@ export function configureHttpApplication(app: NestExpressApplication): void {
   // Read untyped logout payloads so nonempty bodies cannot bypass validation.
   app.useBodyParser("raw", {
     type: (request: IncomingMessage): boolean =>
-      isLogoutRequest(request) && request.headers["content-type"] === undefined,
+      isEmptyBodyRequest(request) && request.headers["content-type"] === undefined,
     limit: 16_384,
     inflate: false,
   });
@@ -74,7 +73,7 @@ export function configureHttpApplication(app: NestExpressApplication): void {
 
   // Logout-request middleware
   app.use((request: Request, _response: Response, next: NextFunction): void => {
-    if (isLogoutRequest(request) === false) {
+    if (isEmptyBodyRequest(request) === false) {
       next();
       return;
     }

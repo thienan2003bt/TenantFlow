@@ -13,6 +13,11 @@ Name functions and methods with verbs describing their action; use nouns for var
 Keep conventional Nest decorator names. Put reusable, feature-independent operations in backend/src/utils/.
 Keep database queries and auth policy with their owning database/feature code.
 
+Import MailerModule where mail delivery/templates are needed; it exports MailerService and MailTemplateService.
+MailerService accepts prepared messages and owns transport; MailTemplateService owns presentation/assets.
+HelpersModule exports TemplateRendererService for escaped interpolation. These modules do not import AuthModule or become global.
+Auth retains recipient selection, verification links, token policy, limits and transactions. Pure date/hash/URL functions need no DI wrapper.
+
 - Middleware: early transport checks and request context.
 
 - Guard: admission, authentication or authorization.

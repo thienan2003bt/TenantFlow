@@ -8,6 +8,10 @@
       {
         "include": "auth/password/data/password-blocklist/**/*",
         "watchAssets": true
+      },
+      {
+        "include": "mailer/templates/**/*",
+        "watchAssets": true
       }
     ]
   },

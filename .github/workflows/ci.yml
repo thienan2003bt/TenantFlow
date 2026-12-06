@@ -95,11 +95,6 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    env:
-      NEXT_PUBLIC_STACK_PROJECT_ID: configuration-check
-      NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: configuration-check
-      STACK_SECRET_SERVER_KEY: configuration-check
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -137,22 +132,15 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Build
-        run: npm run build
-        env:
-          NEXT_PUBLIC_STACK_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_STACK_PROJECT_ID }}
-          NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: ${{ secrets.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY }}
-          STACK_SECRET_SERVER_KEY: ${{ secrets.STACK_SECRET_SERVER_KEY }}
+      - name: Check Types, Lint, Tests and Build
+        run: npm run check
 
   docker:
     name: Docker Build
@@ -165,11 +153,6 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    env:
-      NEXT_PUBLIC_STACK_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_STACK_PROJECT_ID }}
-      NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: ${{ secrets.NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY }}
-      STACK_SECRET_SERVER_KEY: ${{ secrets.STACK_SECRET_SERVER_KEY }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -177,9 +160,7 @@ jobs:
       - name: Build Frontend Docker Image
         run: |
           docker build \
-            --build-arg NEXT_PUBLIC_STACK_PROJECT_ID \
-            --build-arg NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY \
-            --secret id=stack_secret_server_key,env=STACK_SECRET_SERVER_KEY \
+            --build-arg NEXT_PUBLIC_API_ORIGIN=http://localhost:14400 \
             -t tenantflow-frontend:ci \
             ./frontend
 
@@ -187,9 +168,6 @@ jobs:
         run: |
           docker run -d --name tenantflow-frontend-ci \
             -p 127.0.0.1:3137:3000 \
-            -e NEXT_PUBLIC_STACK_PROJECT_ID \
-            -e NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY \
-            -e STACK_SECRET_SERVER_KEY \
             tenantflow-frontend:ci
 
       - name: Smoke Check Frontend Image

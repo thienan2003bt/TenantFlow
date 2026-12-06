@@ -8,7 +8,12 @@ import {
   buildAuthSuccessDocumentation,
   type AuthEndpointDecorator,
 } from "./auth-endpoint.documentation.js";
-import { LoginAcceptedResponse, RegistrationAcceptedResponse } from "./dto/auth-response.dto.js";
+import {
+  EmailVerifiedResponse,
+  LoginAcceptedResponse,
+  RegistrationAcceptedResponse,
+  VerificationRequestAcceptedResponse,
+} from "./dto/auth-response.dto.js";
 
 export interface AuthEndpointPolicy {
   path: string;
@@ -16,7 +21,7 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  requestBody: "credentials" | "empty" | "none";
+  requestBody: "credentials" | "token" | "empty" | "none";
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
@@ -25,7 +30,7 @@ export interface AuthEndpointPolicy {
   rateLimit?: RateLimitOptions;
   errors: readonly ErrorStatus[];
 }
-export type AuthOperation = "register" | "login" | "me" | "logout";
+export type AuthOperation = "register" | "login" | "me" | "logout" | "verifyEmail" | "requestVerification";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
@@ -35,7 +40,7 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     status: HttpStatus.ACCEPTED,
     summary: "Request local account registration",
     description:
-      "Creates a pending account atomically. New and duplicate canonical emails receive the same response; duplicates preserve credentials. No session or email is issued. Only email and password fields are accepted.",
+      "Creates a pending account atomically. New and duplicate canonical emails receive the same response; duplicates preserve credentials. No session is issued. New accounts attempt verification delivery after commit; duplicates send no email. Acceptance does not promise delivery. Only email and password fields are accepted.",
     successDescription: "Registration accepted, including an existing canonical email.",
     response: RegistrationAcceptedResponse,
     invalidInputMessage: "Invalid registration input.",
@@ -85,6 +90,45 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     rateLimitMessage: "Too many requests.",
     errors: [400, 403, 413, 415, 500, 503],
   },
+  verifyEmail: {
+    requestBody: "token",
+    cookie: "none",
+    path: "/auth/email-verification/confirm",
+    status: HttpStatus.OK,
+    summary: "Confirm ownership of an account email",
+    description:
+      "Consumes a valid verification token and activates its pending account atomically. Revokes existing sessions. No session is required or issued.",
+    successDescription: "Email verified. Sign in again to continue.",
+    response: EmailVerifiedResponse,
+    invalidInputMessage: "Invalid or expired verification link.",
+    rateLimitMessage: "Too many verification attempts.",
+    rateLimit: {
+      key: "auth:email-verification:confirm",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 403, 413, 415, 429, 500, 503],
+  },
+  requestVerification: {
+    unauthorizedResponse: AUTH_REQUIRED_RESPONSE,
+    requestBody: "empty",
+    cookie: "issue",
+    path: "/auth/email-verification/request",
+    status: HttpStatus.ACCEPTED,
+    summary: "Request an email verification message",
+    description:
+      "Uses the authenticated account's stored email. Issues a verification token for an eligible pending account, subject to account limits. Repeated or unnecessary requests receive the same accepted response.",
+    successDescription: "Verification request accepted.",
+    response: VerificationRequestAcceptedResponse,
+    invalidInputMessage: "Invalid verification request.",
+    rateLimitMessage: "Too many verification requests.",
+    rateLimit: {
+      key: "auth:email-verification:request",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 401, 403, 413, 415, 429, 500, 503],
+  },
 };
 
 export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undefined {
@@ -104,7 +148,7 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
     ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
   ];
 
-  if (operation === "me") {
+  if (["me", "requestVerification"].includes(operation) === true) {
     decorators.push(ApiCookieAuth("session"));
   }
 

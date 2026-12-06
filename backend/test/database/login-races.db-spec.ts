@@ -43,6 +43,7 @@ describe("Login credential and eligibility races with isolated PostgreSQL", () =
         controlledPasswords,
         new SessionService(),
         database.dataSource,
+        database.verification,
       );
       const outcome: Promise<PromiseSettledResult<LoginResult>> = Promise.allSettled([
         controlled.login(LoginDto.fromUnknown({ email: input.email, password })),

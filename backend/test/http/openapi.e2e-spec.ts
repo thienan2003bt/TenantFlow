@@ -13,6 +13,8 @@ import { configureOpenApi } from "../../src/http/configure-openapi.js";
 
 const EXPECTED_SORTED_PATHS: string[] = [
   "/",
+  "/auth/email-verification/confirm",
+  "/auth/email-verification/request",
   "/auth/login",
   "/auth/logout",
   "/auth/me",
@@ -152,6 +154,55 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     }
     expect(document.components.schemas.AuthUserResponse.properties).not.toHaveProperty("passwordHash");
     expect(document.components.schemas).not.toHaveProperty("User");
+
+    // Email-verification confirmation operation
+    const verificationOperation: request.Response["body"] = document.paths["/auth/email-verification/confirm"].post;
+    expect(verificationOperation.security).toBeUndefined();
+    expect(verificationOperation.requestBody.content["application/json"].schema).toEqual({
+      $ref: "#/components/schemas/VerifyEmailDto",
+    });
+    const verificationSchema: request.Response["body"] = document.components.schemas.VerifyEmailDto;
+    expect(verificationSchema.required).toEqual(["token"]);
+    expect(verificationSchema.additionalProperties).toBe(false);
+    expect(verificationSchema.properties.token).toMatchObject({
+      type: "string",
+      minLength: 43,
+      maxLength: 43,
+      pattern: "^[A-Za-z0-9_-]{43}$",
+    });
+    expect(Object.keys(verificationOperation.responses).sort()).toEqual([
+      "200",
+      "400",
+      "403",
+      "413",
+      "415",
+      "429",
+      "500",
+      "503",
+    ]);
+    expect(verificationOperation.responses[200].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/EmailVerifiedResponse",
+    );
+    expect(verificationOperation.responses[200].headers["Set-Cookie"]).toBeUndefined();
+    expect(verificationOperation.responses[200].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
+    expect(document.components.schemas.EmailVerifiedResponse.properties.code.enum).toEqual([ApiCode.OK]);
+    expect(document.components.schemas.EmailVerifiedResponse.properties.data.enum).toEqual([null]);
+
+    // Authenticated verification issuance
+    const requestOperation: request.Response["body"] = document.paths["/auth/email-verification/request"].post;
+    expect(requestOperation.security).toEqual([{ session: [] }]);
+    expect(requestOperation.requestBody.required).toBe(false);
+    expect(requestOperation.requestBody.content["application/json"].schema).toMatchObject({
+      additionalProperties: false,
+      maxProperties: 0,
+    });
+    expect(requestOperation.responses[202].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/VerificationRequestAcceptedResponse",
+    );
+    expect(document.components.schemas.VerificationRequestAcceptedResponse.properties.code.enum).toEqual([
+      ApiCode.ACCEPTED,
+    ]);
+    expect(requestOperation.responses[401].content["application/json"].example.code).toBe(ApiCode.AUTH_REQUIRED);
 
     // Auth-logout operation
     const logoutOperation: request.Response["body"] = document.paths["/auth/logout"].post;

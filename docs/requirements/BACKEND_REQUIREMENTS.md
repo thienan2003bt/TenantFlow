@@ -1,7 +1,6 @@
 # Backend requirements
 
 This document defines the accepted backend contract, not a list of completed features.
-Registration is implemented; login/session routes remain design requirements.
 The [backend guide](../../backend/README.md) owns commands and the
 [coverage summary](../planning/VALIDATION.md) owns verification evidence.
 
@@ -9,7 +8,7 @@ The [backend guide](../../backend/README.md) owns commands and the
 
 Use application-owned identity, Nest/Express, TypeORM repositories/Data Mapper and PostgreSQL.
 [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns the stack decision.
-The frontend still uses Stack Auth; its replacement is a separate integration.
+The application-owned Next.js frontend uses Nest authentication and HttpOnly sessions; Stack Auth has been removed.
 
 The [SRS](TenantFlow-SRS.md#24-canonical-release-boundaries) owns product scope and tenant rules.
 Global identity does not grant tenant access. Every tenant-owned read/write must check membership and permission,
@@ -76,6 +75,11 @@ Create the user and credential atomically, with pending_verification status and 
 Validate and blocklist-check duplicate requests too, and hash before opening the transaction.
 Valid new/duplicate input receives the same generic 202 without IDs, credentials or email-delivery claims.
 Duplicates must not change existing credentials. Database uniqueness resolves concurrent identity conflicts.
+Only newly created accounts attempt initial verification after the user/credential transaction commits.
+Duplicates, including pending accounts, send no email; existing pending users use login and authenticated resend.
+Initial delivery reuses the existing account issuance limits. Known verification persistence/SMTP failures after account commit
+preserve generic 202 and committed state; emit only a fixed safe operational warning, without dependency details.
+Account-creation database failures retain their existing error contract. Unexpected failures reach the safe global filter.
 
 Statuses are active, inactive, pending_verification, frozen and deleted.
 Correct credentials may establish a restricted pending-verification session for caller read/logout.
@@ -163,10 +167,60 @@ Login verifies either the stored hash or a maintained dummy hash for an unknown 
 Return generic credential/eligibility denial without promising identical timing.
 Input, throttling and persistence failures remain distinguishable.
 
+### Email verification confirmation
+
+POST /auth/email-verification/confirm accepts only a token string in a JSON object, without requiring a session.
+Use canonical base64url encoding of 32 random bytes; preserve the exact 43-character token and store only its SHA-256 digest.
+Admit ten attempts per socket IP per minute before DTO validation, using an independent route bucket.
+Existing CSRF, media/body limits, no-store and safe response conventions apply.
+
+Lock the user before its token and sample database time after both locks.
+Accept only an unconsumed token with created_at <= database time < expires_at whose email snapshot matches the current account.
+Only pending, unverified, non-deleted accounts can activate. Consumption, activation and revocation of all prior sessions
+commit atomically; failure rolls everything back. Success is HTTP 200/code 1001 with data: null and no session issuance.
+The user signs in again. Invalid, expired, consumed or ineligible proof returns the same HTTP 400/code 2001.
+Token issuance and email delivery are separate from this confirmation boundary.
+
+EmailVerificationToken / email_verification_token stores application UUID id, user_id, canonical email snapshot,
+unique lowercase hexadecimal token_digest, created_at, expires_at and nullable consumed_at.
+Use timestamptz(3), finite instants, created_at < expires_at, and consumption within [created_at, expires_at).
+The user foreign key restricts deletion/update; digest selection is opt-in. Preserve the existing singular table name.
+Applied migration history is immutable; subsequent constraints use a new forward migration.
+
+### Email verification requests
+
+POST /auth/email-verification/request requires a valid session and accepts no body or an empty JSON object.
+Use the caller's server-resolved user ID and stored recipient; never accept an email/user ID from the body.
+Recheck pending/unverified/non-deleted state under the same user-first lock used by confirmation.
+Allow ten admitted attempts per socket IP per minute and enforce durable per-account limits after locking:
+at least 60 seconds between issuances and at most five issuances where created_at > database time minus one hour.
+Use the newest issuance for cooldown; exact equality releases the respective limit.
+
+Generate fresh 32-byte proof and store its digest, current email snapshot and one-hour database deadline atomically.
+Deliver only after commit, with a ten-second SMTP deadline. The development/test adapter targets loopback Mailpit.
+Successful/unnecessary/suppressed requests share HTTP 202/code 1002 and data: null; this does not promise inbox delivery.
+Delivery failure is HTTP 503/code 3002. Retain committed proof and quota after uncertain SMTP failure; do not retry automatically.
+Older links remain valid until expiry or activation. Original CC0 HTML/text assets provide a button and plain-text link.
+Use the server-owned FRONTEND_VERIFICATION_URL, never a request-provided destination or Host header.
+Require absolute HTTPS, or loopback HTTP, without credentials/query/fragment; append proof as #token=... .
+The HTML shows friendly expiry guidance rather than raw proof or an ISO timestamp. The link remains sensitive.
+The frontend removes the fragment before requests, uses no-store/no-referrer and confirms through explicit-user-action POST.
+GET navigation/page loading must not consume proof. Nest remains the only identity authority.
+Registration reuses this issuance policy for newly created accounts. Authenticated resend retains safe 503 delivery errors;
+registration handles known post-creation verification failures as generic acceptance. Neither operation activates an account.
+
+### Verification-token retention
+
+The developer-invoked cleanup deletes at most 100 tokens per transaction once expiry or consumption is at least seven days old.
+Use the first invalidating event and PostgreSQL time; exact cutoff equality qualifies. Preserve live/recently invalid proof
+and the complete rolling-hour issuance history. Selection locks token IDs with SKIP LOCKED; deletion rechecks eligibility
+through the same transaction manager. Rollback restores rows. Do not change users, credentials or sessions.
+Cleanup is independent of proof validity and is not triggered by HTTP or a scheduler.
+
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.
-The three identity tables are global and contain no tenant IDs, roles, profile data or provider credentials.
+Identity tables are global and contain no tenant IDs, roles, profile data or provider credentials.
 Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
 
 User / users:

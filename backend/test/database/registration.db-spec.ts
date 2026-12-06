@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { AuthService } from "../../src/auth/auth.service.js";
 import { RegisterDto } from "../../src/auth/dto/register.dto.js";
 import { PasswordCredential } from "../../src/auth/entities/password-credential.entity.js";
+import { EmailVerificationToken } from "../../src/auth/entities/email-verification-token.entity.js";
 import { Session } from "../../src/auth/entities/session.entity.js";
 import { User } from "../../src/auth/entities/user.entity.js";
 import { PasswordBlocklistService } from "../../src/auth/password/password-blocklist.service.js";
@@ -43,6 +44,8 @@ describe("Registration with isolated PostgreSQL", () => {
         .expect("Cache-Control", "no-store");
       expect(first.body).toEqual({ code: ApiCode.ACCEPTED, message: "Registration request accepted.", data: null });
       expect(duplicate.body).toEqual(first.body);
+      expect(database.sendVerification).toHaveBeenCalledTimes(1);
+      expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(1);
       expect(first.headers["set-cookie"]).toBeUndefined();
       expect(duplicate.headers["set-cookie"]).toBeUndefined();
       expect(user.status).toBe("pending_verification");
@@ -79,6 +82,8 @@ describe("Registration with isolated PostgreSQL", () => {
       expect(await database.dataSource.getRepository(User).count()).toBe(0);
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(0);
       expect(await database.dataSource.getRepository(Session).count()).toBe(0);
+      expect(database.sendVerification).not.toHaveBeenCalled();
+      expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(0);
     } finally {
       await app.close();
     }
@@ -141,6 +146,8 @@ describe("Registration with isolated PostgreSQL", () => {
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(1);
       expect((await database.getPasswordCredential(user.id)).passwordHash).toBe(original.passwordHash);
       expect((await database.dataSource.getRepository(User).findOneByOrFail({ id: user.id })).status).toBe(status);
+      expect(database.sendVerification).toHaveBeenCalledTimes(1);
+      expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(1);
       expect(await database.dataSource.getRepository(Session).count()).toBe(0);
     },
   );
@@ -245,6 +252,8 @@ describe("Registration with isolated PostgreSQL", () => {
       await waitForLock("transactionid");
       await blocker.query("SELECT pg_advisory_unlock(739124)");
       expect((await Promise.all(pending)).map((result) => result.status)).toEqual(["fulfilled", "fulfilled"]);
+      expect(database.sendVerification).toHaveBeenCalledTimes(1);
+      expect(await database.dataSource.getRepository(EmailVerificationToken).count()).toBe(1);
       expect(await database.dataSource.getRepository(User).count()).toBe(1);
       expect(await database.dataSource.getRepository(PasswordCredential).count()).toBe(1);
       expect(await database.dataSource.getRepository(Session).count()).toBe(0);
@@ -272,6 +281,7 @@ describe("Registration with isolated PostgreSQL", () => {
       database.passwords,
       new SessionService(),
       closed,
+      database.verification,
     );
     await expect(unavailable.register(input)).rejects.toBeInstanceOf(Error);
     expect(await database.dataSource.getRepository(User).count()).toBe(0);

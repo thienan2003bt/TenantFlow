@@ -54,6 +54,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
         },
       }),
       database.dataSource,
+      database.verification,
     );
     await expect(controlled.makeAccountIneligible(initial.user.id, UserStatus.FROZEN)).rejects.toBe(failure);
     expect(await database.dataSource.getRepository(User).findOneByOrFail({ id: initial.user.id })).toEqual(
@@ -96,6 +97,7 @@ describe("Account ineligibility and revocation with isolated PostgreSQL", () => 
           },
         }),
         database.dataSource,
+        database.verification,
       );
       const signIn: () => Promise<LoginResult> = () =>
         controlled.login(LoginDto.fromUnknown({ email: input.email, password }));

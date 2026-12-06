@@ -2,6 +2,7 @@ import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFil
 import type { Request, Response } from "express";
 import { findAuthEndpointPolicy, getAuthErrorDefinition, type AuthEndpointPolicy } from "../auth/auth-endpoint.js";
 import { AuthInputError } from "../errors/auth-input.error.js";
+import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { RateLimitError } from "../errors/rate-limit.error.js";
 import { createFailureResponse, type ApiMeta } from "./api-response.js";
@@ -19,7 +20,7 @@ export class RequestExceptionFilter implements ExceptionFilter {
     if (error instanceof RateLimitError) {
       status = HttpStatus.TOO_MANY_REQUESTS;
       response.setHeader("Retry-After", String(error.retryAfterSeconds));
-    } else if (error instanceof PersistenceUnavailableError) {
+    } else if (error instanceof PersistenceUnavailableError || error instanceof MailDeliveryUnavailableError) {
       status = HttpStatus.SERVICE_UNAVAILABLE;
     } else if (error instanceof AuthInputError) {
       status = HttpStatus.BAD_REQUEST;

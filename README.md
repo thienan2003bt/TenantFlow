@@ -7,11 +7,12 @@ It is also a portfolio project for learning application-owned authentication and
 
 The NestJS backend uses PostgreSQL, TypeORM and Argon2id.
 It supports protected registration, strict DTO validation and a bundled password blocklist.
-Registration creates a pending account; it does not log the user in or send verification email.
+Registration creates a pending account and attempts verification email after commit without signing the user in.
+Login, opaque sessions, caller reads, logout and email confirmation are implemented.
 
-The Next.js frontend still uses its inherited Stack Auth integration.
-Its registration form does not call the new backend endpoint.
-Template dashboards are not evidence of completed business APIs.
+The rebuilt Next.js 16/React 19 account UI calls Nest directly for registration, login, verification, resend and logout.
+It restores current identity through the Nest session cookie. No external auth provider is required.
+Tenant-owned business APIs and dashboards remain separate work.
 
 ## Run locally
 
@@ -24,7 +25,7 @@ Schema changes follow the [migration workflow](backend/src/database/migrations/R
 
 - backend/: Nest application, migrations and backend tests.
 
-- frontend/: independent Next.js application and template assets.
+- frontend/: independent Next.js App Router account application, TypeScript, Tailwind and frontend tests.
 
 - docs/: product requirements, architecture and setup documentation.
 
@@ -47,5 +48,6 @@ Run npm.cmd run test:db for the disposable PostgreSQL integration suite.
 The [coverage summary](docs/planning/VALIDATION.md) distinguishes automated evidence from browser/hosted behavior.
 
 The [roadmap](docs/planning/ROADMAP.md) shows the delivery sequence.
-Swagger/OpenAPI is a possible next PR, not part of registration.
-Hosting and frontend auth replacement are separate from the local registration feature.
+Development Swagger/OpenAPI documents the implemented Nest auth routes.
+Run npm.cmd run check from frontend/ for its type/lint/test/build gate. Real integrated browser acceptance remains separate.
+Hosting and tenant business features follow the current identity slice.

@@ -1,74 +1,84 @@
-# TenantFlow Frontend Starter
+# TenantFlow frontend
 
-A minimalistic multi-tenant Next.js starter template with minimal setup and a modular design. Bring your own backend and database.
+A small application-owned account UI using Next.js 16.5 App Router, React 19.3, TypeScript 6.0 and Tailwind CSS 4.3.
+Node.js 24 and npm are required. TypeScript and ESLint are pinned to versions supported by the current Next lint-plugin peer ranges.
+Nest owns accounts, credentials, verification and opaque HttpOnly sessions. No external auth provider is required.
 
-This directory preserves the Stack Auth starter while the TenantFlow backend restarts from requirements for NestJS. Business APIs are absent; dashboard metrics and placeholder routes are demo content. Follow the root [START_HERE](../docs/setup/START_HERE.md) for repository onboarding and [backend requirements](../docs/requirements/BACKEND_REQUIREMENTS.md) for the planned backend.
+## Run locally
 
-[Demo](https://stack-template.vercel.app/)
+Start the configured Nest API using the [backend guide](../backend/README.md). Preserve its existing database and applied migrations.
+From frontend/:
 
-## Landing Page
+~~~powershell
+npm.cmd ci
+npm.cmd run dev
+~~~
 
-<div align="center">
-<img src="./assets/landing-page.png" alt="Teams" width="600"/>
-</div>
+Open http://localhost:3000. The API defaults to http://localhost:14400.
+Use localhost consistently: the backend's current development CORS/CSRF origin is http://localhost:3000.
+To change the public API origin, create frontend/.env.local from .env.local.example only if it does not already exist.
+Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables.
 
-## Dashboard
+## Pages
 
-<div align="center">
-<img src="./assets/dashboard-overview.png" alt="Teams" width="600"/>
-</div>
+| Route | Behavior |
+| --- | --- |
+| / | Opens sign-in. |
+| /auth/register | Submits email/password to Nest; shows generic request acceptance without automatically signing in. |
+| /auth/login | Signs in; pending users can continue to verification; active users can view their account or sign out. |
+| /auth/verify-email | Captures/scrubs fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
+| /account | Reads current identity from GET /auth/me, including after reload, and supports logout. |
 
-## Multi-tenancy (Teams)
+Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
+The frontend preserves passwords exactly; backend validation and blocklist checks remain authoritative.
+New accounts attempt verification delivery after commit. Duplicate registrations preserve credentials and send no additional email.
+The local mail adapter uses Mailpit; see the backend guide for delivery behavior and acceptance.
 
-<div align="center">
-<img src="./assets/team-switcher.png" alt="Teams" width="400"/>
-</div>
+Verification success ends previous sessions. Sign in again afterward.
+Proof is kept only in component memory; refreshing a scrubbed link requires reopening the email or requesting another one.
+No session credentials, passwords or proof are written to browser storage.
+Client navigation and account displays are UX; backend guards and database state enforce access.
+Tenant dashboards and team creation are not implemented in this minimal account app.
 
-## Account Settings
+## Request flow and structure
 
-<div align="center">
-<img src="./assets/account-settings.png" alt="Teams" width="500"/>
-</div>
+~~~text
+Next App Router page -> client form -> typed Nest API client
+  -> backend middleware/guard/pipe -> controller -> service/database
+  -> safe response -> local UI state
+~~~
 
-## Getting Started
+app/ holds server route wrappers, metadata and layout. components/auth/ holds interactive screens and form primitives.
+lib/auth/ holds the API client, proof capture, safe outcome messages and request/cancellation/cooldown handling.
+Only /account automatically reads the current session; confirmation and resend require explicit user actions.
+The server-rendered pages are dynamic; auth/account responses use no-store and no-referrer behavior.
 
-1. Clone TenantFlow and enter its frontend directory (use Node.js 22 and npm, matching existing CI)
+## Checks
 
-    ```bash
-    git clone https://github.com/thienan2003bt/TenantFlow.git
-    cd TenantFlow/frontend
-    ```
+~~~powershell
+npm.cmd run check
+npm.cmd run test:watch
+npm.cmd run test:auth-client
+~~~
 
-2. Install dependencies
+check runs Next route type generation, TypeScript, ESLint, formatting, Vitest, a production build and compiled-route smoke checks.
+Tests use DOM/fetch doubles. The build smoke verifies dynamic account routes and the standalone Docker entry point.
+Actual browser cookies, CSRF/CORS, response headers and email-button delivery need integrated acceptance against a running backend.
+Current observed evidence and limits belong in the [coverage summary](../docs/planning/VALIDATION.md).
 
-    ```bash
-    npm ci
-    ```
+The tests cover the implemented account flows and remain the regression boundary.
 
-3. Register an account on [Stack Auth](https://stack-auth.com), copy the keys from the dashboard, and paste them into the `.env.local` file. Then, enable "client team creation" on the team settings tab.
+## Production and Docker
 
-    Start from `.env.local.example`. The `STACK_SECRET_SERVER_KEY` is server-private; only the two `NEXT_PUBLIC_` settings are browser-public. See the [environment guide](../docs/setup/ENV_AND_GITIGNORE_SETUP.md) for file locations, public build arguments, the private BuildKit secret and remaining runtime verification limits.
+~~~powershell
+npm.cmd run build
+npm.cmd start
+~~~
 
-    If you want to learn more about Stack Auth or self-host it, check out the [Docs](https://docs.stack-auth.com) and [GitHub](https://github.com/stack-auth/stack).
+The Docker image uses Node.js 24 and Next's standalone output, runs as the node user and exposes port 3000.
+Set NEXT_PUBLIC_API_ORIGIN as a build argument to a browser-accessible HTTPS API origin outside loopback development.
+Next embeds this public setting at build time: rebuild the image to change it. No provider keys or private build secrets are used.
+Root Compose retains the existing PostgreSQL service/volume and builds the frontend; it does not start the Nest API.
+Existing private environment files were preserved; obsolete provider values are unused.
 
-4. Start the development server and go to [http://localhost:3000](http://localhost:3000)
-
-    ```bash
-    npm run dev
-    ```
-
-## Features & Tech Stack
-
-- Next.js 15.1.11 app router and React 19 (current package manifest)
-- TypeScript
-- Tailwind & Shadcn UI
-- Stack Auth
-- Multi-tenancy (teams/orgs)
-- Dark mode
-
-## Inspired by
-
-Derived from the [Stack Auth multi-tenant starter](https://github.com/stack-auth/stack-template). Original assets and the [license](LICENSE) are retained.
-
-- [Shadcn UI](https://github.com/shadcn-ui/ui)
-- [Shadcn Taxonomy](https://github.com/shadcn-ui/taxonomy)
+The inherited [license](LICENSE) is retained for provenance. The old template screens/assets and provider integration were removed.

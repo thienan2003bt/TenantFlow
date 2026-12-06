@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import { EmailVerificationService } from "../../src/auth/email-verification.service.js";
 import { Test, type TestingModule } from "@nestjs/testing";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { performance } from "node:perf_hooks";
@@ -43,6 +44,7 @@ describe("Current caller HTTP contract (persistence stubbed)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: EmailVerificationService, useValue: { request: vi.fn().mockResolvedValue(undefined) } },
         SessionCookieService,
         SessionGuard,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },

@@ -1,11 +1,15 @@
 import { ConfigService } from "@nestjs/config";
+import { getDataSourceToken } from "@nestjs/typeorm";
+import { EmailVerificationService } from "../../../src/auth/email-verification.service.js";
+import { MailerService } from "../../../src/mailer/mailer.service.js";
+import { MailerModule } from "../../../src/mailer/mailer.module.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
-import { createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, vi, type Mock } from "vitest";
 import { AuthController } from "../../../src/auth/auth.controller.js";
 import { AuthService, type LoginResult } from "../../../src/auth/auth.service.js";
 import { LoginDto } from "../../../src/auth/dto/login.dto.js";
@@ -52,12 +56,15 @@ export interface SessionFixture {
 }
 
 export interface AuthDatabase {
+  readonly sendVerification: Mock<MailerService["send"]>;
   readonly dataSource: DataSource;
   readonly service: AuthService;
+  readonly verification: EmailVerificationService;
   readonly passwords: PasswordService;
   readonly migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
   getPasswordCredential(userId: string): Promise<PasswordCredential>;
   createHttpApp(authService?: AuthService): Promise<NestExpressApplication>;
+  createPendingUser(registration?: RegisterDto): Promise<User>;
   createSessionFixture(): Promise<SessionFixture>;
   waitForBlockedResolution(count?: number): Promise<void>;
 }
@@ -66,20 +73,27 @@ export interface AuthDatabase {
 export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase {
   let dataSource: DataSource;
   let service: AuthService;
+  let verification: EmailVerificationService;
+  let authModule: TestingModule;
   const passwords: PasswordService = new PasswordService();
+  const sendVerification: Mock<MailerService["send"]> = vi.fn<MailerService["send"]>().mockResolvedValue(undefined);
   let migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
 
   beforeAll(async () => {
     dataSource = new DataSource(options);
     await dataSource.initialize();
     if (verifyMigrations) {
-      if (!(await dataSource.showMigrations())) {
+      // This is an ownership-checked disposable database; reverse the complete registered chain.
+      await dataSource.runMigrations();
+      for (let index: number = 0; index < dataSource.migrations.length; index += 1) {
         await dataSource.undoLastMigration();
       }
       const pendingBefore: boolean = await dataSource.showMigrations();
       await dataSource.runMigrations();
       const pendingAfter: boolean = await dataSource.showMigrations();
-      await dataSource.undoLastMigration();
+      for (let index: number = 0; index < dataSource.migrations.length; index += 1) {
+        await dataSource.undoLastMigration();
+      }
       const rows: { tablename: string }[] = await dataSource.query<{ tablename: string }[]>(
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public'",
       );
@@ -88,14 +102,33 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     } else {
       await dataSource.runMigrations();
     }
-    service = new AuthService(new PasswordBlocklistService(), passwords, new SessionService(), dataSource);
+    authModule = await Test.createTestingModule({
+      imports: [MailerModule],
+      providers: [
+        AuthService,
+        EmailVerificationService,
+        PasswordBlocklistService,
+        SessionService,
+        { provide: PasswordService, useValue: passwords },
+        { provide: getDataSourceToken(), useValue: dataSource },
+        { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
+      ],
+    })
+      .overrideProvider(MailerService)
+      .useValue({ send: sendVerification })
+      .compile();
+    service = authModule.get(AuthService);
+    verification = authModule.get(EmailVerificationService);
   });
 
   beforeEach(async () => {
-    await dataSource.query('TRUNCATE TABLE "sessions", "password_credentials", "users"');
+    sendVerification.mockReset();
+    sendVerification.mockResolvedValue(undefined);
+    await dataSource.query('TRUNCATE TABLE "email_verification_token", "sessions", "password_credentials", "users"');
   });
 
   afterAll(async () => {
+    await authModule?.close();
     if (dataSource?.isInitialized) {
       await dataSource.destroy();
     }
@@ -115,8 +148,10 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: EmailVerificationService, useValue: verification },
+        { provide: getDataSourceToken(), useValue: dataSource },
         SessionCookieService,
-        { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
+        { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
         { provide: AuthService, useValue: authService },
       ],
     }).compile();
@@ -126,8 +161,23 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     return app;
   }
 
+  /** Seeds a pending account without registration delivery for unrelated lifecycle fixtures. */
+  async function createPendingUser(registration: RegisterDto = input): Promise<User> {
+    const userId: string = randomUUID();
+    const passwordHash: string = await passwords.hash(registration.password);
+    await dataSource.transaction(async (manager): Promise<void> => {
+      await manager.insert(User, {
+        id: userId,
+        email: registration.email,
+        emailCanonical: registration.email.toLowerCase(),
+      });
+      await manager.insert(PasswordCredential, { userId, passwordHash });
+    });
+    return dataSource.getRepository(User).findOneByOrFail({ id: userId });
+  }
+
   async function createSessionFixture(): Promise<SessionFixture> {
-    await service.register(input);
+    await createPendingUser();
     const login: LoginResult = await service.login(LoginDto.fromUnknown({ email: input.email, password }));
     const credential: string = login.session.credential;
     const user: User = await dataSource.getRepository(User).findOneByOrFail({ id: login.user.id });
@@ -161,7 +211,12 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     get migrationReport(): AuthDatabase["migrationReport"] {
       return migrationReport;
     },
+    get verification(): EmailVerificationService {
+      return verification;
+    },
     passwords,
+    sendVerification,
+    createPendingUser,
     getPasswordCredential,
     createHttpApp,
     createSessionFixture,

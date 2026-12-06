@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import { EmailVerificationService } from "./email-verification.service.js";
 import { performance } from "node:perf_hooks";
 import { SessionCookieService } from "./session-cookie.service.js";
 import { ApiCode } from "../http/api-response.js";
@@ -42,6 +43,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: EmailVerificationService, useValue: { request: vi.fn().mockResolvedValue(undefined) } },
         SessionCookieService,
         { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
         { provide: AuthService, useValue: { register, login } },

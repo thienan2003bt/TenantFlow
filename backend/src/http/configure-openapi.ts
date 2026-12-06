@@ -31,7 +31,7 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
   const documentFactory: () => OpenAPIObject = () => {
     const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
     // The shared validator rejects unknown keys; reflection cannot infer that rule.
-    for (const name of ["RegisterDto", "LoginDto"]) {
+    for (const name of ["RegisterDto", "LoginDto", "VerifyEmailDto"]) {
       const inputSchema: SchemaObject | ReferenceObject | undefined = document.components?.schemas?.[name];
       if (inputSchema && !("$ref" in inputSchema)) {
         inputSchema.additionalProperties = false;
