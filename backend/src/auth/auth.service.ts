@@ -1,5 +1,5 @@
 import { UserStatus } from "@enums/user-status.enum.ts";
-import { BadRequestException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError, UpdateResult } from "typeorm";
@@ -18,6 +18,8 @@ import { User } from "./entities/user.entity.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordService } from "./password/password.service.js";
 import { type IssuedSession, ResolvedSession, SessionService } from "./session.service.js";
+import { EmailVerificationService } from "./email-verification.service.js";
+import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 
 export interface AuthUser {
   id: string;
@@ -35,20 +37,21 @@ export type IneligibleUserStatus = UserStatus.INACTIVE | UserStatus.FROZEN | Use
 
 @Injectable()
 export class AuthService {
+  private readonly logger: Logger = new Logger(AuthService.name);
+
   constructor(
     @Inject(PasswordBlocklistService) private readonly passwordBlocklistService: PasswordBlocklistService,
     @Inject(PasswordService) private readonly passwordService: PasswordService,
     @Inject(SessionService) private readonly sessionService: SessionService,
     @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(EmailVerificationService) private readonly emailVerificationService: EmailVerificationService,
   ) {}
 
-  /**
-   * Creates a pending local account atomically; existing canonical emails resolve normally.
-   * Accepts validated input; checks the blocklist and hashes before the transaction. Other failures propagate.
-   */
+  /** Creates a pending account and attempts initial verification delivery after commit. */
   async register(input: RegisterDto): Promise<void> {
     const { email, password }: RegisterDto = input;
     const emailCanonical: string = email.toLowerCase();
+
     this.passwordBlocklistService.assertAllowed(password);
     const passwordHash: string = await this.passwordService.hash(password);
     const userId: UUID = randomUUID();
@@ -64,6 +67,16 @@ export class AuthService {
       }
       if (isPersistenceUnavailable(error)) {
         throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+
+    try {
+      await this.emailVerificationService.request(userId);
+    } catch (error: unknown) {
+      if (error instanceof MailDeliveryUnavailableError || error instanceof PersistenceUnavailableError) {
+        this.logger.warn("Initial verification could not be completed; authenticated resend remains available.");
+        return;
       }
       throw error;
     }

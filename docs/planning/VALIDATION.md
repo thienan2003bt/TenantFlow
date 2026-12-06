@@ -5,13 +5,21 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 6 December 2026 the agent observed passing typecheck, lint, formatting, 440 unit tests, 101 HTTP checks,
+On 6 December 2026 the agent observed passing typecheck, lint, formatting, 449 unit tests, 107 HTTP checks,
 seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
-Before the shared-mailer/frontend-link refactor, the authorized disposable PostgreSQL run passed all 121 cases
-and both compiled cleanup-command smoke checks; its owned container and temporary storage were removed.
-After the shared-mailer/frontend-link refactor, the developer reported that npm.cmd run test:db passed.
-Real Mailpit delivery acceptance remains open; this database result does not establish SMTP delivery.
-Earlier checkpoint 1 database acceptance was developer-reported.
+The checkpoint 3 initial-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
+account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
+HTTP cases run the assembled AppModule with persistence/issuance doubles.
+
+Seven new PostgreSQL cases and updated existing regressions are prepared for initial delivery, shared quota/cooldown,
+account/token rollback, recovery, committed-state visibility and overlapping issuance. The current database fixtures wire
+the real verification service with SMTP doubled; unrelated session fixtures seed pending accounts without registration delivery.
+The checkpoint 3 PostgreSQL suite and real registration-to-Mailpit acceptance have not been run by the agent.
+The developer elected to run those acceptance checks. No retained database or user mailbox was accessed in this batch.
+
+Checkpoint 2 database and real Mailpit delivery/content, cooldown and cleanup acceptance were developer-reported
+before these registration changes. Earlier checkpoint 1 database acceptance was also developer-reported.
+Those reports do not establish fresh checkpoint 3 acceptance.
 
 Issuance cases cover authenticated caller selection, account rechecks, newest-token cooldown, exact rolling-hour boundaries,
 concurrent issuance/confirmation, commit rollback and retention of proof after uncertain delivery failure.
@@ -21,7 +29,8 @@ environment restrictions and safe failure propagation; they do not establish rea
 
 The original standalone HTML/text email assets are CC0-dedicated. The earlier token-display version had desktop (760 px)
 and mobile (375 px) static previews without horizontal overflow. The new button version has automated content/link coverage;
-fresh visual previews remain pending permission. The configured frontend destination page is not implemented yet.
+the developer reported checking the delivered button email in Mailpit. Fresh standalone previews were not rerun.
+The configured frontend destination page is not implemented yet.
 This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
 The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
 

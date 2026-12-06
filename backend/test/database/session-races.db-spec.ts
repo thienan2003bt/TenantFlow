@@ -73,6 +73,7 @@ describe("Session renewal races with isolated PostgreSQL", () => {
         },
       }),
       database.dataSource,
+      database.verification,
     );
     const blocker: QueryRunner = database.dataSource.createQueryRunner();
     await blocker.connect();

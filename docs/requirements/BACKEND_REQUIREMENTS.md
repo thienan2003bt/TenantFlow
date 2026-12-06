@@ -75,6 +75,11 @@ Create the user and credential atomically, with pending_verification status and 
 Validate and blocklist-check duplicate requests too, and hash before opening the transaction.
 Valid new/duplicate input receives the same generic 202 without IDs, credentials or email-delivery claims.
 Duplicates must not change existing credentials. Database uniqueness resolves concurrent identity conflicts.
+Only newly created accounts attempt initial verification after the user/credential transaction commits.
+Duplicates, including pending accounts, send no email; existing pending users use login and authenticated resend.
+Initial delivery reuses the existing account issuance limits. Known verification persistence/SMTP failures after account commit
+preserve generic 202 and committed state; emit only a fixed safe operational warning, without dependency details.
+Account-creation database failures retain their existing error contract. Unexpected failures reach the safe global filter.
 
 Statuses are active, inactive, pending_verification, frozen and deleted.
 Correct credentials may establish a restricted pending-verification session for caller read/logout.
@@ -201,7 +206,8 @@ Require absolute HTTPS, or loopback HTTP, without credentials/query/fragment; ap
 The HTML shows friendly expiry guidance rather than raw proof or an ISO timestamp. The link remains sensitive.
 The future frontend removes the fragment before analytics, uses no-store/no-referrer and confirms through explicit-user-action POST.
 GET navigation/page loading must not consume proof. The frontend destination page remains a separate checkpoint.
-Registration-triggered delivery is a separate integration; this operation does not issue a session or activate an account.
+Registration reuses this issuance policy for newly created accounts. Authenticated resend retains safe 503 delivery errors;
+registration handles known post-creation verification failures as generic acceptance. Neither operation activates an account.
 
 ### Minimal auth persistence mapping
 

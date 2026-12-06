@@ -87,6 +87,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
           },
         }),
         database.dataSource,
+        database.verification,
       );
 
       const first: Promise<PromiseSettledResult<unknown>[]> = Promise.allSettled([
@@ -151,6 +152,7 @@ describe("Logout and account revocation with isolated PostgreSQL", () => {
           },
         }),
         database.dataSource,
+        database.verification,
       );
       const app: NestExpressApplication = await database.createHttpApp(controlled);
       let commit: MockInstance | undefined;

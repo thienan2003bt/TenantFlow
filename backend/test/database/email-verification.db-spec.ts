@@ -154,6 +154,7 @@ describe("Email confirmation with isolated PostgreSQL", () => {
           },
         }),
         database.dataSource,
+        database.verification,
       );
       if (stage === "commit") {
         const runner: QueryRunner = database.dataSource.createQueryRunner();

@@ -83,6 +83,7 @@ describe("Login with isolated PostgreSQL", () => {
         },
       }),
       database.dataSource,
+      database.verification,
     );
     const app: NestExpressApplication = await database.createHttpApp(controlled);
     try {
@@ -111,6 +112,7 @@ describe("Login with isolated PostgreSQL", () => {
       database.passwords,
       new SessionService(),
       database.dataSource,
+      database.verification,
     );
     const result: LoginResult = await login.login(
       LoginDto.fromUnknown({ email: "  ALICE.SMITH+REGISTER@example.COM  ", password }),
@@ -177,6 +179,7 @@ describe("Login with isolated PostgreSQL", () => {
       database.passwords,
       new SessionService(),
       database.dataSource,
+      database.verification,
     );
     await expect(login.login(LoginDto.fromUnknown({ email: input.email, password }))).rejects.toBeInstanceOf(
       UnauthorizedException,

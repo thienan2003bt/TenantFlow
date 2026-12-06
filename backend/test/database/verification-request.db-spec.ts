@@ -125,7 +125,7 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
     const fixture: SessionFixture = await database.createSessionFixture();
     const now: Date = await databaseTime.getDatabaseTimestamp(database.dataSource.manager);
     await seed(fixture.user, [now]);
-    await database.service.register(RegisterDto.fromUnknown({ email: "another@example.com", password }));
+    await database.createPendingUser(RegisterDto.fromUnknown({ email: "another@example.com", password }));
     const other: User = await database.dataSource
       .getRepository(User)
       .findOneByOrFail({ emailCanonical: "another@example.com" });
@@ -264,6 +264,7 @@ describe("Verification issuance with isolated PostgreSQL (delivery doubled)", ()
       database.passwords,
       new ControlledSessionService({ afterRevokeAll: async () => barrier.pause() }),
       database.dataSource,
+      database.verification,
     );
     const confirmation: Promise<PromiseSettledResult<void>[]> = Promise.allSettled([
       controlled.verifyEmail(fixture.token),

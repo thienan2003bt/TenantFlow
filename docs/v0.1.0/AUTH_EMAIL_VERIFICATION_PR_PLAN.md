@@ -1,7 +1,9 @@
 # PR plan: email verification
 
 Branch: `feat/auth-email-verification`. Target: `dev`. Created: 6 December 2026.
-Status: confirmation and request/resend backend implemented. Frontend integration and real mailbox acceptance remain open.
+Status: checkpoints 1 and 2 complete for local implementation/acceptance; latest database and Mailpit results are developer-reported.
+Registration delivery is implemented with unit/HTTP coverage; checkpoint 3 PostgreSQL/real SMTP acceptance remains pending.
+Frontend confirmation and token retention remain open.
 PR publication/review/merge are developer actions; no PR link is recorded here yet.
 
 ## Purpose and lifetime
@@ -101,13 +103,13 @@ Pure date/hash functions remain shared imports under utils; they do not require 
 - [x] Implement authenticated caller selection, stored recipient, bounded account limits and post-commit SMTP.
 - [x] Add original standalone CC0 HTML/text assets and compiled module-relative asset smoke checks.
 - [x] Extract reusable mail/helper modules and prepare the frontend button/link contract.
-- [ ] Complete real Mailpit delivery acceptance; unit/SQL delivery doubles and static previews do not replace it.
+- [x] Complete real Mailpit delivery acceptance (developer-reported); unit/SQL doubles and static previews remain separate evidence.
 
 ### 3. Registration integration
 
-- [ ] Define when initial and duplicate pending registrations request delivery, including operational failure behavior.
-- [ ] Integrate delivery after the account transaction while preserving credentials, generic 202 and no automatic session.
-- [ ] Reuse the account issuance controls across registration and authenticated resend; verify failure/retry and overlap behavior.
+- [x] Define new-account-only initial delivery; duplicates send no email. Known post-creation verification failures preserve generic 202.
+- [x] Integrate delivery after the account transaction while preserving credentials and no automatic session; verify unit/HTTP behavior.
+- [ ] Complete current PostgreSQL and real SMTP acceptance for shared issuance limits, rollback, recovery and overlap behavior.
 
 ### 4. Frontend confirmation and integrated acceptance
 
@@ -138,6 +140,7 @@ Existing development data/volumes and applied migration history must be preserve
 
 ## Current next action
 
-Complete real local SMTP acceptance for checkpoint 2, then define registration integration for checkpoint 3.
+Finish checkpoint 3 acceptance: run the current disposable PostgreSQL suite, then verify fresh-registration delivery,
+duplicate suppression and account preservation/recovery after real local SMTP failure. The developer will run these checks.
 The frontend URL/button is prepared, but the destination page is not implemented in this backend refactor.
 Use the coverage summary for current checks; do not infer fresh acceptance from a previous run or a completed commit.

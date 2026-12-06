@@ -1,3 +1,4 @@
+import { EmailVerificationService } from "./email-verification.service.js";
 import { UserStatus } from "@enums/user-status.enum.ts";
 import { BadRequestException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -88,6 +89,10 @@ describe("AuthService email confirmation (persistence doubled)", () => {
     module = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: EmailVerificationService,
+          useValue: { request: vi.fn<EmailVerificationService["request"]>().mockResolvedValue(undefined) },
+        },
         { provide: getDataSourceToken(), useValue: { transaction } },
         { provide: PasswordBlocklistService, useValue: {} },
         { provide: PasswordService, useValue: {} },

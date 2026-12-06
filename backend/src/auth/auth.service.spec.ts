@@ -15,6 +15,7 @@ import { UserStatus } from "@enums/user-status.enum.ts";
 import { User } from "./entities/user.entity.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { SessionService, type ResolvedSession } from "./session.service.js";
+import { EmailVerificationService } from "./email-verification.service.js";
 
 const input: RegisterDto = RegisterDto.fromUnknown({
   email: "  Alice.Smith+register@Example.com  ",
@@ -45,6 +46,10 @@ describe("AuthService", () => {
     module = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: EmailVerificationService,
+          useValue: { request: vi.fn<EmailVerificationService["request"]>().mockResolvedValue(undefined) },
+        },
         {
           provide: SessionService,
           useValue: {
@@ -325,6 +330,10 @@ describe("AuthService login credential checks", () => {
       providers: [
         AuthService,
         {
+          provide: EmailVerificationService,
+          useValue: { request: vi.fn<EmailVerificationService["request"]>().mockResolvedValue(undefined) },
+        },
+        {
           provide: SessionService,
           useValue: {
             create: vi.fn<SessionService["create"]>().mockResolvedValue({
@@ -583,6 +592,7 @@ describe("AuthService session resolution transaction", () => {
       {} as PasswordService,
       { resolve: resolveSession } as unknown as SessionService,
       { transaction } as unknown as DataSource,
+      {} as EmailVerificationService,
     );
   });
 

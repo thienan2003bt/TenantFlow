@@ -40,7 +40,7 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     status: HttpStatus.ACCEPTED,
     summary: "Request local account registration",
     description:
-      "Creates a pending account atomically. New and duplicate canonical emails receive the same response; duplicates preserve credentials. No session or email is issued. Only email and password fields are accepted.",
+      "Creates a pending account atomically. New and duplicate canonical emails receive the same response; duplicates preserve credentials. No session is issued. New accounts attempt verification delivery after commit; duplicates send no email. Acceptance does not promise delivery. Only email and password fields are accepted.",
     successDescription: "Registration accepted, including an existing canonical email.",
     response: RegistrationAcceptedResponse,
     invalidInputMessage: "Invalid registration input.",

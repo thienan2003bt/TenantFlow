@@ -64,8 +64,9 @@ Valid new and duplicate requests return 202 with:
 ~~~
 
 New accounts are pending_verification. User and credential inserts are atomic.
-Duplicates preserve the existing account and password.
-Registration issues no session cookie and sends no email.
+Duplicates preserve the existing account/password and send no email. Registration issues no session cookie.
+New accounts attempt verification after account commit. Known verification persistence/SMTP failures preserve generic 202;
+pending users can log in and request authenticated resend. Acceptance does not promise inbox delivery.
 The [auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
 owns exact input and persistence rules.
 
@@ -94,7 +95,7 @@ Standalone [inline-CSS HTML and text assets](src/mailer/templates/README.md) are
 The button targets FRONTEND_VERIFICATION_URL (default http://localhost:3000/auth/verify-email) with #token=... .
 Use HTTPS outside loopback, without credentials, query or fragment in the configured base. The frontend page is not implemented yet.
 HTML hides the raw proof/technical timestamp; the link remains sensitive. No token/message content is logged.
-Real Mailpit delivery still requires manual acceptance.
+Real Mailpit delivery acceptance passed as developer-reported; see the coverage summary for evidence limits.
 
 POST /auth/email-verification/confirm accepts only { token: string }; no session is required.
 Success atomically consumes proof, activates the account and revokes prior sessions: HTTP 200/code 1001, data: null.

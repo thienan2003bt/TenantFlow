@@ -7,6 +7,8 @@ This page explains the current structure. The explicitly requested [PR plan](v0.
 
 Registration is implemented and covered by automated HTTP and PostgreSQL tests.
 It creates a pending account, preserves credentials on duplicate input and creates no session.
+New accounts attempt initial verification after commit; duplicates send no email. Known post-creation verification failures
+preserve generic acceptance, with authenticated resend available after login.
 The developer has reported passing the six-request browser registration sequence.
 
 The login route looks up canonical email, verifies the stored password and allows only active/pending accounts.
@@ -53,7 +55,8 @@ Request/resend passes transport checks, rate limit, SessionGuard and controller 
 It locks/rechecks the caller, enforces quota, inserts digest-only proof and commits before building a frontend link.
 MailerModule renders through HelpersModule and awaits bounded SMTP delivery; the shared filter maps failures safely.
 Public confirmation validates proof and atomically consumes it, activates the pending user and revokes prior sessions.
-The frontend destination, registration-triggered delivery and token retention remain later checkpoints.
+Registration reuses this issuance flow only for newly created accounts. Its current PostgreSQL and real SMTP acceptance
+remain developer-run/pending after the checkpoint 3 changes. The frontend destination and token retention remain later checkpoints.
 
 ## Reading order
 
