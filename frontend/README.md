@@ -53,7 +53,7 @@ lib/auth/ holds the API client, proof capture, safe outcome messages and request
 Only /account automatically reads the current session; confirmation and resend require explicit user actions.
 The server-rendered pages are dynamic; auth/account responses use no-store and no-referrer behavior.
 
-## Checks and TDD
+## Checks
 
 ~~~powershell
 npm.cmd run check
@@ -66,8 +66,7 @@ Tests use DOM/fetch doubles. The build smoke verifies dynamic account routes and
 Actual browser cookies, CSRF/CORS, response headers and email-button delivery need integrated acceptance against a running backend.
 Current observed evidence and limits belong in the [coverage summary](../docs/planning/VALIDATION.md).
 
-The TDD workflow is tests first, implementation, green checks, then refactoring without weakening the contract.
-The initial red suite is now implemented; the tests remain the regression boundary.
+The tests cover the implemented account flows and remain the regression boundary.
 
 ## Production and Docker
 

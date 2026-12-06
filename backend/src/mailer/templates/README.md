@@ -10,4 +10,5 @@ remote images or external fonts. Common layout patterns were researched in
 No Waypoint code was incorporated. See the [CC0 deed](https://creativecommons.org/publicdomain/zero/1.0/).
 
 Auth owns the configured frontend destination and token-bearing fragment. The button navigates; it never calls a state-changing GET.
-The frontend page is a planned integration. Static rendering does not establish every email client's compatibility.
+The implemented frontend captures/scrubs fragment proof and confirms only after explicit user action.
+Static rendering does not establish every email client's compatibility.
