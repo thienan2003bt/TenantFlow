@@ -9,7 +9,8 @@ On 6 December 2026 the agent observed passing typecheck, lint, formatting, 440 u
 seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 Before the shared-mailer/frontend-link refactor, the authorized disposable PostgreSQL run passed all 121 cases
 and both compiled cleanup-command smoke checks; its owned container and temporary storage were removed.
-Fresh PostgreSQL acceptance for the refactored mail boundary is pending permission for this run.
+After the shared-mailer/frontend-link refactor, the developer reported that npm.cmd run test:db passed.
+Real Mailpit delivery acceptance remains open; this database result does not establish SMTP delivery.
 Earlier checkpoint 1 database acceptance was developer-reported.
 
 Issuance cases cover authenticated caller selection, account rechecks, newest-token cooldown, exact rolling-hour boundaries,
