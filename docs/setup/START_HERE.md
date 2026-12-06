@@ -1,65 +1,56 @@
-# Start Here
+# Start here
 
-TenantFlow has a developer-created NestJS application in `backend/`, with startup and HTTP health smoke verified. Current commands, test coverage and configuration are in the backend README. The existing Next.js frontend starter and optional PostgreSQL container remain available for local work.
+TenantFlow has an application-owned Next.js account UI and a separate Nest API with PostgreSQL.
+Use Node.js 24, npm and Docker Desktop with Linux containers when you need local PostgreSQL.
+See the [documentation index](../README.md) for requirements, architecture and verification evidence.
 
-Use the [documentation index](../README.md) and [backend commands and configuration](../../backend/README.md). The completed setup walkthrough has been removed. You write backend behavior; the assistant provides researched guidance, reviews and feedback in the conversation.
+## 1. Backend and database
 
-## Read the requirements
+Use the [backend guide](../../backend/README.md) for environment settings, startup and migration ownership.
+Preserve existing backend/.env values, applied migrations and PostgreSQL volumes.
+If the existing development PostgreSQL service is stopped, start it deliberately from the repository root:
 
-1. Read the [SRS](../requirements/TenantFlow-SRS.md) for the product, tenant isolation, permissions, billing, and data-retention rules.
-2. Review [backend requirements and design notes](../requirements/BACKEND_REQUIREMENTS.md), including preserved constraint candidates and identity decisions.
-3. Compare the [schema references](../../schemas.ts) and [enums](../../enum.ts). They are provisional models, not database migrations or runtime validation.
-4. Follow the [implementation roadmap](../planning/ROADMAP.md) and [validation evidence and follow-ups](../planning/VALIDATION.md#current-evidence). Release dates and old milestone checkboxes are not proof of implementation.
+~~~powershell
+docker compose up -d postgres
+~~~
 
-The frontend currently uses Stack Auth for users, sign-in, account management and teams. NestJS credential verification, provider-to-domain user mapping, team-to-tenant mapping, identifier compatibility, and server authorization remain requirements to design. Frontend team selection alone does not enforce backend tenant isolation.
+Start the configured API from backend/:
 
-## Run the existing frontend locally
+~~~powershell
+npm.cmd ci
+npm.cmd run start:dev
+~~~
 
-Prerequisites: Git, Node.js 22 (matching the existing frontend CI/container), npm, and a configured Stack Auth project. These are frontend tooling choices, not a selected backend runtime contract.
+The documented local API is http://localhost:14400. Development Swagger is http://localhost:14400/docs.
+Do not infer schema readiness from the greeting/health response; follow the migration guide if your schema is missing.
 
-From the repository root:
+## 2. Frontend
 
-```powershell
-if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.local.example frontend/.env.local }
-```
+From frontend/:
 
-Fill in `frontend/.env.local` with your project's public identifiers and private server key, then run:
+~~~powershell
+npm.cmd ci
+npm.cmd run dev
+~~~
 
-```powershell
-Set-Location frontend
-npm ci
-npm run dev
-```
+Open http://localhost:3000, which matches the backend's local CORS/CSRF origin.
+Registration, sign-in, account/session reads, verification and resend use the Nest API directly.
+No auth-provider project or keys are needed. See the [frontend guide](../../frontend/README.md) for routes and behavior.
 
-The starter's team-creation flow also needs client team creation enabled in the Stack Auth project. See the [frontend README](../../frontend/README.md) and [environment guide](ENV_AND_GITIGNORE_SETUP.md). In Windows PowerShell sessions that block `npm.ps1`, use `npm.cmd` for these commands; no execution-policy change is needed.
+The frontend defaults to http://localhost:14400. For another allowed API origin, use frontend/.env.local:
 
-Open `http://localhost:3000`. The dashboard contains demo figures and placeholder pages; customer/project/task/billing APIs are not implemented.
+~~~dotenv
+NEXT_PUBLIC_API_ORIGIN=http://localhost:14400
+~~~
 
-## Optional development database
+This setting is public and embedded during builds. See [environment loading](ENV_AND_GITIGNORE_SETUP.md).
 
-Docker with Compose is required only for the PostgreSQL container and optional container work. From the repository root:
+## 3. Checks
 
-```powershell
-docker compose up -d --wait --wait-timeout 90 postgres
-```
+Run npm.cmd run check independently from frontend/ and backend/ for their local gates.
+The [coverage summary](../planning/VALIDATION.md) distinguishes observed checks, developer reports and acceptance still needed.
+The frontend suite uses DOM/fetch doubles; full browser/API/mailbox acceptance remains a separate step.
 
-See the [PostgreSQL guide](POSTGRESQL_SETUP.md) for connection checks, DBeaver, and persistent-data handling. Starting the database does not create TenantFlow business tables. The frontend starter does not use this database directly.
-
-## Containers and checks
-
-The frontend Dockerfile declares both public build arguments and consumes the private key through a BuildKit secret during `next build`. Compose supplies these at build time and the three settings at runtime. Local env files and generated/dependency directories are excluded from the build context by `.dockerignore`.
-
-For container work, use Docker with a working Linux engine, BuildKit/buildx, and Compose supporting environment-sourced build secrets. From the repository root, create root `.env` from `.env.example` if absent and populate it with the same project's settings. Then:
-
-```powershell
-docker compose config --quiet
-docker compose up -d --build frontend
-```
-
-Changing browser-public project settings requires rebuilding the image. See the [environment guide](ENV_AND_GITIGNORE_SETUP.md) for the exact build/runtime contract and references.
-
-Frontend checks, from `frontend/`, are `npm run lint`, `npx tsc --noEmit`, and `npm run build`. The `npm test` script only prints a message and provides no test coverage. CI checks lint/build, builds the frontend image, renders Compose and waits for PostgreSQL before an actual SQL connection check; services are stopped afterward without deleting volumes. Backend type/lint/format/build/test commands now exist under `backend/` and are listed in its README; they are not yet backend CI jobs.
-
-**Verification boundary:** Recorded local/hosted check results and their limits live in [Validation and Follow-ups](../planning/VALIDATION.md). Real sign-in/team/account flows remain unverified and need a configured project. Placeholder build/startup checks do not establish authenticated behavior or validate your current environment.
-
-Continue the backend milestone by adding meaningful configuration/health regression tests and addressing review feedback. Database migrations, authentication and tenant features remain later work under the roadmap.
+For a frontend image, run docker compose config --quiet and docker compose up -d --build frontend from the root.
+Compose does not start Nest. The API origin is a frontend build argument; root .env.example documents its default.
+Stop your owned app processes with Ctrl+C. Preserve PostgreSQL storage; do not use volume-removal commands for routine shutdown.

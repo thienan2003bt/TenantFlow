@@ -1,9 +1,9 @@
 # PR plan: email verification
 
 Branch: `feat/auth-email-verification`. Target: `dev`. Created: 6 December 2026.
-Status: checkpoints 1 and 2 complete for local implementation/acceptance; latest database and Mailpit results are developer-reported.
-Registration delivery is implemented with unit/HTTP coverage; checkpoint 3 PostgreSQL/real SMTP acceptance remains pending.
-Frontend confirmation and token retention remain open.
+Status: checkpoints 1–3 complete for local implementation/acceptance; latest PostgreSQL/Mailpit results are developer-reported.
+Checkpoint 4 frontend implementation and local unit/build checks are complete; integrated browser acceptance remains open.
+Token retention remains checkpoint 5.
 PR publication/review/merge are developer actions; no PR link is recorded here yet.
 
 ## Purpose and lifetime
@@ -24,7 +24,9 @@ Keep discussion in the chat, executable cases in tests and exact runtime command
 The branch contains global users, credentials, sessions and email_verification_token persistence.
 Confirmation, authenticated request/resend, account issuance limits and local SMTP delivery are implemented.
 Earlier automated PostgreSQL acceptance passed against an owned disposable target; current evidence belongs in the coverage summary.
-The real Next.js frontend still uses Stack Auth. A generated link does not establish that its destination page exists.
+The developer requested a fresh Next.js account UI. Next.js 16.5, React 19.3, TypeScript 6.0 and Tailwind 4.3 now provide
+register/login/verification/resend/account/logout screens; Nest remains the only identity authority.
+The old template/provider runtime and associated build secrets were removed; the existing license was retained.
 
 ## PR boundary
 
@@ -35,10 +37,10 @@ The real Next.js frontend still uses Stack Auth. A generated link does not estab
 | Email UX | Original CC0 HTML/text assets; a button/link targeting the frontend; no visible raw token or technical timestamp in HTML. |
 | Shared modules | MailerModule exports delivery/templates; HelpersModule exports safe rendering. Explicit imports preserve module ownership. |
 | Registration integration | Define and implement required initial delivery while preserving generic duplicate behavior. |
-| Frontend acceptance | Implement the configured destination page and verify the real browser/API/mailbox lifecycle. |
+| Frontend acceptance | Remove Stack Auth wiring, build Nest-backed account/confirmation pages, then verify the real browser/API/mailbox lifecycle. |
 | Closeout | Decide token retention, verify cleanup, update evidence and hand off publication. |
 
-Password recovery/change, public logout-all, tenant APIs, frontend identity replacement and production SMTP/provider setup
+Password recovery/change, public logout-all, tenant APIs and production SMTP/provider setup
 remain separate work. A queue/outbox is not a prerequisite for the current synchronous local delivery boundary.
 
 ## Accepted request and link contracts
@@ -109,14 +111,19 @@ Pure date/hash functions remain shared imports under utils; they do not require 
 
 - [x] Define new-account-only initial delivery; duplicates send no email. Known post-creation verification failures preserve generic 202.
 - [x] Integrate delivery after the account transaction while preserving credentials and no automatic session; verify unit/HTTP behavior.
-- [ ] Complete current PostgreSQL and real SMTP acceptance for shared issuance limits, rollback, recovery and overlap behavior.
+- [x] Complete current PostgreSQL and real SMTP acceptance for shared issuance limits, rollback, recovery and overlap behavior (developer-reported).
 
 ### 4. Frontend confirmation and integrated acceptance
 
-- [ ] Implement the configured frontend page without replacing the existing frontend identity system.
-- [ ] Read/remove the fragment safely and require explicit user confirmation before POST.
-- [ ] Show success, expired/invalid proof, resend and fresh-login paths without exposing credentials.
-- [ ] Verify the actual email-button/browser/API/database lifecycle with CSRF, cookie and no-store behavior.
+- [x] Establish the frontend TDD red baseline, implement production behavior and pass 103 frontend tests.
+- [x] 4a: remove provider packages/routes/build secrets and rebuild the account UI on the latest compatible Next stack; retain the license.
+- [x] 4b: implement the typed Nest client, public account screens, session restoration and safe recovery states.
+- [x] Capture/scrub proof before requests; require explicit confirmation; use only Nest HttpOnly sessions and no browser credential storage.
+- [ ] 4c: verify real email-button/browser/API/database behavior, CSRF, cookie reuse/revocation and final no-store/no-referrer headers.
+
+Tests live under frontend/test/. At the developer's request, the agent implemented this frontend batch after the red baseline.
+The TDD workflow remains tests first, implementation, green verification and refactoring without weakening the agreed contract.
+Frontend DOM/fetch doubles do not establish actual Next routing, response headers, CORS, cookie enforcement or mailbox delivery.
 
 ### 5. Retention and branch closeout
 
@@ -140,7 +147,7 @@ Existing development data/volumes and applied migration history must be preserve
 
 ## Current next action
 
-Finish checkpoint 3 acceptance: run the current disposable PostgreSQL suite, then verify fresh-registration delivery,
-duplicate suppression and account preservation/recovery after real local SMTP failure. The developer will run these checks.
-The frontend URL/button is prepared, but the destination page is not implemented in this backend refactor.
+Complete checkpoint 4c against the real frontend/API/Mailpit: fresh registration, sign-in/session reuse, email-button
+confirmation, prior-session denial, fresh active login, resend limits and logout. Verify final response headers and cleanup.
+Unit/build evidence does not replace that browser acceptance. Token retention is checkpoint 5.
 Use the coverage summary for current checks; do not infer fresh acceptance from a previous run or a completed commit.

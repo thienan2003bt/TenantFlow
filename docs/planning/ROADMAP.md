@@ -13,10 +13,10 @@ and [verification evidence](VALIDATION.md). PR publication and merge remain deve
 
 The current identity slice is [email verification](../v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md).
 Confirmation and authenticated request/resend are implemented, including bounded local SMTP and frontend button/link preparation.
-Checkpoint 2 database/Mailpit acceptance passed as developer-reported. Registration-triggered delivery is implemented,
-with unit/HTTP checks passing; checkpoint 3 PostgreSQL and real SMTP acceptance remain pending.
-The frontend destination and token retention remain open before closeout.
-The Next.js frontend still uses Stack Auth. Tenant-owned business APIs and production readiness are separate work.
+Checkpoints 2–3 database/Mailpit acceptance passed as developer-reported. Registration-triggered delivery is implemented.
+Checkpoint 4 implements an application-owned Next.js account/verification UI using the existing Nest API and HttpOnly sessions.
+The old provider/template runtime is removed. Frontend unit/build checks pass; real browser acceptance remains open.
+Token retention follows before branch closeout. Tenant-owned business APIs and production readiness are separate work.
 
 ## Delivery sequence
 

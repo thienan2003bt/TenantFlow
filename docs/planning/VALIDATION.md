@@ -14,12 +14,13 @@ HTTP cases run the assembled AppModule with persistence/issuance doubles.
 Seven new PostgreSQL cases and updated existing regressions are prepared for initial delivery, shared quota/cooldown,
 account/token rollback, recovery, committed-state visibility and overlapping issuance. The current database fixtures wire
 the real verification service with SMTP doubled; unrelated session fixtures seed pending accounts without registration delivery.
-The checkpoint 3 PostgreSQL suite and real registration-to-Mailpit acceptance have not been run by the agent.
-The developer elected to run those acceptance checks. No retained database or user mailbox was accessed in this batch.
+The developer reported passing the checkpoint 3 PostgreSQL suite and real registration-to-Mailpit acceptance, including
+duplicate suppression, failure recovery and cleanup. These results are developer-reported, not agent-observed.
+No retained database or user mailbox was accessed by the agent for this update.
 
 Checkpoint 2 database and real Mailpit delivery/content, cooldown and cleanup acceptance were developer-reported
 before these registration changes. Earlier checkpoint 1 database acceptance was also developer-reported.
-Those reports do not establish fresh checkpoint 3 acceptance.
+Keep those earlier reports separate from the developer-reported checkpoint 3 acceptance above.
 
 Issuance cases cover authenticated caller selection, account rechecks, newest-token cooldown, exact rolling-hour boundaries,
 concurrent issuance/confirmation, commit rollback and retention of proof after uncertain delivery failure.
@@ -30,9 +31,26 @@ environment restrictions and safe failure propagation; they do not establish rea
 The original standalone HTML/text email assets are CC0-dedicated. The earlier token-display version had desktop (760 px)
 and mobile (375 px) static previews without horizontal overflow. The new button version has automated content/link coverage;
 the developer reported checking the delivered button email in Mailpit. Fresh standalone previews were not rerun.
-The configured frontend destination page is not implemented yet.
+The configured frontend destination page is implemented; real integrated browser acceptance of the new UI remains open.
 This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
 The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
+
+## Frontend account UI
+
+The fresh Next.js 16.5/React 19.3 account app passes 103 frontend Vitest cases, route type generation, TypeScript,
+Next ESLint and formatting. Its optimized Turbopack production build passed without provider keys or external font requests.
+Compiled smoke checks verify register/login/verification/account routes are dynamic and the standalone Docker entry point exists.
+A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;
+the updated Docker image build and hosted workflow have not been executed here.
+
+The TDD red baseline preceded implementation. Added regressions reproduced UTF-16 truncation of a valid 128-code-point
+password before the form limit was corrected. Coverage includes exact passwords, safe envelopes, duplicate submissions,
+proof capture/scrubbing, StrictMode, retry timing, abort cleanup, session restoration and logout failure preservation.
+Provider-removal checks cover manifests, runtime source and public build/deployment configuration.
+
+DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
+or the real email-button/browser/API/mailbox lifecycle. Fresh checkpoint 4c browser acceptance remains developer-run/pending.
+No acceptance servers, retained database migrations or real user mailboxes were started/accessed for these offline checks.
 
 ## Automated checks
 
@@ -130,7 +148,7 @@ Hosted backend CI, frontend integration and production operation are unverified.
 Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run the PostgreSQL suite or real browser acceptance.
 This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
 Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
-Stack Auth frontend screens do not establish that the Nest endpoints work.
+Frontend DOM/fetch doubles do not establish that the live frontend and Nest endpoints work together.
 
 ## Historical context
 

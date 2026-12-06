@@ -42,7 +42,7 @@ Apply these repository conventions within the current task instructions. The use
 
 - Follow [backend guidance instructions](backend/AGENTS.md) for research and reviews: verify usage against official documentation and relevant maintainer/developer discussions, then present each step's objective, action, command/working directory and expected check. State verification limits explicitly.
 
-- Preserve the existing Next.js/Stack Auth frontend, its assets/license, root TypeScript model references, and PostgreSQL data/volume configuration unless the task explicitly changes them.
+- Preserve the application-owned Next.js frontend, retained license, root TypeScript model references, and PostgreSQL data/volume configuration unless the task explicitly changes them. The developer requested rebuilding the old template without Stack Auth.
 
 - Backend retirement is complete and its temporary plan has been removed. Use the [documentation index](docs/README.md) for document ownership and [verification coverage](docs/planning/VALIDATION.md) for current evidence and its limits. Do not recreate the retired tracker.
 

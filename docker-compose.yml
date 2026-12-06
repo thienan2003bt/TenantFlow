@@ -26,23 +26,10 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_STACK_PROJECT_ID: ${NEXT_PUBLIC_STACK_PROJECT_ID}
-        NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: ${NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY}
-      secrets:
-        - stack_secret_server_key
+        NEXT_PUBLIC_API_ORIGIN: ${NEXT_PUBLIC_API_ORIGIN:-http://localhost:14400}
     container_name: tenantflow-frontend
-
     ports:
       - "3000:3000"
 
-    environment:
-      STACK_SECRET_SERVER_KEY: ${STACK_SECRET_SERVER_KEY}
-      NEXT_PUBLIC_STACK_PROJECT_ID: ${NEXT_PUBLIC_STACK_PROJECT_ID}
-      NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY: ${NEXT_PUBLIC_STACK_PUBLISHABLE_CLIENT_KEY}
-
 volumes:
   tenantflow_postgres_data:
-
-secrets:
-  stack_secret_server_key:
-    environment: STACK_SECRET_SERVER_KEY

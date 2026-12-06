@@ -1,6 +1,7 @@
 # Session authentication overview
 
-The backend owns local accounts and credentials. The frontend still uses Stack Auth.
+The backend owns local accounts and credentials. The application-owned Next.js account UI uses Nest directly.
+The old template/provider integration was removed. Frontend unit/build checks pass; fresh integrated browser acceptance remains open.
 This page explains the current structure. The explicitly requested [PR plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md) tracks the login/session work.
 
 ## Current behavior
@@ -55,8 +56,9 @@ Request/resend passes transport checks, rate limit, SessionGuard and controller 
 It locks/rechecks the caller, enforces quota, inserts digest-only proof and commits before building a frontend link.
 MailerModule renders through HelpersModule and awaits bounded SMTP delivery; the shared filter maps failures safely.
 Public confirmation validates proof and atomically consumes it, activates the pending user and revokes prior sessions.
-Registration reuses this issuance flow only for newly created accounts. Its current PostgreSQL and real SMTP acceptance
-remain developer-run/pending after the checkpoint 3 changes. The frontend destination and token retention remain later checkpoints.
+Registration reuses this issuance flow only for newly created accounts. Checkpoint 3 PostgreSQL and real SMTP acceptance
+passed as developer-reported. Checkpoint 4 now implements register/login/verification/resend/account/logout UI;
+real integrated browser acceptance and token retention remain open.
 
 ## Reading order
 
