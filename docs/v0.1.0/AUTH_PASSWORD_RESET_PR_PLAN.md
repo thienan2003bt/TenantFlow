@@ -1,0 +1,174 @@
+# PR plan: password reset
+
+Branch: `feat/auth-password-reset`. Target: `dev`. Created: 6 December 2026.
+Status: planned; checkpoints 1–5 are open. No password-reset implementation or acceptance is claimed.
+Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
+
+## Purpose and ownership
+
+Deliver forgotten-password recovery before moving from identity to tenant-owned APIs.
+The [SRS](../requirements/TenantFlow-SRS.md#24-canonical-release-boundaries) includes reset and authenticated password change;
+this branch implements reset only. Password change and public logout-all remain separate slices.
+The [email verification plan](AUTH_EMAIL_VERIFICATION_PR_PLAN.md) records the preceding feature.
+
+Maintain this explicitly requested plan while the branch is in progress; replace checkpoint status as evidence arrives.
+At closeout, retain the PR link, outcome and limits. Keep implementation instruction batches in chat and executable cases in tests.
+Use implementation first, followed by validation and regression coverage. No TDD or failing-test-first checkpoint is required.
+The developer owns feature code, branch creation, migrations and browser/database acceptance unless separately authorized.
+
+## Proposed branch contract
+
+These are concrete design choices for this feature, not claims about existing endpoints.
+Move the implemented contract into [backend requirements](../requirements/BACKEND_REQUIREMENTS.md) as checkpoints land.
+Reuse existing exact-password validation, blocklist, Argon2id, safe envelopes, CSRF, no-store and socket-IP throttling.
+
+| API | Input and outcome |
+| --- | --- |
+| POST /auth/password-reset/request | Only `{ email }`; public, no SessionGuard. Generic 202/code 1002/data null after bounded admission. |
+| POST /auth/password-reset/confirm | Only `{ token, password }`; public. 200/code 1001/data null after committed replacement. |
+
+Request message: "If the account is eligible, password reset instructions will be sent."
+Confirmation message: "Password reset. Sign in to continue."
+Unknown, expired, consumed, invalidated and ineligible proof share safe 400/code 2001 behavior.
+Malformed/extra fields fail validation. Existing transport and safe 429/500/503 error handling still applies.
+Neither endpoint issues or renews a session cookie. Success requires ordinary login.
+
+Eligible accounts are non-deleted active or pending_verification users with a local password credential.
+Inactive, frozen and deleted accounts cannot recover through this route.
+Reset preserves status, emailVerifiedAt and email spelling; it never activates or unfreezes an account.
+Pending accounts still need the existing verification flow after recovery.
+
+Generate 32 random bytes as canonical, unpadded base64url; store only a unique SHA-256 digest.
+Use a separate PasswordResetToken / password_reset_token entity, never email-verification proof.
+Store application UUID, user FK, canonical-email snapshot, digest, created/expires/consumed/invalidated timestamps.
+Use timestamptz(3), finite timestamp constraints and restrictive user FK actions.
+Consumption must occur inside the validity interval; invalidation may occur after expiry and is separate from consumption.
+All queries reject consumed or invalidated proof even when retention has not run.
+
+Tokens expire after 30 minutes of database time; expiry equality is invalid.
+Issue at most once per 60 seconds and five times in the rolling hour per account, serialized by its user-row lock.
+Count all issuance rows, including consumed/invalidated rows. Use created_at > now - one hour and an inclusive 60-second release.
+Earlier links remain usable until expiry or a successful password replacement invalidates them.
+Independent request/confirm socket-IP buckets each admit 10 attempts per 60 seconds, including DTO-invalid attempts.
+
+## Request, delivery and proof handling
+
+Normalize email using the existing identity policy. Never accept a recipient override, account ID or destination URL.
+Admit every valid email through the same bounded in-process dispatcher before account lookup or SMTP work.
+Use two active jobs and at most 20 waiting jobs per process; reject capacity exhaustion with generic safe 503.
+Unknown, ineligible and quota-suppressed accounts receive the same HTTP response through the same admission path.
+Do not await account-specific SMTP on the public request path: its duration/failure would reveal account eligibility.
+Drain accepted jobs on graceful shutdown within a bounded deadline and handle every task rejection with a static safe warning.
+Process termination can lose accepted work; 202 promises admission, not durable delivery. Users can request again.
+A durable outbox/provider and distributed admission controls are deployment follow-ups, not prerequisites for local acceptance.
+
+The background job locks/rechecks the user and credential, applies account quotas and inserts proof transactionally.
+Commit before rendering/sending through existing MailerModule and HelpersModule.
+Keep committed proof and quota after uncertain SMTP failure; never retry automatically or return proof in JSON/logs.
+Successful reset also schedules a password-changed notice with no password or reset token.
+Notice failure cannot undo a committed password replacement or turn it into a false HTTP failure.
+
+Use server-owned FRONTEND_PASSWORD_RESET_URL, default http://localhost:3000/auth/reset-password.
+Apply the existing destination policy: HTTPS or explicit HTTP loopback, no credentials/query/fragment in the base.
+Append proof only as #token=...; never derive the base from Host, forwarded headers or client input.
+Add reset HTML/text assets and a changed-password notice using the existing escaped rendering and asset-copy patterns.
+
+Frontend /auth/forgot-password requests delivery and always shows the generic accepted state.
+Frontend /auth/reset-password captures/removes fragment proof, uses no-store/no-referrer, and changes nothing on GET/page load.
+Submit only after explicit user action, with matching password/repeated-password fields; send only token/password to Nest.
+Preserve exact passwords and code-point bounds; avoid HTML UTF-16 truncation.
+No proof in browser storage, analytics, error reporting or logs. Clear proof after success/unmount and require fresh login.
+Reset local caller state on success; other sessions must fail on their next authenticated API call.
+
+## Confirmation and dependency flow
+
+```text
+POST confirm -> existing transport admission -> RateLimitGuard -> global DTO pipe -> AuthController
+  -> PasswordResetService.confirm -> shape/blocklist checks -> Argon2id outside locks
+  -> READ COMMITTED transaction
+     -> digest lookup for candidate user -> lock/recheck user -> credential -> reset token
+     -> sample database time after locks -> check current email/state/expiry
+     -> consume proof + replace hash/passwordChangedAt + invalidate other reset links
+     -> revoke every user session -> commit
+  -> best-effort changed-password notice -> safe success envelope, no automatic login
+
+POST request -> transport/guard/DTO -> controller -> bounded dispatcher -> generic 202
+  -> background job -> PasswordResetService.request -> user/credential locks -> quotas/digest insert -> commit
+  -> server-owned link -> templates/helpers -> bounded SMTP
+```
+
+User-first lock ordering matches login, verification and session resolution; reset then locks credential before proof.
+Recheck state after lock waits. Concurrent reset confirmations must yield at most one successful replacement.
+Concurrent login must either precede reset and be revoked or see the changed credential and fail/reverify.
+Any consume/hash-update/invalidation/revocation/commit failure rolls back the complete replacement.
+Future authenticated password changes must use the same user-first ordering and invalidate outstanding reset links.
+Keep pure token/hash/date helpers as imports; AuthModule owns reset providers and imports the existing mail module.
+
+## Checkpoints
+
+### 1. Input contracts and constrained persistence
+
+- [ ] Add request/confirmation DTOs, canonical reset-token helper and 30-minute lifetime constant.
+- [ ] Add PasswordResetToken, quota lookup index, constraints and explicit entity registration.
+- [ ] Generate/review/register one forward AddPasswordReset migration; preserve existing migration history.
+- [ ] After the schema change, include reset tokens in isolated fixture truncation and adjust older migration-revert checks for the new latest migration.
+- [ ] After implementation, pass offline checks and isolated migration apply/revert/reapply plus constraint checks.
+
+Done when input contracts and the actual isolated schema match this plan, with evidence recorded separately.
+No controller method/service stub should claim successful recovery. HTTP reset routes are still absent at this checkpoint.
+Use the [migration guide](../../backend/src/database/migrations/README.md) for commands, target safety and registration.
+
+### 2. Working transactional confirmation API
+
+- [ ] Implement public POST confirmation, endpoint policies/OpenAPI and safe response DTOs in the existing auth feature.
+- [ ] Reuse password policy/blocklist/hash; atomically consume, replace, invalidate sibling proof and revoke all sessions.
+- [ ] Add behavior/regression checks after implementation, including rollback, expiry, replay, lock waits and login/reset races.
+- [ ] Confirm real PostgreSQL behavior using isolated fixture-issued proof; never add a public/debug token-issuance route.
+
+Done when one fixture proof changes the password once, all prior sessions fail, fresh login succeeds and replay fails.
+Email issuance and frontend UX are not yet complete. No email-delivery success is claimed here.
+
+### 3. Public request, local delivery and complete backend flow
+
+- [ ] Add common bounded admission, background issuance, account limits, shutdown handling and generic public acceptance.
+- [ ] Add validated reset destination, escaped reset/notice assets and compiled asset checks; reuse MailerModule.
+- [ ] Deliver reset proof only after commit; attach the post-reset notice without jeopardizing committed success.
+- [ ] Validate unknown/ineligible/quota behavior, concurrency, bounded capacity, SMTP failure and safe logging after implementation.
+- [ ] Complete real Mailpit request-to-confirm acceptance and confirm the public response does not await SMTP/account lookup.
+
+Done when a real local message enables recovery, old credentials/sessions fail and fresh login succeeds.
+Record in-process crash-loss and delivery limits explicitly; no production durability is claimed.
+
+### 4. Frontend recovery and integrated acceptance
+
+- [ ] Add forgot/reset screens, typed API methods, login navigation and safe generic/error/retry states.
+- [ ] Capture/scrub proof, require explicit submission and repeated-password matching, and clear stale caller state.
+- [ ] After implementation, validate frontend behavior and build, then complete real Next/Nest/PostgreSQL/Mailpit acceptance.
+
+Done when recovery works without an existing session and pending accounts retain their verification requirement.
+Verify no GET mutation, replay denial, old-session denial, fresh login and expired-link recovery.
+
+### 5. Retention and branch closeout
+
+- [ ] Add manual bounded cleanup: seven days after the earliest expiry/consumption/invalidation, at most 100 rows per invocation.
+- [ ] Preserve live proof and the full quota window; use shared database time, SKIP LOCKED and defensive delete predicates.
+- [ ] After implementation, validate rollback/concurrency, compiled cleanup success/safe failure and offline regressions.
+- [ ] Update requirements, backend operation guide and coverage summary with observed versus developer-reported evidence.
+- [ ] Review/publish against dev, record the PR link and retain the completed plan snapshot.
+
+Validity never depends on cleanup. Keep retained development data/volumes and applied migration history intact.
+No scheduler or HTTP cleanup route is included. Publication/review/merge are developer actions.
+
+## Current next action and sources
+
+Create feat/auth-password-reset from current dev, then implement checkpoint 1 only.
+Database and browser/mailbox acceptance remain developer-run unless authorized for a specific agent run.
+Existing automated counts and email-verification evidence do not establish password-reset behavior.
+
+- [Nest validation](https://docs.nestjs.com/techniques/validation): DTO metadata, strict validation and Swagger mapped-type imports.
+- [TypeORM generation](https://typeorm.io/docs/migrations/generating/) and [setup](https://typeorm.io/docs/migrations/setup/): migration generation and explicit registration.
+- [TypeORM decorators](https://typeorm.io/docs/help/decorator-reference/): named constraints, indexes and columns.
+- [OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html): generic acceptance, proof handling and session invalidation.
+- [TypeORM issue 11714](https://github.com/typeorm/typeorm/issues/11714): supporting evidence for reviewing generated constraint SQL, not proof of an installed-version defect.
+
+Installed packages inspected: Nest common 12.1.3 and TypeORM 1.1.2. No framework/package upgrade is required.

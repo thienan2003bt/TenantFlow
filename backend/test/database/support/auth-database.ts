@@ -124,7 +124,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   beforeEach(async () => {
     sendVerification.mockReset();
     sendVerification.mockResolvedValue(undefined);
-    await dataSource.query('TRUNCATE TABLE "email_verification_token", "sessions", "password_credentials", "users"');
+    await dataSource.query(
+      'TRUNCATE TABLE "password_reset_token", "email_verification_token", "sessions", "password_credentials", "users"',
+    );
   });
 
   afterAll(async () => {

@@ -34,7 +34,9 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Email verification plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md): current branch scope, request flow and manageable checkpoints.
+- [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): next branch scope, request flow and implementation-first checkpoints.
+
+- [Email verification plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #14.
 
 - [Login and sessions plan](v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md): completed local implementation/acceptance snapshot; publication and merge remain developer actions.
 
