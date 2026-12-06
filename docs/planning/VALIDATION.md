@@ -5,20 +5,20 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Offline verification on 6 December 2026 passed typecheck, lint, formatting, 369 unit tests,
-86 application HTTP checks, seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist smoke.
-New token/workflow and HTTP cases cover confirmation input, safe errors, throttling, post-lock time and failure propagation.
-The OpenAPI regression verifies that unknown verification fields are documented as rejected.
+On 6 December 2026 the agent observed passing typecheck, lint, formatting, 405 unit tests, 101 HTTP checks,
+seven hook checks, 22 browser-tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
+The authorized disposable PostgreSQL run passed all 121 cases and both compiled cleanup-command smoke checks;
+its owned container and temporary storage were removed. Earlier checkpoint 1 database acceptance was developer-reported.
 
-The prior login/session state passed 74 isolated PostgreSQL cases and two compiled cleanup-command smoke checks on 5 December;
-the disposable container and storage were removed. That run predates email verification and its migration-chain changes.
-The 29 new PostgreSQL cases are prepared and typechecked, but unexecuted: activation/session revocation, replay, expiry,
-lock waits, rollback, constraints and migration reversal still require developer-run test:db acceptance.
-The original AddEmailVerification migration is preserved; its registration and a separate constraints migration are prepared.
-No database migration or browser acceptance was executed for this email-verification batch.
+Issuance cases cover authenticated caller selection, account rechecks, newest-token cooldown, exact rolling-hour boundaries,
+concurrent issuance/confirmation, commit rollback and retention of proof after uncertain delivery failure.
+SMTP is doubled in the workflow/database tests. Mail-adapter tests verify HTML/text content, bounded waits,
+environment restrictions and safe failure propagation; they do not establish real Mailpit or external inbox delivery.
 
-The developer separately reported passing earlier manual isolated-schema checks.
-Keep that report distinct from automated evidence.
+The original standalone HTML/text email assets are CC0-dedicated. Desktop (760 px) and mobile (375 px) static previews
+were rendered and visually inspected with synthetic proof; both fit without horizontal overflow.
+This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
+The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
 
 ## Automated checks
 

@@ -8,6 +8,8 @@ import { PasswordService } from "./password/password.service.js";
 import { SessionCookieService } from "./session-cookie.service.js";
 import { SessionGuard } from "./session.guard.js";
 import { SessionService } from "./session.service.js";
+import { EmailVerificationService } from "./email-verification.service.js";
+import { LocalVerificationMailerService } from "./local-verification-mailer.service.js";
 
 @Module({
   imports: [ConfigModule],
@@ -19,6 +21,8 @@ import { SessionService } from "./session.service.js";
     SessionGuard,
     SessionService,
     SessionCookieService,
+    EmailVerificationService,
+    LocalVerificationMailerService,
   ],
   controllers: [AuthController],
 })

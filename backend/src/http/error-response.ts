@@ -65,7 +65,7 @@ export const ERROR_RESPONSES: Record<ErrorStatus, ErrorDefinition> = {
   503: {
     code: ApiCode.SERVICE_UNAVAILABLE,
     message: "Service temporarily unavailable.",
-    description: "Recognized persistence connection failure.",
+    description: "A required dependency is temporarily unavailable.",
   },
 };
 

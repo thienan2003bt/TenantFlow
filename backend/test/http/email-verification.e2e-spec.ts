@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { EmailVerificationService } from "../../src/auth/email-verification.service.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
 import request from "supertest";
@@ -26,6 +27,7 @@ describe("Email confirmation HTTP contract (workflow stubbed)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: EmailVerificationService, useValue: { request: vi.fn().mockResolvedValue(undefined) } },
         SessionCookieService,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
         { provide: AuthService, useValue: { verifyEmail } },

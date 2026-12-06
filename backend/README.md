@@ -81,18 +81,23 @@ Earlier CSRF/parser/media failures do not count. Forwarded IP headers are ignore
 A 429 includes a browser-readable Retry-After. Counter state resets when the API process restarts.
 Auth responses use no-store and fixed safe error bodies; passwords, hashes and SQL are not returned or logged.
 
-## Email verification confirmation
+## Email verification
+
+POST /auth/email-verification/request accepts no body or {} and requires the existing session cookie.
+It uses the pending account's stored email, with a 60-second cooldown and five issuances per rolling hour.
+Tokens last one hour; unnecessary/suppressed requests return the same HTTP 202/code 1002 with data: null.
+Issuance commits before the local SMTP send. The response waits for SMTP completion, not inbox arrival or reading.
+SMTP has a ten-second send deadline; delivery failure returns a safe 503 and retains the token and issuance count.
+
+The development/test adapter uses loopback SMTP port 1025; Mailpit's UI is http://127.0.0.1:8025.
+Standalone [inline-CSS HTML and text assets](src/auth/templates/README.md) are CC0-dedicated and copied into dist.
+No template token or SMTP message content is logged. Real Mailpit delivery still requires manual acceptance.
 
 POST /auth/email-verification/confirm accepts only { token: string }; no session is required.
-Success activates a pending account, consumes the token and revokes prior sessions atomically.
-It returns HTTP 200 with code 1001 and data: null; sign in again afterward.
-Invalid/expired proof returns the same safe 400. Tokens and verification URLs must not be logged.
-Token issuance and email delivery are not implemented; current database cases create isolated fixtures.
+Success atomically consumes proof, activates the account and revokes prior sessions: HTTP 200/code 1001, data: null.
+Sign in again afterward. Invalid/expired proof returns the same safe 400.
 The [accepted contract](../docs/requirements/BACKEND_REQUIREMENTS.md#email-verification-confirmation) owns exact rules.
-
-The existing token-table migration is registered alongside a new forward constraints migration.
-Preserve applied migration files/history. Run test:db in isolation before applying pending migrations to retained data;
-see the [migration guide](src/database/migrations/README.md). Current database acceptance is pending.
+Preserve applied migration history; see the [migration guide](src/database/migrations/README.md).
 
 ## Swagger UI
 
@@ -193,7 +198,7 @@ Run additional batches deliberately. There is no scheduler, and authentication r
 npm.cmd run check
 ~~~
 
-check runs typecheck, lint, formatting, unit/HTTP/hook/tooling tests, Nest build and compiled blocklist smoke.
+check runs typecheck, lint, formatting, unit/HTTP/hook/tooling tests, Nest build and compiled blocklist/email-template asset smoke.
 It does not connect to PostgreSQL. Unit tests stay beside their source files; HTTP suites live under test/http/.
 Database suites live under test/database/, with their fixtures and transaction controls under test/database/support/.
 

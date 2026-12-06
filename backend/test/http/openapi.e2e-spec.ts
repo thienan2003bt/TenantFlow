@@ -14,6 +14,7 @@ import { configureOpenApi } from "../../src/http/configure-openapi.js";
 const EXPECTED_SORTED_PATHS: string[] = [
   "/",
   "/auth/email-verification/confirm",
+  "/auth/email-verification/request",
   "/auth/login",
   "/auth/logout",
   "/auth/me",
@@ -186,6 +187,22 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     expect(verificationOperation.responses[200].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
     expect(document.components.schemas.EmailVerifiedResponse.properties.code.enum).toEqual([ApiCode.OK]);
     expect(document.components.schemas.EmailVerifiedResponse.properties.data.enum).toEqual([null]);
+
+    // Authenticated verification issuance
+    const requestOperation: request.Response["body"] = document.paths["/auth/email-verification/request"].post;
+    expect(requestOperation.security).toEqual([{ session: [] }]);
+    expect(requestOperation.requestBody.required).toBe(false);
+    expect(requestOperation.requestBody.content["application/json"].schema).toMatchObject({
+      additionalProperties: false,
+      maxProperties: 0,
+    });
+    expect(requestOperation.responses[202].content["application/json"].schema.$ref).toBe(
+      "#/components/schemas/VerificationRequestAcceptedResponse",
+    );
+    expect(document.components.schemas.VerificationRequestAcceptedResponse.properties.code.enum).toEqual([
+      ApiCode.ACCEPTED,
+    ]);
+    expect(requestOperation.responses[401].content["application/json"].example.code).toBe(ApiCode.AUTH_REQUIRED);
 
     // Auth-logout operation
     const logoutOperation: request.Response["body"] = document.paths["/auth/logout"].post;

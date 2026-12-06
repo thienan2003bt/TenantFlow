@@ -1,0 +1,9 @@
+Verify your TenantFlow email
+
+Use this verification token to confirm your email address:
+{{token}}
+
+Valid until {{expiresAt}} (UTC).
+
+After verification, sign in again to continue. Keep this token private.
+If you did not request this email, you can ignore it.

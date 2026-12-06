@@ -8,6 +8,10 @@
       {
         "include": "auth/password/data/password-blocklist/**/*",
         "watchAssets": true
+      },
+      {
+        "include": "auth/templates/**/*",
+        "watchAssets": true
       }
     ]
   },

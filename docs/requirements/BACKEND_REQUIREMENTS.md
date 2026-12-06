@@ -182,6 +182,22 @@ Use timestamptz(3), finite instants, created_at < expires_at, and consumption wi
 The user foreign key restricts deletion/update; digest selection is opt-in. Preserve the existing singular table name.
 Applied migration history is immutable; subsequent constraints use a new forward migration.
 
+### Email verification requests
+
+POST /auth/email-verification/request requires a valid session and accepts no body or an empty JSON object.
+Use the caller's server-resolved user ID and stored recipient; never accept an email/user ID from the body.
+Recheck pending/unverified/non-deleted state under the same user-first lock used by confirmation.
+Allow ten admitted attempts per socket IP per minute and enforce durable per-account limits after locking:
+at least 60 seconds between issuances and at most five issuances where created_at > database time minus one hour.
+Use the newest issuance for cooldown; exact equality releases the respective limit.
+
+Generate fresh 32-byte proof and store its digest, current email snapshot and one-hour database deadline atomically.
+Deliver only after commit, with a ten-second SMTP deadline. The development/test adapter targets loopback Mailpit.
+Successful/unnecessary/suppressed requests share HTTP 202/code 1002 and data: null; this does not promise inbox delivery.
+Delivery failure is HTTP 503/code 3002. Retain committed proof and quota after uncertain SMTP failure; do not retry automatically.
+Older links remain valid until expiry or activation. HTML/text content comes from standalone template assets.
+Registration-triggered delivery is a separate integration; this operation does not issue a session or activate an account.
+
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.

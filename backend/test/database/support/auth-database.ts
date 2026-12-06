@@ -1,11 +1,14 @@
 import { ConfigService } from "@nestjs/config";
+import { getDataSourceToken } from "@nestjs/typeorm";
+import { EmailVerificationService } from "../../../src/auth/email-verification.service.js";
+import { LocalVerificationMailerService } from "../../../src/auth/local-verification-mailer.service.js";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, vi, type Mock } from "vitest";
 import { AuthController } from "../../../src/auth/auth.controller.js";
 import { AuthService, type LoginResult } from "../../../src/auth/auth.service.js";
 import { LoginDto } from "../../../src/auth/dto/login.dto.js";
@@ -52,6 +55,7 @@ export interface SessionFixture {
 }
 
 export interface AuthDatabase {
+  readonly sendVerification: Mock<LocalVerificationMailerService["send"]>;
   readonly dataSource: DataSource;
   readonly service: AuthService;
   readonly passwords: PasswordService;
@@ -67,6 +71,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   let dataSource: DataSource;
   let service: AuthService;
   const passwords: PasswordService = new PasswordService();
+  const sendVerification: Mock<LocalVerificationMailerService["send"]> = vi
+    .fn<LocalVerificationMailerService["send"]>()
+    .mockResolvedValue(undefined);
   let migrationReport: { pendingBefore: boolean; pendingAfter: boolean; revertedTables: string[] };
 
   beforeAll(async () => {
@@ -96,6 +103,8 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   });
 
   beforeEach(async () => {
+    sendVerification.mockReset();
+    sendVerification.mockResolvedValue(undefined);
     await dataSource.query('TRUNCATE TABLE "email_verification_token", "sessions", "password_credentials", "users"');
   });
 
@@ -119,6 +128,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        EmailVerificationService,
+        { provide: getDataSourceToken(), useValue: dataSource },
+        { provide: LocalVerificationMailerService, useValue: { send: sendVerification } },
         SessionCookieService,
         { provide: ConfigService, useValue: { getOrThrow: () => "test" } },
         { provide: AuthService, useValue: authService },
@@ -166,6 +178,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       return migrationReport;
     },
     passwords,
+    sendVerification,
     getPasswordCredential,
     createHttpApp,
     createSessionFixture,
