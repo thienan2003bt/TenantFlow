@@ -38,7 +38,7 @@ npm.cmd run dev
 ~~~
 
 Open http://localhost:3000, which matches the backend's local CORS/CSRF origin.
-Registration, sign-in, account/session reads, verification and resend use the Nest API directly.
+Registration, sign-in, account/session reads, verification, resend and password recovery use the Nest API directly.
 No auth-provider project or keys are needed. See the [frontend guide](../../frontend/README.md) for routes and behavior.
 
 The frontend defaults to http://localhost:14400. For another allowed API origin, use frontend/.env.local:

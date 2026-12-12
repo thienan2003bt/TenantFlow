@@ -38,7 +38,7 @@ Hosting is not selected. Preserve the development PostgreSQL volume.
 ## Accepted initial session-auth contract
 
 The first slice is registration, login, caller read and current-session logout.
-Email verification and reset confirmation follow the contracts below. Reset issuance, password change and logout-all remain separate increments.
+Email verification and password reset follow the contracts below. Authenticated password change and public logout-all remain separate increments.
 The password policy below reflects the developer's accepted 24 November 2026 revision.
 These project rules are not a standards-compliance claim.
 

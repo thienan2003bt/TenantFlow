@@ -205,4 +205,145 @@ describe("Reset-password screen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/missing|malformed/i);
     noProofExposure();
   });
+
+  function openFragment(fragment: string): void {
+    window.history.replaceState({ keep: true }, "", "/auth/reset-password" + fragment);
+    fireEvent(window, new HashChangeEvent("hashchange"));
+  }
+
+  it("captures a replacement link in the mounted page, scrubs it and discards old passwords", async () => {
+    const replacementToken: string = "A".repeat(43);
+    fetcher.mockResolvedValueOnce(jsonResponse(200, 1001));
+    render(
+      <React.StrictMode>
+        <Page apiOrigin={apiOrigin} />
+      </React.StrictMode>,
+    );
+    fill("Original-7391!");
+    openFragment("#token=" + replacementToken);
+    noProofExposure();
+    expect(document.body.innerHTML).not.toContain(replacementToken);
+    expect(screen.getByLabelText(/^new password$/i)).toHaveValue("");
+    expect(screen.getByLabelText(/^confirm new password$/i)).toHaveValue("");
+    expect(fetcher).not.toHaveBeenCalled();
+    fill("Replacement-7391!");
+    await userEvent.setup().click(screen.getByRole("button", { name: /^reset password$/i }));
+    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({
+      token: replacementToken,
+      password: "Replacement-7391!",
+    });
+    expect(screen.getByRole("heading", { name: /^password reset$/i })).toBeVisible();
+  });
+
+  it("recovers from an initially missing link when a fragment arrives without remounting", () => {
+    window.history.replaceState(null, "", "/auth/reset-password");
+    render(<Page apiOrigin={apiOrigin} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/missing|malformed/i);
+    openFragment("#token=" + token);
+    expect(screen.getByLabelText(/^new password$/i)).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(fetcher).not.toHaveBeenCalled();
+    noProofExposure();
+  });
+
+  it("reopens a fresh form after completion when another reset link arrives", async () => {
+    fetcher.mockResolvedValueOnce(jsonResponse(200, 1001));
+    render(<Page apiOrigin={apiOrigin} />);
+    fill();
+    await act(async () => {
+      fireEvent.submit(form());
+    });
+    expect(screen.getByRole("heading", { name: /^password reset$/i })).toBeVisible();
+    openFragment("#token=" + "A".repeat(43));
+    expect(screen.getByLabelText(/^new password$/i)).toHaveValue("");
+    expect(screen.queryByRole("heading", { name: /^password reset$/i })).not.toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledOnce();
+    noProofExposure();
+  });
+
+  it("aborts the old request and ignores a late success when a new link replaces it", async () => {
+    let finish!: (response: Response) => void;
+    fetcher.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    fetcher.mockResolvedValueOnce(jsonResponse(200, 1001));
+    render(<Page apiOrigin={apiOrigin} />);
+    fill();
+    fireEvent.submit(form());
+    const signal: AbortSignal | null | undefined = fetcher.mock.calls[0][1]?.signal;
+    const replacementToken: string = "A".repeat(43);
+    openFragment("#token=" + replacementToken);
+    expect(signal?.aborted).toBe(true);
+    expect(screen.getByLabelText(/^new password$/i)).toBeEnabled();
+    await act(async () => {
+      finish(jsonResponse(200, 1001));
+    });
+    expect(screen.queryByRole("heading", { name: /^password reset$/i })).not.toBeInTheDocument();
+    fill("Replacement-7391!");
+    await act(async () => {
+      fireEvent.submit(form());
+    });
+    expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toEqual({
+      token: replacementToken,
+      password: "Replacement-7391!",
+    });
+    expect(screen.getByRole("heading", { name: /^password reset$/i })).toBeVisible();
+    noProofExposure();
+  });
+
+  it("discards old proof if a newly opened fragment is malformed", () => {
+    render(<Page apiOrigin={apiOrigin} />);
+    openFragment("#token=bad");
+    expect(screen.getByRole("alert")).toHaveTextContent(/missing|malformed/i);
+    expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    expect(fetcher).not.toHaveBeenCalled();
+    noProofExposure();
+  });
+
+  it("fails closed if a replacement fragment cannot be scrubbed", () => {
+    render(<Page apiOrigin={apiOrigin} />);
+    window.history.replaceState(null, "", "/auth/reset-password#token=" + "A".repeat(43));
+    vi.spyOn(window.history, "replaceState").mockImplementation(() => {
+      throw new DOMException("history blocked");
+    });
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(screen.getByRole("alert")).toHaveTextContent(/unable to prepare/i);
+    expect(screen.queryByLabelText(/^new password$/i)).not.toBeInTheDocument();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("removes its fragment listener when the page unmounts", () => {
+    const view: ReturnType<typeof render> = render(<Page apiOrigin={apiOrigin} />);
+    view.unmount();
+    window.history.replaceState(null, "", "/auth/reset-password#token=" + token);
+    const replace: ReturnType<typeof vi.spyOn> = vi.spyOn(window.history, "replaceState");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(replace).not.toHaveBeenCalled();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("ignores superseded queued fragment events instead of clearing the latest proof", async () => {
+    render(<Page apiOrigin={apiOrigin} />);
+    const earlierUrl: string = window.location.origin + "/auth/reset-password#token=" + token;
+    const latestToken: string = "A".repeat(43);
+    window.history.replaceState(null, "", "/auth/reset-password#token=" + latestToken);
+    const latestUrl: string = window.location.href;
+    fireEvent(window, new HashChangeEvent("hashchange", { newURL: earlierUrl }));
+    fireEvent(window, new HashChangeEvent("hashchange", { newURL: latestUrl }));
+    fireEvent(window, new HashChangeEvent("hashchange", { newURL: latestUrl }));
+    expect(fetcher).not.toHaveBeenCalled();
+    noProofExposure();
+    fetcher.mockResolvedValueOnce(jsonResponse(200, 1001));
+    fill();
+    await act(async () => {
+      fireEvent.submit(form());
+    });
+    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({
+      token: latestToken,
+      password: "Allowed-7391!",
+    });
+  });
 });

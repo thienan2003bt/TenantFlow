@@ -13,5 +13,5 @@ No Waypoint code was incorporated. See the [CC0 deed](https://creativecommons.or
 
 Auth owns the configured frontend destination and token-bearing fragment. The button navigates; it never calls a state-changing GET.
 The implemented verification frontend captures/scrubs proof and confirms only after explicit user action.
-The reset frontend is a later checkpoint; its email already carries a fragment-only navigation link.
+The reset frontend captures/scrubs fragment proof and submits matching new passwords only after explicit user action.
 Static rendering does not establish every email client's compatibility.

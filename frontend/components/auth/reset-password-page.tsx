@@ -11,32 +11,68 @@ import { AuthCard, Feedback } from "./auth-ui";
 interface CapturedProof {
   token: string | null;
   blocked: boolean;
+  revision: number;
 }
 
 export default function ResetPasswordPage({ apiOrigin }: PageProps) {
-  const client: AuthClient = useMemo(() => createAuthClient(apiOrigin), [apiOrigin]);
-
-  const request: ReturnType<typeof useAuthRequest> = useAuthRequest();
   const captured = useRef<CapturedProof | null>(null);
+  const [proof, setProof] = useState<CapturedProof | null>(null);
 
+  useLayoutEffect(() => {
+    function capture(event?: HashChangeEvent): void {
+      if (event?.newURL && event.newURL !== window.location.href) {
+        return;
+      }
+      const revision: number = (captured.current?.revision ?? -1) + 1;
+      try {
+        captured.current = { token: capturePasswordResetToken(window), blocked: false, revision };
+      } catch {
+        captured.current = { token: null, blocked: true, revision };
+      }
+      setProof(captured.current);
+    }
+    if (captured.current === null) {
+      capture();
+    } else {
+      // Retain the first capture when StrictMode replays this effect after URL scrubbing.
+      setProof(captured.current);
+    }
+    window.addEventListener("hashchange", capture);
+    return () => window.removeEventListener("hashchange", capture);
+  }, []);
+
+  function clearProof(): void {
+    if (captured.current === null || captured.current.revision !== proof?.revision) {
+      return;
+    }
+    captured.current = { ...captured.current, token: null };
+    setProof(captured.current);
+  }
+
+  return (
+    <ResetPasswordAttempt
+      key={proof?.revision ?? "loading"}
+      apiOrigin={apiOrigin}
+      proof={proof}
+      onCompleted={clearProof}
+    />
+  );
+}
+
+interface ResetAttemptProps extends PageProps {
+  proof: CapturedProof | null;
+  onCompleted: () => void;
+}
+
+/** Isolates each captured link's inputs, request and completion state. */
+function ResetPasswordAttempt({ apiOrigin, proof, onCompleted }: ResetAttemptProps) {
+  const client: AuthClient = useMemo(() => createAuthClient(apiOrigin), [apiOrigin]);
+  const request: ReturnType<typeof useAuthRequest> = useAuthRequest();
   const id: string = useId();
   const [password, setPassword] = useState<string>("");
-  const [proof, setProof] = useState<CapturedProof | null>(null);
   const [confirmation, setConfirmation] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [completed, setCompleted] = useState<boolean>(false);
-
-  useLayoutEffect(() => {
-    if (captured.current === null) {
-      try {
-        captured.current = { token: capturePasswordResetToken(window), blocked: false };
-      } catch {
-        captured.current = { token: null, blocked: true };
-      }
-    }
-    // The browser fragment is external state unavailable during server rendering; capture once after hydration.
-    setProof(captured.current);
-  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -64,11 +100,7 @@ export default function ResetPasswordPage({ apiOrigin }: PageProps) {
       client.confirmPasswordReset(input, signal),
     );
     if (result?.ok) {
-      captured.current = {
-        token: null,
-        blocked: false,
-      };
-      setProof(captured.current);
+      onCompleted();
       setCompleted(true);
     }
   }

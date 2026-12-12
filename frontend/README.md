@@ -48,6 +48,7 @@ Reset confirmation sends only token/password; the repeated password remains loca
 A 400/code 2001 response can mean a rejected password or invalid/expired/used proof; retain proof to allow correction.
 Reset-specific messages offer a new link without exposing backend details. Failed requests are never automatically replayed.
 Proof is kept only in component memory; refreshing a scrubbed link requires reopening the email or requesting another one.
+Opening a replacement fragment in the mounted reset page clears old inputs and cancels its previous request before explicit resubmission.
 No session credentials, passwords or proof are written to browser storage.
 Client navigation and account displays are UX; backend guards and database state enforce access.
 Tenant dashboards and team creation are not implemented in this minimal account app.

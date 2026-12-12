@@ -9,9 +9,9 @@ The NestJS backend uses PostgreSQL, TypeORM and Argon2id.
 It supports protected registration, strict DTO validation and a bundled password blocklist.
 Registration creates a pending account and attempts verification email after commit without signing the user in.
 Login, opaque sessions, caller reads, logout and email confirmation are implemented.
-Password-reset request/confirmation and local mail delivery are implemented; recovery pages are the next checkpoint.
+Password-reset request/confirmation, local mail delivery, frontend recovery and bounded manual token retention are implemented.
 
-The rebuilt Next.js 16/React 19 account UI calls Nest directly for registration, login, verification, resend and logout.
+The rebuilt Next.js 16/React 19 account UI calls Nest directly for registration, login, verification, resend, password recovery and logout.
 It restores current identity through the Nest session cookie. No external auth provider is required.
 Tenant-owned business APIs and dashboards remain separate work.
 

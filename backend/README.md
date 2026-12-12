@@ -126,7 +126,7 @@ Set FRONTEND_PASSWORD_RESET_URL in backend/.env; its default is http://localhost
 The base permits HTTPS or explicit loopback HTTP and no credentials/query/fragment; proof is appended as #token=... .
 Local SMTP and Mailpit reuse verification's setup. A committed reset schedules a separate proof-free password-change notice.
 The [dispatcher guide](../docs/architecture/AUTH_BACKGROUND_WORK.md) explains capacity, shutdown and the memory-only delivery limit.
-The reset frontend is not implemented yet. For manual Mailpit acceptance, copy test proof from the link fragment into Swagger confirmation.
+Use /auth/forgot-password to request mail, then open the Mailpit reset link, submit matching new passwords and sign in again.
 Run npm.cmd run test:db for isolated automated acceptance with SMTP doubled; that does not prove real Mailpit/inbox delivery.
 
 ## Swagger UI
@@ -167,7 +167,7 @@ For isolated acceptance, run from backend/ in an interactive terminal:
 npm.cmd run check:browser
 ~~~
 
-The guarded harness builds the backend, runs PostgreSQL suites and both retention-command smoke checks, then keeps
+The guarded harness builds the backend, runs PostgreSQL suites and all three retention-command smoke checks, then keeps
 its disposable database, compiled API on 14401 and check page on 3000 running. No development database is used.
 check:browser is the named alias for test:db -- --browser; run it once for combined database/browser acceptance.
 Wait for Server is running on http://localhost:14401 and Open http://localhost:3000 before opening the page.
@@ -186,7 +186,7 @@ Use a separate browser profile for test cookies; localhost cookies are shared ac
 
 6. Type stop and Enter in the harness terminal. EOF also stops acceptance; both owned children must close before container/storage cleanup.
 
-Success includes PostgreSQL suites and both commands' success/failure smokes passing, both page sequences reporting PASS, the Swagger
+Success includes PostgreSQL suites and all three commands' success/failure smokes passing, both page sequences reporting PASS, the Swagger
 responses above, and the final Removed disposable PostgreSQL container and its test storage. message with exit code zero.
 If startup or a test fails, keep the first failure output, wait for cleanup and report that failure; do not substitute a development database.
 

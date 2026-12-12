@@ -12,7 +12,7 @@ account-creation failures, generic acceptance after known verification failures,
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
 With explicit permission, the agent also observed all 224 PostgreSQL tests passing across 18 suites on 12 December 2026.
-The current run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
+The verified PostgreSQL run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
 Reset schema/confirmation PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
@@ -72,7 +72,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 12 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 184 frontend Vitest cases across 12 suites,
+On 12 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 192 frontend Vitest cases across 12 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.
@@ -84,6 +84,8 @@ Password reset used implementation-first repairs followed by regression coverage
 Password cases cover matching fields, code-point bounds and valid supplementary characters versus unpaired surrogates.
 Ambiguous 400/code 2001, overload and network failures retain proof for explicit retries; successful reset removes the form.
 Rate-limit countdowns, duplicate suppression, abort-on-unmount and proof-free recovery states are covered with DOM/fetch doubles.
+Replacement-fragment cases cover same-page capture/scrubbing, form reset, old-request cancellation, late-result isolation,
+StrictMode, malformed/unreplaceable fragments, queued event ordering and listener teardown without automatic submission.
 Existing coverage retains session restoration, logout failure preservation and provider-removal boundary checks.
 
 DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
@@ -91,7 +93,8 @@ or the real email-button/browser/API/mailbox lifecycle. The developer reported c
 verification, old-session denial, fresh login, resend and logout. This report is distinct from agent-observed automated evidence.
 On 12 December 2026 the developer reported the reset screens working through Mailpit, password replacement and fresh login.
 This establishes the reported core local flow; separate live replay/expiry, prior-session and pending-account checks were not reported.
-Real browser acceptance was not repeated during retention validation; the approved database run used only the disposable harness.
+Real browser acceptance was not repeated during retention validation or branch review. The approved retention database run used
+only the disposable harness; SQL and database suites were unchanged and were not rerun for the frontend navigation repair.
 
 ## Automated checks
 

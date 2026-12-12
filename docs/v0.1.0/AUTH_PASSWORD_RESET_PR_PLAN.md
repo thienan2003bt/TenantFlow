@@ -5,7 +5,7 @@ Status: checkpoints 1–4 are complete for local implementation and reported cor
 Current backend checks pass: 515 unit, 139 HTTP and 224 PostgreSQL cases, plus compiled retention smoke checks.
 The developer reported passing real Mailpit reset acceptance on 12 December 2026. This is separate from agent-observed automated evidence.
 Checkpoint 4 frontend implementation and automated checks pass; the developer reported passing frontend/Mailpit/reset/fresh-login acceptance on 12 December 2026.
-Checkpoint 5 retention implementation and validation pass; branch review and PR publication remain open.
+Checkpoint 5 retention implementation, validation and local branch review are complete; PR publication remains open.
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -79,7 +79,7 @@ Append proof only as #token=...; never derive the base from Host, forwarded head
 Add reset HTML/text assets and a changed-password notice using the existing escaped rendering and asset-copy patterns.
 
 Frontend /auth/forgot-password requests delivery and always shows the generic accepted state.
-Frontend /auth/reset-password captures/removes fragment proof, uses no-store/no-referrer, and changes nothing on GET/page load.
+Frontend /auth/reset-password captures/removes fragment proof, including replacement links in an already mounted page, uses no-store/no-referrer, and changes nothing on GET/page load.
 Submit only after explicit user action, with matching password/repeated-password fields; send only token/password to Nest.
 Preserve exact passwords and code-point bounds; avoid HTML UTF-16 truncation.
 No proof in browser storage, analytics, error reporting or logs. Clear proof after success/unmount and require fresh login.
@@ -151,7 +151,7 @@ Record in-process crash-loss and delivery limits explicitly; no production durab
 
 - [x] Add forgot/reset screens, typed API methods, login navigation and safe generic/error/retry states.
 - [x] Capture/scrub proof, require explicit submission and repeated-password matching, and clear stale caller state.
-- [x] After implementation, validate frontend behavior and build: 184 frontend tests across 12 suites, typecheck, lint, formatting and compiled-route smoke pass.
+- [x] After implementation, validate frontend behavior and build: 192 frontend tests across 12 suites, typecheck, lint, formatting and compiled-route smoke pass.
 - [x] Complete core real frontend/Mailpit/reset/fresh-login acceptance using the recovery screens (developer-reported, 12 December 2026).
 
 Core frontend recovery and fresh login are developer-reported passed. Automated tests cover explicit submission and safe recovery states;
@@ -163,14 +163,15 @@ backend tests cover replay/session denial and pending-account preservation. Sepa
 - [x] Preserve live proof and the full quota window; use shared database time, SKIP LOCKED and defensive delete predicates.
 - [x] After implementation, validate rollback/concurrency, compiled cleanup success/safe failure and offline regressions.
 - [x] Update requirements, backend operation guide and coverage summary with observed versus developer-reported evidence.
-- [ ] Review/publish against dev, record the PR link and retain the completed plan snapshot.
+- [x] Review against dev and resolve the confirmed reset-page link-navigation defect; offline checks pass.
+- [ ] Publish against dev, record the PR link and retain the completed plan snapshot.
 
 Validity never depends on cleanup. Keep retained development data/volumes and applied migration history intact.
 No scheduler or HTTP cleanup route is included. Publication/review/merge are developer actions.
 
 ## Current next action and sources
 
-Review the password-reset branch against dev, resolve findings and prepare the PR for developer publication.
+Publish the reviewed password-reset branch against dev and record the PR link. Local review fixes remain unstaged for developer inspection.
 The manual auth:password-reset:cleanup command invokes the compiled retention service in one bounded transaction.
 Use Compose-managed PostgreSQL/Mailpit through the backend guide; keep implementation first and validate afterward.
 The automated request-to-confirm lifecycle uses real isolated PostgreSQL and doubled SMTP.
