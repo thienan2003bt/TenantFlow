@@ -30,7 +30,9 @@ request-to-confirm flow checks digest-only persistence, session denial, fresh lo
 Dispatcher cases exercise deferral, two active/twenty waiting slots, overload, handled failure, idle synchronization and shutdown deadlines.
 A real testing-module lifecycle case verifies dispatcher draining before MailerModule closes; fake timers control its pending work.
 Configuration, mail presentation and compiled checks cover fragment proof, safe destinations, copied assets and escaped rendering.
-Notice admission/delivery failures preserve committed reset success. Real Mailpit/inbox acceptance remains pending; frontend and reset retention follow.
+Notice admission/delivery failures preserve committed reset success. On 12 December 2026 the developer reported passing
+real Mailpit request-to-confirm acceptance. This is developer-reported evidence, separate from agent-observed tests with SMTP doubled.
+The reset frontend and reset-token retention remain pending.
 
 Earlier email-verification coverage includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
 recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.
@@ -179,6 +181,11 @@ Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run
 This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
 Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
 Live frontend/Nest/Mailpit acceptance is developer-reported; DOM/fetch doubles alone do not establish that integration.
+
+## Local Compose support
+
+Local Compose includes pinned Mailpit v1.35.0 with loopback SMTP/UI ports, a readiness healthcheck and restart-unless-stopped.
+Compose configuration validation passed; the agent did not launch or repeat mailbox acceptance for this configuration change.
 
 ## Historical context
 

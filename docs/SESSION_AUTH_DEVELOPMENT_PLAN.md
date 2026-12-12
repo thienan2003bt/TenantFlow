@@ -73,7 +73,8 @@ Success preserves account/verification state and requires normal login; replayed
 Public request admission now defers lookup/issuance/delivery through a bounded in-process dispatcher.
 Issuance commits digest-only proof before SMTP and enforces database-backed cooldown/quota. Reset success schedules a proof-free notice.
 The [background-work guide](architecture/AUTH_BACKGROUND_WORK.md) owns shutdown, crash-loss limits and future broker integration.
-Unit/HTTP and isolated PostgreSQL evidence are recorded separately from pending real Mailpit acceptance; the reset frontend remains pending.
+Unit/HTTP and isolated PostgreSQL evidence remain separate from developer-reported real Mailpit acceptance, passed on 12 December 2026.
+The reset frontend remains pending. Local Compose now manages PostgreSQL and Mailpit together.
 
 ## Reading order
 

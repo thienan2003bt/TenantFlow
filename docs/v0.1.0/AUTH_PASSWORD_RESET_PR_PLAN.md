@@ -1,9 +1,10 @@
 # PR plan: password reset
 
 Branch: `feat/auth-password-reset`. Target: `dev`. Created: 6 December 2026.
-Status: checkpoints 1–2 are complete for local confirmation implementation and automated acceptance.
+Status: checkpoints 1–3 are complete for local backend implementation and acceptance.
 Checkpoint 3 implementation and automated acceptance pass: 506 unit, 139 HTTP and 204 PostgreSQL cases, plus retention smoke checks.
-Real Mailpit request-to-confirm acceptance remains pending for checkpoint 3. Frontend recovery and reset-token retention follow.
+The developer reported passing real Mailpit reset acceptance on 12 December 2026. This is separate from agent-observed automated evidence.
+Checkpoint 4 frontend recovery is next; checkpoint 5 reset-token retention and closeout follow.
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -140,7 +141,7 @@ Email issuance and frontend UX are not yet complete. No email-delivery success i
 - [x] Add validated reset destination, escaped reset/notice assets and compiled asset checks; reuse MailerModule.
 - [x] Deliver reset proof only after commit; attach the post-reset notice without jeopardizing committed success.
 - [x] Validate unknown/ineligible/quota behavior, concurrency, bounded capacity, SMTP failure and safe logging after implementation.
-- [ ] Complete real Mailpit request-to-confirm acceptance and confirm the public response does not await SMTP/account lookup.
+- [x] Complete real Mailpit request-to-confirm acceptance (developer-reported, 12 December 2026); nonblocking admission also has automated coverage.
 
 Done when a real local message enables recovery, old credentials/sessions fail and fresh login succeeds.
 Record in-process crash-loss and delivery limits explicitly; no production durability is claimed.
@@ -167,12 +168,12 @@ No scheduler or HTTP cleanup route is included. Publication/review/merge are dev
 
 ## Current next action and sources
 
-Finish checkpoint 3 with developer-run real Mailpit acceptance: request, received link, Swagger confirmation and changed-password notice.
-Verify generic unknown-account/cooldown acceptance, replay denial, old-session denial and fresh login; then proceed to checkpoint 4.
+Implement checkpoint 4 frontend recovery using the existing request/confirmation APIs. Start with typed client methods and the two public routes.
+Use Compose-managed PostgreSQL/Mailpit through the backend guide; keep implementation first and validate afterward.
 The automated request-to-confirm lifecycle uses real isolated PostgreSQL and doubled SMTP.
 The disposable PostgreSQL container/storage were removed; this run did not access the retained development database.
 Database and browser/mailbox acceptance remain developer-run unless authorized for a specific agent run.
-Real reset mailbox delivery and the frontend lifecycle are unverified. See the [background-work guide](../architecture/AUTH_BACKGROUND_WORK.md) for dispatcher limits and future broker migration.
+Real reset Mailpit acceptance is developer-reported; the reset frontend lifecycle remains unimplemented and unverified. See the [background-work guide](../architecture/AUTH_BACKGROUND_WORK.md) for dispatcher limits and future broker migration.
 
 - [Nest validation](https://docs.nestjs.com/techniques/validation): DTO metadata, strict validation and Swagger mapped-type imports.
 - [TypeORM generation](https://typeorm.io/docs/migrations/generating/) and [setup](https://typeorm.io/docs/migrations/setup/): migration generation and explicit registration.

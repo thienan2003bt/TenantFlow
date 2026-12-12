@@ -1,7 +1,7 @@
 # TenantFlow backend
 
 This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes health, registration, login, caller, logout, email verification and password-reset confirmation routes.
+It exposes health, registration, login, caller, logout, email verification and password-reset request/confirmation routes.
 Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session.
 The health endpoint reports process liveness, not database readiness.
 
@@ -29,11 +29,14 @@ DB_NAME=tenantflow_dev
 Preserve existing settings when creating .env from .env.example.
 The root .env belongs to Compose; frontend/.env.local belongs to Next.js.
 
-Start PostgreSQL from the repository root if needed:
+Start local PostgreSQL and Mailpit together from the repository root:
 
 ~~~powershell
-docker compose up -d --wait --wait-timeout 90 postgres
+docker compose up -d --wait --wait-timeout 90 postgres mailpit
 ~~~
+
+Mailpit SMTP is 127.0.0.1:1025; its inbox is http://127.0.0.1:8025. Compose restarts it with Docker unless explicitly stopped.
+Stop any standalone Mailpit first if it already occupies these ports. The Compose inbox is disposable.
 
 Before starting the API, apply the registered migrations to the database selected by backend/.env and any shell overrides.
 Verify the host, port, database and user using the [migration guide](src/database/migrations/README.md).
