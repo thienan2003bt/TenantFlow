@@ -209,12 +209,12 @@ GET navigation/page loading must not consume proof. Nest remains the only identi
 Registration reuses this issuance policy for newly created accounts. Authenticated resend retains safe 503 delivery errors;
 registration handles known post-creation verification failures as generic acceptance. Neither operation activates an account.
 
-### Verification-token retention
+### Verification and reset-token retention
 
-The developer-invoked cleanup deletes at most 100 tokens per transaction once expiry or consumption is at least seven days old.
-Use the first invalidating event and PostgreSQL time; exact cutoff equality qualifies. Preserve live/recently invalid proof
-and the complete rolling-hour issuance history. Selection locks token IDs with SKIP LOCKED; deletion rechecks eligibility
-through the same transaction manager. Rollback restores rows. Do not change users, credentials or sessions.
+Verification-token cleanup uses expiry or consumption; reset-token cleanup uses expiry, consumption or invalidation, whichever came first.
+Each developer-invoked command deletes at most 100 tokens per transaction after seven days, using PostgreSQL time; exact equality qualifies.
+Preserve live/recently invalid proof and the complete rolling-hour issuance history. Select IDs with SKIP LOCKED and recheck eligibility
+when deleting through the same transaction manager. Rollback restores rows; users, credentials, sessions and other token types remain unchanged.
 Cleanup is independent of proof validity and is not triggered by HTTP or a scheduler.
 
 ### Password reset confirmation
@@ -234,7 +234,7 @@ Invalid input/proof uses safe 400/code 2001 with "Invalid password reset input o
 The independent socket-IP bucket admits ten attempts per 60 seconds, including DTO-invalid attempts.
 Existing JSON/body limits, CSRF, no-store and readable Retry-After rules apply. Never return or log proof/password/hash.
 After commit, schedule a proof-free changed-password notice. Admission/delivery failure preserves reset success.
-Frontend recovery and reset-token retention remain later checkpoints.
+Frontend recovery and manual reset-token retention are implemented; validation evidence is recorded in the coverage summary.
 
 ### Password reset requests
 
@@ -284,7 +284,7 @@ PasswordResetToken / password_reset_token:
 - Application UUID id; user_id FK; canonical-email snapshot; unique lowercase SHA-256 token_digest excluded from default selection.
 - created_at/expires_at and nullable consumed_at/invalidated_at are finite timestamptz(3); creation precedes expiry.
 - Consumption is within the validity interval. Invalidation is at/after creation and mutually exclusive with consumption.
-- Index user_id/created_at for future issuance limits. Rejection works independently of later cleanup.
+- Index user_id/created_at for issuance limits. Rejection works independently of cleanup.
 
 All user foreign keys use ON DELETE RESTRICT and ON UPDATE RESTRICT.
 Disable relation cascades, eager/lazy relation loading and automatic orphan deletion. Credential uniqueness establishes at most one row; the registration transaction establishes both local records.

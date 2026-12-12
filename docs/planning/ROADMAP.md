@@ -28,7 +28,9 @@ Confirmation atomically replaces the password, retires sibling proof and revokes
 Checkpoint 3 request admission, bounded background issuance and local mail delivery pass automated checks.
 Checkpoint 3 real Mailpit acceptance passed as developer-reported on 12 December 2026.
 Checkpoint 4 frontend recovery is implemented; 184 frontend tests and the production build pass.
-Real frontend-integrated acceptance remains pending; checkpoint 5 reset retention and closeout follow.
+Core frontend/Mailpit/reset/fresh-login acceptance passed as developer-reported on 12 December 2026.
+Checkpoint 5 manual reset-token retention is implemented and validated: 515 unit, 139 HTTP and 224 PostgreSQL cases pass.
+The maintenance command deletes at most 100 rows seven days after their first invalidating event. Branch review/publication remain open.
 Implement first and validate afterward; TDD is not part of this branch plan.
 Authenticated password change follows as a separate identity slice before tenant-owned business APIs.
 

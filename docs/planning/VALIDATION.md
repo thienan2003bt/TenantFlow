@@ -5,13 +5,13 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 6 December 2026 the agent observed passing typecheck, lint, formatting, 506 unit tests, 139 HTTP checks,
-seven hook checks, 30 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
+On 12 December 2026 the agent observed passing typecheck, lint, formatting, 515 unit tests, 139 HTTP checks,
+seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent also observed all 204 PostgreSQL tests passing across 17 suites on 6 December 2026.
+With explicit permission, the agent also observed all 224 PostgreSQL tests passing across 18 suites on 12 December 2026.
 The current run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
@@ -32,11 +32,12 @@ A real testing-module lifecycle case verifies dispatcher draining before MailerM
 Configuration, mail presentation and compiled checks cover fragment proof, safe destinations, copied assets and escaped rendering.
 Notice admission/delivery failures preserve committed reset success. On 12 December 2026 the developer reported passing
 real Mailpit request-to-confirm acceptance. This is developer-reported evidence, separate from agent-observed tests with SMTP doubled.
-The reset frontend passes automated checks; live frontend-integrated reset acceptance and reset-token retention remain pending.
+The reset frontend passes automated checks. On 12 December 2026 the developer also reported passing the frontend/Mailpit/reset/fresh-login flow.
+Separate live browser edge cases were not reported; reset-token retention is implemented and validated.
 
 Earlier email-verification coverage includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
 recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.
-Both compiled session/token cleanup commands passed against the owned PostgreSQL 17 target, including safe configuration
+All three compiled session/verification/reset cleanup commands passed against the owned PostgreSQL 17 target, including safe configuration
 failure with nonzero exit and no secret leakage. The harness removed its container and temporary storage successfully.
 The developer reported checkpoint 3 real registration-to-Mailpit acceptance, including duplicate suppression and recovery.
 No retained database or user mailbox was accessed by the agent for this update.
@@ -58,6 +59,17 @@ The configured frontend destination page is implemented; the developer reported 
 This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
 The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
 
+## Reset-token retention
+
+Twenty PostgreSQL cases cover exact seven-day expiry/consumption/invalidation boundaries, earliest-event selection, preservation
+of live/recent proof and rolling-hour quotas, bounded batches, SKIP LOCKED, disjoint overlapping batches and caller rollback.
+A controlled same-transaction mutation tests the defensive DELETE predicate. Other accounts, credentials, sessions and verification proof remain unchanged.
+A compiled-command case uses the real database clock, deletes seeded old reset proof and preserves live proof on the harness-owned target.
+Recently invalid proof remains rejected while its retained row still exists. Most SQL boundary cases double the shared clock helper.
+Nine unit cases cover orchestration, affected counts, shared database time and failure propagation. Nine tooling cases cover the npm
+entry-point path, argument rejection, transaction/connection lifecycle, zero/success and safe initialization/cleanup/commit/teardown failures.
+The service is invoked by the manual CLI, not the HTTP application. No scheduler, retained-database cleanup or browser rerun was performed.
+
 ## Frontend account UI
 
 On 12 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 184 frontend Vitest cases across 12 suites,
@@ -77,8 +89,9 @@ Existing coverage retains session restoration, logout failure preservation and p
 DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
 or the real email-button/browser/API/mailbox lifecycle. The developer reported checkpoint 4c acceptance passed, including
 verification, old-session denial, fresh login, resend and logout. This report is distinct from agent-observed automated evidence.
-The new reset screens have no real browser/mailbox acceptance result yet. No acceptance servers, database suites or migrations
-were started for this frontend repair; earlier backend and email-verification acceptance was not repeated.
+On 12 December 2026 the developer reported the reset screens working through Mailpit, password replacement and fresh login.
+This establishes the reported core local flow; separate live replay/expiry, prior-session and pending-account checks were not reported.
+Real browser acceptance was not repeated during retention validation; the approved database run used only the disposable harness.
 
 ## Automated checks
 

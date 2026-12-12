@@ -1,11 +1,11 @@
 # PR plan: password reset
 
 Branch: `feat/auth-password-reset`. Target: `dev`. Created: 6 December 2026.
-Status: checkpoints 1–3 are complete for local backend implementation and acceptance.
-Checkpoint 3 implementation and automated acceptance pass: 506 unit, 139 HTTP and 204 PostgreSQL cases, plus retention smoke checks.
+Status: checkpoints 1–4 are complete for local implementation and reported core acceptance.
+Current backend checks pass: 515 unit, 139 HTTP and 224 PostgreSQL cases, plus compiled retention smoke checks.
 The developer reported passing real Mailpit reset acceptance on 12 December 2026. This is separate from agent-observed automated evidence.
-Checkpoint 4 frontend implementation and automated checks pass; real frontend-integrated acceptance remains pending.
-Checkpoint 5 reset-token retention and closeout follow.
+Checkpoint 4 frontend implementation and automated checks pass; the developer reported passing frontend/Mailpit/reset/fresh-login acceptance on 12 December 2026.
+Checkpoint 5 retention implementation and validation pass; branch review and PR publication remain open.
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -22,7 +22,7 @@ The developer owns feature code, branch creation, migrations and browser/databas
 
 ## Proposed branch contract
 
-Confirmation, constrained persistence, public request admission and local mail delivery are implemented; frontend recovery is implemented and reset retention remains planned.
+Confirmation, constrained persistence, public request admission and local mail delivery are implemented; frontend recovery and reset retention are implemented.
 The implemented [confirmation contract](../requirements/BACKEND_REQUIREMENTS.md#password-reset-confirmation) is owned by backend requirements.
 Reuse existing exact-password validation, blocklist, Argon2id, safe envelopes, CSRF, no-store and socket-IP throttling.
 
@@ -152,17 +152,17 @@ Record in-process crash-loss and delivery limits explicitly; no production durab
 - [x] Add forgot/reset screens, typed API methods, login navigation and safe generic/error/retry states.
 - [x] Capture/scrub proof, require explicit submission and repeated-password matching, and clear stale caller state.
 - [x] After implementation, validate frontend behavior and build: 184 frontend tests across 12 suites, typecheck, lint, formatting and compiled-route smoke pass.
-- [ ] Complete real Next/Nest/PostgreSQL/Mailpit acceptance using the recovery screens.
+- [x] Complete core real frontend/Mailpit/reset/fresh-login acceptance using the recovery screens (developer-reported, 12 December 2026).
 
-Done when recovery works without an existing session and pending accounts retain their verification requirement.
-Verify no GET mutation, replay denial, old-session denial, fresh login and expired-link recovery.
+Core frontend recovery and fresh login are developer-reported passed. Automated tests cover explicit submission and safe recovery states;
+backend tests cover replay/session denial and pending-account preservation. Separate live browser edge-case results were not reported.
 
 ### 5. Retention and branch closeout
 
-- [ ] Add manual bounded cleanup: seven days after the earliest expiry/consumption/invalidation, at most 100 rows per invocation.
-- [ ] Preserve live proof and the full quota window; use shared database time, SKIP LOCKED and defensive delete predicates.
-- [ ] After implementation, validate rollback/concurrency, compiled cleanup success/safe failure and offline regressions.
-- [ ] Update requirements, backend operation guide and coverage summary with observed versus developer-reported evidence.
+- [x] Add manual bounded cleanup: seven days after the earliest expiry/consumption/invalidation, at most 100 rows per invocation.
+- [x] Preserve live proof and the full quota window; use shared database time, SKIP LOCKED and defensive delete predicates.
+- [x] After implementation, validate rollback/concurrency, compiled cleanup success/safe failure and offline regressions.
+- [x] Update requirements, backend operation guide and coverage summary with observed versus developer-reported evidence.
 - [ ] Review/publish against dev, record the PR link and retain the completed plan snapshot.
 
 Validity never depends on cleanup. Keep retained development data/volumes and applied migration history intact.
@@ -170,13 +170,14 @@ No scheduler or HTTP cleanup route is included. Publication/review/merge are dev
 
 ## Current next action and sources
 
-Complete checkpoint 4 real frontend acceptance: request through /auth/forgot-password, open the Mailpit reset link,
-submit matching passwords, confirm old-session/replay denial and fresh login, and preserve pending verification.
+Review the password-reset branch against dev, resolve findings and prepare the PR for developer publication.
+The manual auth:password-reset:cleanup command invokes the compiled retention service in one bounded transaction.
 Use Compose-managed PostgreSQL/Mailpit through the backend guide; keep implementation first and validate afterward.
 The automated request-to-confirm lifecycle uses real isolated PostgreSQL and doubled SMTP.
-The disposable PostgreSQL container/storage were removed; this run did not access the retained development database.
+On 12 December 2026 all 224 PostgreSQL cases and three compiled cleanup command checks passed against the disposable target;
+its container/storage were removed without accessing the retained development database.
 Database and browser/mailbox acceptance remain developer-run unless authorized for a specific agent run.
-Backend reset Mailpit acceptance is developer-reported; the reset frontend passes automated checks but its live integrated lifecycle remains unverified. See the [background-work guide](../architecture/AUTH_BACKGROUND_WORK.md) for dispatcher limits and future broker migration.
+Backend and core frontend reset Mailpit acceptance are developer-reported; automated checks are agent-observed. Broader live browser edge cases remain separately unverified. See the [background-work guide](../architecture/AUTH_BACKGROUND_WORK.md) for dispatcher limits and future broker migration.
 
 - [Nest validation](https://docs.nestjs.com/techniques/validation): DTO metadata, strict validation and Swagger mapped-type imports.
 - [TypeORM generation](https://typeorm.io/docs/migrations/generating/) and [setup](https://typeorm.io/docs/migrations/setup/): migration generation and explicit registration.

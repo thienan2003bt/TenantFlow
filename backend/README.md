@@ -212,17 +212,19 @@ After verifying the host, port, database and user selected by backend/.env and s
 ~~~powershell
 npm.cmd run auth:session:cleanup
 npm.cmd run auth:verification:cleanup
+npm.cmd run auth:password-reset:cleanup
 ~~~
 
 Each command builds the backend, loads backend/.env and uses the shared validated DataSource; process variables take precedence.
-Neither applies migrations or starts HTTP. Each invocation deletes at most 100 rows invalid for at least seven days:
+None applies migrations or starts HTTP. Each invocation deletes at most 100 rows invalid for at least seven days:
 sessions use the earliest idle expiry, absolute expiry or revocation; verification tokens use expiry or consumption, whichever came first.
+Reset tokens use the earliest expiry, consumption or invalidation.
 Exactly seven days qualifies; live/recently invalid rows remain. Recent token history still enforces the full issuance quota window.
 The transaction samples PostgreSQL time, selects IDs with FOR UPDATE SKIP LOCKED, then deletes with an eligibility recheck.
 Locked rows are skipped; zero does not prove that no eligible rows remain. Identity, credentials and other sessions are preserved.
-Commands close their connections and report committed counts; failures produce a safe message and nonzero exit.
-Run additional batches deliberately. Both commands are manual: no HTTP request or scheduler invokes them.
-Cleanup reclaims old records; authentication and verification reject invalid credentials/proof without it. Scheduling is separate work.
+The reset script constructs PasswordResetTokenRetentionService and supplies its transaction manager; commands close connections and report committed counts.
+Failures produce a safe message and nonzero exit. Run additional batches deliberately; these commands are manual, without HTTP or scheduler invocation.
+Cleanup reclaims old records; authentication, verification and reset reject invalid credentials/proof independently. Scheduling is separate work.
 
 ## Development checks
 
@@ -243,7 +245,7 @@ npm.cmd run test:db
 Skip this separate command when running check:browser, which already includes the same database suite.
 Agents must obtain explicit permission before executing either command, even for disposable targets.
 test:db builds the backend and creates a uniquely named PostgreSQL 17 container with independent settings and temporary storage.
-It checks real session/token retention queries and both compiled cleanup commands, including safe configuration failure.
+It checks real session/verification/reset retention queries and all three compiled cleanup commands, including safe configuration failure.
 It removes the container on pass or failure. Never substitute a development database for this suite.
 The [coverage summary](../docs/planning/VALIDATION.md) explains what these results establish.
 
