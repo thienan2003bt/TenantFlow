@@ -14,7 +14,7 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:auth-client": "vitest run test/verification-token.test.ts test/auth-client.test.ts",
+    "test:auth-client": "vitest run test/verification-token.test.ts test/auth-client.test.ts test/password-reset-token.test.ts test/password-reset-client.test.ts",
     "format": "prettier --write app components lib test scripts *.json *.mjs *.mts",
     "format:check": "prettier --check app components lib test scripts *.json *.mjs *.mts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"

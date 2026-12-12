@@ -27,7 +27,8 @@ frontend recovery and retention/closeout. Checkpoints 1–2 are complete for the
 Confirmation atomically replaces the password, retires sibling proof and revokes every session while preserving account state.
 Checkpoint 3 request admission, bounded background issuance and local mail delivery pass automated checks.
 Checkpoint 3 real Mailpit acceptance passed as developer-reported on 12 December 2026.
-Checkpoint 4 frontend recovery is next; checkpoint 5 reset retention and closeout follow.
+Checkpoint 4 frontend recovery is implemented; 184 frontend tests and the production build pass.
+Real frontend-integrated acceptance remains pending; checkpoint 5 reset retention and closeout follow.
 Implement first and validate afterward; TDD is not part of this branch plan.
 Authenticated password change follows as a separate identity slice before tenant-owned business APIs.
 

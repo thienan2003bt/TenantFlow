@@ -1,6 +1,6 @@
 # Verification coverage
 
-This page explains the evidence behind the current backend, not the project's task queue.
+This page explains current backend/frontend verification evidence, not the project's task queue.
 Commands and browser instructions live in the [backend guide](../../backend/README.md).
 
 ## Current evidence
@@ -32,7 +32,7 @@ A real testing-module lifecycle case verifies dispatcher draining before MailerM
 Configuration, mail presentation and compiled checks cover fragment proof, safe destinations, copied assets and escaped rendering.
 Notice admission/delivery failures preserve committed reset success. On 12 December 2026 the developer reported passing
 real Mailpit request-to-confirm acceptance. This is developer-reported evidence, separate from agent-observed tests with SMTP doubled.
-The reset frontend and reset-token retention remain pending.
+The reset frontend passes automated checks; live frontend-integrated reset acceptance and reset-token retention remain pending.
 
 Earlier email-verification coverage includes 14 verification-token retention cases, initial delivery, shared quota/cooldown, account/token rollback,
 recovery, committed-state visibility and overlapping issuance. Real verification services run with SMTP doubled.
@@ -60,21 +60,25 @@ The original AddEmailVerification migration remains unchanged. No retained datab
 
 ## Frontend account UI
 
-The existing Next.js 16.5/React 19.3 account app previously passed 103 frontend Vitest cases, route type generation, TypeScript,
-Next ESLint and formatting. Its optimized Turbopack production build passed without provider keys or external font requests.
-Compiled smoke checks verify register/login/verification/account routes are dynamic and the standalone Docker entry point exists.
+On 12 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 184 frontend Vitest cases across 12 suites,
+route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
+Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
+and the standalone Docker entry point exists.
 A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;
 the updated Docker image build and hosted workflow have not been executed here.
 
-The TDD red baseline preceded implementation. Added regressions reproduced UTF-16 truncation of a valid 128-code-point
-password before the form limit was corrected. Coverage includes exact passwords, safe envelopes, duplicate submissions,
-proof capture/scrubbing, StrictMode, retry timing, abort cleanup, session restoration and logout failure preservation.
-Provider-removal checks cover manifests, runtime source and public build/deployment configuration.
+Password reset used implementation-first repairs followed by regression coverage. Cases cover generic email acceptance,
+200/code 1001 confirmation, exact token/password JSON, canonical proof, fragment scrubbing, StrictMode and explicit submission.
+Password cases cover matching fields, code-point bounds and valid supplementary characters versus unpaired surrogates.
+Ambiguous 400/code 2001, overload and network failures retain proof for explicit retries; successful reset removes the form.
+Rate-limit countdowns, duplicate suppression, abort-on-unmount and proof-free recovery states are covered with DOM/fetch doubles.
+Existing coverage retains session restoration, logout failure preservation and provider-removal boundary checks.
 
 DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
 or the real email-button/browser/API/mailbox lifecycle. The developer reported checkpoint 4c acceptance passed, including
 verification, old-session denial, fresh login, resend and logout. This report is distinct from agent-observed automated evidence.
-Frontend checks and real browser/mailbox acceptance were not rerun during retention closeout; no acceptance servers were started.
+The new reset screens have no real browser/mailbox acceptance result yet. No acceptance servers, database suites or migrations
+were started for this frontend repair; earlier backend and email-verification acceptance was not repeated.
 
 ## Automated checks
 

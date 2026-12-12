@@ -1,5 +1,6 @@
-import { isVerificationToken } from "./verification-token";
+import { isPasswordResetToken } from "./password-reset-token";
 import type { AuthClient, AuthFailure, AuthUser, FailureReason, Outcome } from "./types";
+import { isVerificationToken } from "./verification-token";
 
 type JsonObject = Record<string, unknown>;
 interface ExpectedResponse {
@@ -184,5 +185,20 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
         : Promise.resolve({ ok: false, reason: "invalid-link" }),
     requestVerification: (signal) =>
       send("/auth/email-verification/request", "POST", { status: 202, code: 1002 }, {}, signal),
+    requestPasswordReset: (email, signal) =>
+      send("/auth/password-reset/request", "POST", { status: 202, code: 1002 }, { email }, signal),
+    confirmPasswordReset: (input, signal) => {
+      const isValid: boolean = isPasswordResetToken(input.token);
+      if (isValid === false) {
+        return Promise.resolve({ ok: false, reason: "invalid-link" });
+      }
+      return send(
+        "/auth/password-reset/confirm",
+        "POST",
+        { status: 200, code: 1001 },
+        { token: input.token, password: input.password },
+        signal,
+      );
+    },
   };
 }
