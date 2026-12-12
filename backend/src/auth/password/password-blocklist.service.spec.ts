@@ -1,3 +1,4 @@
+import { PasswordResetService } from "../password-reset.service.js";
 import { Test, TestingModule } from "@nestjs/testing";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -22,6 +23,8 @@ describe("PasswordBlocklistService bundled data", () => {
 
   beforeAll(async () => {
     module = await Test.createTestingModule({ imports: [AuthModule] })
+      .overrideProvider(PasswordResetService)
+      .useValue({})
       .overrideProvider(EmailVerificationService)
       .useValue({})
       .overrideProvider(AuthService)

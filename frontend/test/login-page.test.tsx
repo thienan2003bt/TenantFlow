@@ -29,6 +29,7 @@ describe("Application-owned Nest sign-in screen", () => {
     expect(screen.getByLabelText(/^password$/i)).toHaveAttribute("type", "password");
     expect(screen.getByLabelText(/^password$/i)).toHaveAttribute("autocomplete", "current-password");
     expect(screen.getByRole("link", { name: /register|create account/i })).toHaveAttribute("href", "/auth/register");
+    expect(screen.getByRole("link", { name: /forgot password/i })).toHaveAttribute("href", "/auth/forgot-password");
     expect(fetcher).not.toHaveBeenCalled();
   });
   it("logs a pending user into Nest and directs verification without storing credentials", async () => {

@@ -18,6 +18,8 @@ const EXPECTED_SORTED_PATHS: string[] = [
   "/auth/login",
   "/auth/logout",
   "/auth/me",
+  "/auth/password-reset/confirm",
+  "/auth/password-reset/request",
   "/auth/register",
   "/health-check",
 ];
@@ -219,6 +221,31 @@ describe("OpenAPI (AppModule, persistence/service stubbed)", () => {
     });
 
     expect(register).not.toHaveBeenCalled();
+  });
+
+  it("documents reset input, safe responses, throttling and no session requirement", async () => {
+    configureOpenApi(app, Environment.DEVELOPMENT);
+    await app.init();
+    const response: request.Response = await request(app.getHttpServer()).get("/docs-json").expect(200);
+    const document: request.Response["body"] = response.body;
+    const schema: request.Response["body"] = document.components.schemas.PasswordResetDto;
+    expect(schema.required.sort()).toEqual(["password", "token"]);
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.properties.token).toMatchObject({ type: "string", minLength: 43, maxLength: 43 });
+    expect(schema.properties.password).toMatchObject({
+      type: "string",
+      format: "password",
+      minLength: 8,
+      maxLength: 128,
+    });
+    const operation: request.Response["body"] = document.paths["/auth/password-reset/confirm"].post;
+    expect(operation.security).toBeUndefined();
+    expect(operation.requestBody.content["application/json"].schema.$ref).toBe("#/components/schemas/PasswordResetDto");
+    expect(Object.keys(operation.responses).sort()).toEqual(["200", "400", "403", "413", "415", "429", "500", "503"]);
+    expect(operation.responses[200].headers).not.toHaveProperty("Set-Cookie");
+    expect(operation.responses[200].headers["Cache-Control"].schema.enum).toEqual(["no-store"]);
+    expect(operation.responses[429].headers["Retry-After"].schema.minimum).toBe(1);
+    expect(document.components.schemas.PasswordResetResponse.properties.data.enum).toEqual([null]);
   });
 
   it("accepts the Swagger example from the API origin through the normal validation and guard pipeline", async () => {

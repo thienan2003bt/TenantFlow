@@ -65,6 +65,9 @@ export default function LoginPage({ apiOrigin }: PageProps) {
           )}
           <CredentialsForm mode="login" disabled={request.disabled} pending={request.pending} onSubmit={login} />
           <p className="auth-footer">
+            <Link href="/auth/forgot-password">Forgot password?</Link>
+          </p>
+          <p className="auth-footer">
             New to TenantFlow? <Link href="/auth/register">Create account</Link>
           </p>
         </>

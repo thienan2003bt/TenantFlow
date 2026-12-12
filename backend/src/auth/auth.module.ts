@@ -10,6 +10,9 @@ import { SessionGuard } from "./session.guard.js";
 import { SessionService } from "./session.service.js";
 import { EmailVerificationService } from "./email-verification.service.js";
 import { MailerModule } from "../mailer/mailer.module.js";
+import { PasswordResetService } from "./password-reset.service.js";
+import { AuthWorkDispatcherService } from "./auth-work-dispatcher.service.js";
+import { PasswordResetMailService } from "./password-reset-mail.service.js";
 
 @Module({
   imports: [ConfigModule, MailerModule],
@@ -22,6 +25,9 @@ import { MailerModule } from "../mailer/mailer.module.js";
     SessionService,
     SessionCookieService,
     EmailVerificationService,
+    PasswordResetService,
+    AuthWorkDispatcherService,
+    PasswordResetMailService,
   ],
   controllers: [AuthController],
 })

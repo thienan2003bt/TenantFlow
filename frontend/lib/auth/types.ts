@@ -20,6 +20,11 @@ export type FailureReason =
   | "unexpected";
 export type AuthFailure = { ok: false; reason: FailureReason; retryAfterSeconds?: number };
 export type Outcome<T = null> = { ok: true; data: T } | AuthFailure;
+export interface PasswordResetInput {
+  token: string;
+  password: string;
+}
+
 export interface AuthClient {
   register(input: Credentials, signal?: AbortSignal): Promise<Outcome>;
   login(input: Credentials, signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
@@ -27,6 +32,8 @@ export interface AuthClient {
   logout(signal?: AbortSignal): Promise<Outcome>;
   confirmEmail(token: string, signal?: AbortSignal): Promise<Outcome>;
   requestVerification(signal?: AbortSignal): Promise<Outcome>;
+  requestPasswordReset(email: string, signal?: AbortSignal): Promise<Outcome>;
+  confirmPasswordReset(input: PasswordResetInput, signal?: AbortSignal): Promise<Outcome>;
 }
 export interface PageProps {
   apiOrigin: string;

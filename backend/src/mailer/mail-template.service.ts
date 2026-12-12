@@ -27,4 +27,31 @@ export class MailTemplateService {
       throw new MailDeliveryUnavailableError(cause);
     }
   }
+
+  /** Renders the reset navigation button and its plain-text link. */
+  passwordReset(resetUrl: string): MailContent {
+    const url: URL = parseSafeWebUrl(resetUrl);
+    return this.renderResetAsset("password-reset-email", { resetUrl: url.toString() });
+  }
+
+  /** Renders a password-change notice without reset proof. */
+  passwordChanged(): MailContent {
+    return this.renderResetAsset("password-changed-email", {});
+  }
+
+  private renderResetAsset(
+    name: "password-reset-email" | "password-changed-email",
+    values: Readonly<Record<string, string>>,
+  ): MailContent {
+    try {
+      const html: string = readFileSync(new URL("./templates/" + name + ".html", import.meta.url), "utf8");
+      const text: string = readFileSync(new URL("./templates/" + name + ".txt", import.meta.url), "utf8");
+      if (name === "password-reset-email" && (!html.includes("{{resetUrl}}") || !text.includes("{{resetUrl}}"))) {
+        throw new Error("Password reset template is incomplete.");
+      }
+      return { html: this.renderer.renderHtml(html, values), text: this.renderer.renderText(text, values) };
+    } catch (cause: unknown) {
+      throw new MailDeliveryUnavailableError(cause);
+    }
+  }
 }

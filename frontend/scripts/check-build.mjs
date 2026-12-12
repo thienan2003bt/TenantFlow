@@ -3,9 +3,20 @@ import { existsSync, readFileSync } from "node:fs";
 
 const buildRoot = new URL("../.next/", import.meta.url);
 assert.ok(existsSync(new URL("standalone/server.js", buildRoot)), "Missing standalone Docker entry point.");
+
 const routes = JSON.parse(readFileSync(new URL("server/app-paths-manifest.json", buildRoot), "utf8"));
 const prerendered = JSON.parse(readFileSync(new URL("prerender-manifest.json", buildRoot), "utf8"));
-for (const route of ["/auth/register", "/auth/login", "/auth/verify-email", "/account"]) {
+
+const ROUTES = [
+  "/auth/register",
+  "/auth/login",
+  "/auth/verify-email",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/account",
+];
+
+for (const route of ROUTES) {
   assert.ok(Object.hasOwn(routes, `${route}/page`), `Missing built route: ${route}`);
   assert.equal(Object.hasOwn(prerendered.routes, route), false, `${route} must remain dynamic.`);
 }

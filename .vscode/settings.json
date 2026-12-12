@@ -3,6 +3,7 @@
     "dorny",
     "healthcheck",
     "nestjs",
+    "prerendered",
     "psql",
     "tenantflow",
     "timestamptz",

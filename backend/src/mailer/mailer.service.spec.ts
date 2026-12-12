@@ -24,7 +24,7 @@ describe("Reusable local mail transport (SMTP doubled)", () => {
     service = new MailerService(new ConfigService({ NODE_ENV: Environment.DEVELOPMENT }));
   });
   afterEach(() => {
-    service?.onModuleDestroy();
+    service?.onApplicationShutdown();
     vi.restoreAllMocks();
   });
   it("uses bounded loopback SMTP with message logging and external content disabled", () => {
@@ -65,7 +65,7 @@ describe("Reusable local mail transport (SMTP doubled)", () => {
         await expect(restricted.send(message)).rejects.toBeInstanceOf(MailDeliveryUnavailableError);
         expect(sendMail).not.toHaveBeenCalled();
       } finally {
-        restricted.onModuleDestroy();
+        restricted.onApplicationShutdown();
       }
     },
   );
@@ -102,7 +102,7 @@ describe("Reusable local mail transport (SMTP doubled)", () => {
   });
   it("closes the transport on module destruction", () => {
     const close: MockInstance<Transporter["close"]> = vi.spyOn(transport, "close");
-    service.onModuleDestroy();
+    service.onApplicationShutdown();
     expect(close).toHaveBeenCalledTimes(1);
   });
 });

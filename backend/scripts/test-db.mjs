@@ -182,6 +182,38 @@ try {
       throw new Error("Verification-token cleanup failure smoke check did not fail safely.");
     }
     console.log("Compiled verification-token cleanup success and safe-failure smoke checks passed.");
+    const resetCleanup = spawnSync(
+      process.execPath,
+      [resolve(backend, "scripts/cleanup-password-reset-tokens.mjs")],
+      cleanupOptions,
+    );
+    const resetCount = /^Deleted (\d+) password reset token\(s\) beyond the seven-day retention period\.\r?\n$/.exec(
+      resetCleanup.stdout ?? "",
+    );
+    if (
+      resetCleanup.error ||
+      resetCleanup.status !== 0 ||
+      !resetCount ||
+      Number(resetCount[1]) > 100 ||
+      resetCleanup.stderr !== ""
+    ) {
+      throw new Error("Compiled password-reset-token cleanup smoke check failed against the disposable database.");
+    }
+    const invalidResetCleanup = spawnSync(
+      process.execPath,
+      [resolve(backend, "scripts/cleanup-password-reset-tokens.mjs")],
+      { ...cleanupOptions, env: { ...cleanupEnv, DB_PORT: "0", DB_PASSWORD: "reset-cleanup-smoke-secret" } },
+    );
+    if (
+      invalidResetCleanup.error ||
+      invalidResetCleanup.status !== 1 ||
+      invalidResetCleanup.stdout !== "" ||
+      invalidResetCleanup.stderr !==
+        "Password reset token cleanup command failed. Check the database configuration and availability.\n"
+    ) {
+      throw new Error("Password-reset-token cleanup failure smoke check did not fail safely.");
+    }
+    console.log("Compiled password-reset-token cleanup success and safe-failure smoke checks passed.");
   } finally {
     clearTimeout(watchdog);
   }

@@ -4,7 +4,7 @@ Branch: `feat/auth-email-verification`. Target: `dev`. Created: 6 December 2026.
 Status: checkpoints 1–5 are complete for local implementation/acceptance. Frontend/Nest/Mailpit acceptance is developer-reported.
 On 6 December 2026 the agent observed passing offline checks, 142 PostgreSQL tests and both compiled retention commands
 against an owned disposable database. Container/storage cleanup succeeded; production operation remains separate.
-PR publication/review/merge are developer actions; no PR link is recorded here yet.
+Merged into dev in [PR #14](https://github.com/thienan2003bt/TenantFlow/pull/14), recorded locally at commit 3af82dc.
 
 ## Purpose and lifetime
 
@@ -129,7 +129,7 @@ Frontend DOM/fetch doubles do not establish actual Next routing, response header
 - [x] Use seven days after the first expiry/consumption event and delete at most 100 rows per invocation.
 - [x] Preserve the complete issuance quota window; verify bounded deletion, rollback, locked rows and overlapping invocations.
 - [x] Pass offline regressions, 142 PostgreSQL cases and compiled cleanup success/safe-failure checks; update contract/operation/evidence docs.
-- [ ] Publish/review the branch against dev, record the PR link and retain this plan as its final snapshot.
+- [x] Publish/review against dev and merge in [PR #14](https://github.com/thienan2003bt/TenantFlow/pull/14); retain this completed snapshot.
 
 The manual command uses the shared validated DataSource and one transaction. PostgreSQL time determines the inclusive
 cutoff; selection locks eligible IDs with SKIP LOCKED and DELETE rechecks eligibility. Cleanup never changes accounts,
@@ -156,7 +156,7 @@ Existing development data/volumes and applied migration history must be preserve
 
 ## Current next action
 
-Local feature implementation and acceptance are complete. Review the branch diff, then publish/review against dev and
-record the PR link/outcome when available. Publication and merge remain developer actions.
+Local feature implementation and acceptance are complete, and PR #14 is merged into dev.
+Continue with [password reset checkpoint 1](AUTH_PASSWORD_RESET_PR_PLAN.md#1-input-contracts-and-constrained-persistence).
 Scheduling, external SMTP/provider deployment and hosted image/CI verification are separate follow-up work.
 Use the coverage summary for evidence ownership; current browser acceptance is developer-reported, not agent-observed.

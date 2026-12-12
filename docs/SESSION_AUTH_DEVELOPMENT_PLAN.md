@@ -63,6 +63,25 @@ EmailVerificationTokenRetentionService deletes at most 100 token rows invalid fo
 Its script uses the shared DataSource, a caller-owned transaction and PostgreSQL time; it never starts the HTTP application.
 Expiry/consumption validation works independently of cleanup. See the coverage summary for current retention evidence.
 
+## Password reset confirmation
+
+The [password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md) tracks checkpoints 1–5; confirmation checkpoints 1–2 are complete.
+Public POST confirmation passes the existing transport, rate guard and strict DTO validation to PasswordResetService.
+It applies the blocklist and hashes outside locks, then locks user/credential/reset proof and samples PostgreSQL time.
+Consumption, password replacement, sibling-link invalidation and all-session revocation share one transaction.
+Success preserves account/verification state and requires normal login; replayed, expired or ineligible proof is rejected.
+Public request admission now defers lookup/issuance/delivery through a bounded in-process dispatcher.
+Issuance commits digest-only proof before SMTP and enforces database-backed cooldown/quota. Reset success schedules a proof-free notice.
+The [background-work guide](architecture/AUTH_BACKGROUND_WORK.md) owns shutdown, crash-loss limits and future broker integration.
+Unit/HTTP and isolated PostgreSQL evidence remain separate from developer-reported real Mailpit acceptance, passed on 12 December 2026.
+
+The frontend implements public forgot/reset screens, fragment capture/scrubbing and explicit matching-password submission.
+Reset proof stays in memory and remains available after ambiguous 400 responses so a corrected password can be retried.
+Frontend automated checks pass; the developer reported core frontend/Mailpit/reset/fresh-login acceptance passed on 12 December 2026.
+Separate live browser edge cases were not reported. Manual reset-token retention is implemented and validated; local Compose manages PostgreSQL and Mailpit together.
+The cleanup script constructs PasswordResetTokenRetentionService and supplies one transaction; each invocation deletes at most 100 rows
+seven days after their earliest expiry, consumption or invalidation. Existing proof rejection works independently of cleanup.
+
 ## Reading order
 
 Use the [backend guide](../backend/README.md) to run or test the application.

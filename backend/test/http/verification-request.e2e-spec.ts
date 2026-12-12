@@ -1,3 +1,5 @@
+import { AuthWorkDispatcherService } from "../../src/auth/auth-work-dispatcher.service.js";
+import { PasswordResetService } from "../../src/auth/password-reset.service.js";
 import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -43,6 +45,8 @@ describe("Verification request HTTP contract (workflow and session persistence d
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: AuthWorkDispatcherService, useValue: { enqueue: vi.fn().mockReturnValue(true) } },
+        { provide: PasswordResetService, useValue: { confirm: vi.fn().mockResolvedValue(undefined) } },
         SessionGuard,
         SessionCookieService,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },

@@ -1,3 +1,5 @@
+import { AuthWorkDispatcherService } from "../../src/auth/auth-work-dispatcher.service.js";
+import { PasswordResetService } from "../../src/auth/password-reset.service.js";
 import { BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EmailVerificationService } from "../../src/auth/email-verification.service.js";
@@ -27,6 +29,8 @@ describe("Email confirmation HTTP contract (workflow stubbed)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: AuthWorkDispatcherService, useValue: { enqueue: vi.fn().mockReturnValue(true) } },
+        { provide: PasswordResetService, useValue: { confirm: vi.fn().mockResolvedValue(undefined) } },
         { provide: EmailVerificationService, useValue: { request: vi.fn().mockResolvedValue(undefined) } },
         SessionCookieService,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },

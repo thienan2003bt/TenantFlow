@@ -1,12 +1,16 @@
 import type { DataSourceOptions } from "typeorm";
 import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity.js";
 import { PasswordCredential } from "../auth/entities/password-credential.entity.js";
+import { PasswordResetToken } from "../auth/entities/password-reset-token.entity.js";
 import { Session } from "../auth/entities/session.entity.js";
 import { User } from "../auth/entities/user.entity.js";
 import type { DatabaseEnvironment } from "./database.validation.js";
 import { InitialAuth1795512053650 } from "./migrations/1795512053650-InitialAuth.js";
 import { AddEmailVerification1796495622156 } from "./migrations/1796495622156-AddEmailVerification.js";
 import { AddEmailVerificationConstraints1796515200000 } from "./migrations/1796515200000-AddEmailVerificationConstraints.js";
+import { AddPasswordReset1796557726772 } from "./migrations/1796557726772-AddPasswordReset.js";
+import { AddPasswordResetConstraints1796558157046 } from "./migrations/1796558157046-AddPasswordResetConstraints.js";
+import { AddPasswordResetConstraints21796558239904 } from "./migrations/1796558239904-AddPasswordResetConstraints2.js";
 
 export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOptions {
   return {
@@ -16,11 +20,14 @@ export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOp
     username: config.DB_USERNAME,
     password: config.DB_PASSWORD,
     database: config.DB_NAME,
-    entities: [User, PasswordCredential, Session, EmailVerificationToken],
+    entities: [User, PasswordCredential, Session, EmailVerificationToken, PasswordResetToken],
     migrations: [
       InitialAuth1795512053650,
       AddEmailVerification1796495622156,
       AddEmailVerificationConstraints1796515200000,
+      AddPasswordReset1796557726772,
+      AddPasswordResetConstraints1796558157046,
+      AddPasswordResetConstraints21796558239904,
     ],
     // Schema changes are applied through reviewed migrations, not application startup.
     synchronize: false,

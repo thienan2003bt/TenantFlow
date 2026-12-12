@@ -1,18 +1,22 @@
 # Start here
 
 TenantFlow has an application-owned Next.js account UI and a separate Nest API with PostgreSQL.
-Use Node.js 24, npm and Docker Desktop with Linux containers when you need local PostgreSQL.
+Use Node.js 24, npm and Docker Desktop with Linux containers for local PostgreSQL and Mailpit.
 See the [documentation index](../README.md) for requirements, architecture and verification evidence.
 
-## 1. Backend and database
+## 1. Backend, database and local mail
 
 Use the [backend guide](../../backend/README.md) for environment settings, startup and migration ownership.
 Preserve existing backend/.env values, applied migrations and PostgreSQL volumes.
-If the existing development PostgreSQL service is stopped, start it deliberately from the repository root:
+Start PostgreSQL and Mailpit together from the repository root:
 
 ~~~powershell
-docker compose up -d postgres
+docker compose up -d --wait --wait-timeout 90 postgres mailpit
 ~~~
+
+Mailpit is included in local Compose without a separate terminal. Its SMTP port is 127.0.0.1:1025 and inbox is http://127.0.0.1:8025.
+The pinned Mailpit service restarts with Docker unless explicitly stopped. Stop an older standalone Mailpit before switching if its ports conflict.
+Mailpit messages are disposable; PostgreSQL keeps its existing named volume. Use docker compose stop postgres mailpit for routine shutdown.
 
 Start the configured API from backend/:
 
@@ -34,7 +38,7 @@ npm.cmd run dev
 ~~~
 
 Open http://localhost:3000, which matches the backend's local CORS/CSRF origin.
-Registration, sign-in, account/session reads, verification and resend use the Nest API directly.
+Registration, sign-in, account/session reads, verification, resend and password recovery use the Nest API directly.
 No auth-provider project or keys are needed. See the [frontend guide](../../frontend/README.md) for routes and behavior.
 
 The frontend defaults to http://localhost:14400. For another allowed API origin, use frontend/.env.local:

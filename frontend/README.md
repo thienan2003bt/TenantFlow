@@ -2,10 +2,17 @@
 
 A small application-owned account UI using Next.js 16.5 App Router, React 19.3, TypeScript 6.0 and Tailwind CSS 4.3.
 Node.js 24 and npm are required. TypeScript and ESLint are pinned to versions supported by the current Next lint-plugin peer ranges.
-Nest owns accounts, credentials, verification and opaque HttpOnly sessions. No external auth provider is required.
+Nest owns accounts, credentials, verification, password reset and opaque HttpOnly sessions. No external auth provider is required.
 
 ## Run locally
 
+From the repository root, start Compose-managed local dependencies:
+
+~~~powershell
+docker compose up -d --wait --wait-timeout 90 postgres mailpit
+~~~
+
+Mailpit opens at http://localhost:8025; SMTP listens on localhost:1025. No separate Mailpit process is needed.
 Start the configured Nest API using the [backend guide](../backend/README.md). Preserve its existing database and applied migrations.
 From frontend/:
 
@@ -27,6 +34,8 @@ Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables
 | /auth/register | Submits email/password to Nest; shows generic request acceptance without automatically signing in. |
 | /auth/login | Signs in; pending users can continue to verification; active users can view their account or sign out. |
 | /auth/verify-email | Captures/scrubs fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
+| /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
+| /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
 | /account | Reads current identity from GET /auth/me, including after reload, and supports logout. |
 
 Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
@@ -34,8 +43,12 @@ The frontend preserves passwords exactly; backend validation and blocklist check
 New accounts attempt verification delivery after commit. Duplicate registrations preserve credentials and send no additional email.
 The local mail adapter uses Mailpit; see the backend guide for delivery behavior and acceptance.
 
-Verification success ends previous sessions. Sign in again afterward.
+Verification and password reset success end previous sessions. Sign in again afterward.
+Reset confirmation sends only token/password; the repeated password remains local. Passwords are preserved exactly.
+A 400/code 2001 response can mean a rejected password or invalid/expired/used proof; retain proof to allow correction.
+Reset-specific messages offer a new link without exposing backend details. Failed requests are never automatically replayed.
 Proof is kept only in component memory; refreshing a scrubbed link requires reopening the email or requesting another one.
+Opening a replacement fragment in the mounted reset page clears old inputs and cancels its previous request before explicit resubmission.
 No session credentials, passwords or proof are written to browser storage.
 Client navigation and account displays are UX; backend guards and database state enforce access.
 Tenant dashboards and team creation are not implemented in this minimal account app.
@@ -78,7 +91,7 @@ npm.cmd start
 The Docker image uses Node.js 24 and Next's standalone output, runs as the node user and exposes port 3000.
 Set NEXT_PUBLIC_API_ORIGIN as a build argument to a browser-accessible HTTPS API origin outside loopback development.
 Next embeds this public setting at build time: rebuild the image to change it. No provider keys or private build secrets are used.
-Root Compose retains the existing PostgreSQL service/volume and builds the frontend; it does not start the Nest API.
+Root Compose retains the existing PostgreSQL service/volume, manages Mailpit and builds the frontend; it does not start the Nest API.
 Existing private environment files were preserved; obsolete provider values are unused.
 
 The inherited [license](LICENSE) is retained for provenance. The old template screens/assets and provider integration were removed.

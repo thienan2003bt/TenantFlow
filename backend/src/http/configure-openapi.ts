@@ -8,6 +8,14 @@ import {
   type SchemaObject,
 } from "@nestjs/swagger";
 
+const STRICT_INPUT_SCHEMAS: string[] = [
+  "RegisterDto",
+  "LoginDto",
+  "VerifyEmailDto",
+  "PasswordResetDto",
+  "RequestPasswordResetDto",
+];
+
 export function configureOpenApi(app: NestExpressApplication, environment: Environment): void {
   if (environment !== Environment.DEVELOPMENT) {
     return;
@@ -31,7 +39,7 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
   const documentFactory: () => OpenAPIObject = () => {
     const document: OpenAPIObject = SwaggerModule.createDocument(app, config);
     // The shared validator rejects unknown keys; reflection cannot infer that rule.
-    for (const name of ["RegisterDto", "LoginDto", "VerifyEmailDto"]) {
+    for (const name of STRICT_INPUT_SCHEMAS) {
       const inputSchema: SchemaObject | ReferenceObject | undefined = document.components?.schemas?.[name];
       if (inputSchema && !("$ref" in inputSchema)) {
         inputSchema.additionalProperties = false;

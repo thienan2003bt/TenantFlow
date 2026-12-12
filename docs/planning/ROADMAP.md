@@ -11,21 +11,35 @@ Login/session checkpoints 1–5 are complete for local implementation and accept
 compiled startup, real browser and Swagger checks pass; see the [PR plan](../v0.1.0/AUTH_LOGIN_SESSIONS_PR_PLAN.md)
 and [verification evidence](VALIDATION.md). PR publication and merge remain developer actions.
 
-The current identity slice is [email verification](../v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md).
+The completed identity slice is [email verification](../v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md), merged in PR #14.
 Confirmation and authenticated request/resend are implemented, including bounded local SMTP and frontend button/link preparation.
 Checkpoints 2–3 database/Mailpit acceptance passed as developer-reported. Registration-triggered delivery is implemented.
 Checkpoint 4 implements an application-owned Next.js account/verification UI using the existing Nest API and HttpOnly sessions.
 The old provider/template runtime is removed. Frontend checks pass; real frontend/Nest/Mailpit acceptance is developer-reported passed.
 Manual token cleanup retains seven days after expiry/consumption and deletes at most 100 rows per invocation.
 Email-verification checkpoints 1–5 are complete for local implementation/acceptance: offline checks, 142 PostgreSQL tests
-and both compiled retention commands passed. Publication/review/merge remain developer actions.
+and both compiled retention commands passed.
 Scheduling, tenant-owned business APIs and production readiness are separate work.
+
+The current identity slice is [password reset](../v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md).
+Its five checkpoints cover constrained input/persistence, transactional confirmation, public request/local delivery,
+frontend recovery and retention/closeout. Checkpoints 1–2 are complete for the local confirmation foundation and automated acceptance.
+Confirmation atomically replaces the password, retires sibling proof and revokes every session while preserving account state.
+Checkpoint 3 request admission, bounded background issuance and local mail delivery pass automated checks.
+Checkpoint 3 real Mailpit acceptance passed as developer-reported on 12 December 2026.
+Checkpoint 4 frontend recovery is implemented; 192 frontend tests and the production build pass.
+Core frontend/Mailpit/reset/fresh-login acceptance passed as developer-reported on 12 December 2026.
+Checkpoint 5 manual reset-token retention is implemented and validated: 515 unit, 139 HTTP and 224 PostgreSQL cases pass.
+The maintenance command deletes at most 100 rows seven days after their first invalidating event. Local branch review is complete with its confirmed issue fixed; publication remains open.
+Implement first and validate afterward; TDD is not part of this branch plan.
+Authenticated password change follows as a separate identity slice before tenant-owned business APIs.
 
 ## Delivery sequence
 
 1. Foundation: application setup, configuration, PostgreSQL and reviewed migrations.
 
-2. Identity: registration, login, session resolution, caller read, logout and email verification/account activation.
+2. Identity: registration, login, session resolution, caller read, logout, email verification/account activation,
+   password reset and authenticated password change.
 
 3. Tenant model: organizations and membership with server-enforced isolation.
 
