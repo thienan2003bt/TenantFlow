@@ -19,7 +19,7 @@ export function configureHttpApplication(app: NestExpressApplication): void {
   app.set("trust proxy", false);
   app.useGlobalFilters(new RequestExceptionFilter());
 
-  app.use("/auth", (_request: Request, response: Response, next: NextFunction): void => {
+  app.use(["/auth", "/profile"], (_request: Request, response: Response, next: NextFunction): void => {
     response.setHeader("Cache-Control", "no-store");
     next();
   });

@@ -1,3 +1,5 @@
+import { ProfileController } from "../../../src/profile/profile.controller.js";
+import { ProfileService } from "../../../src/profile/profile.service.js";
 import { PasswordChangeService } from "../../../src/auth/password-change-service.js";
 import { AuthWorkDispatcherService } from "../../../src/auth/auth-work-dispatcher.service.js";
 import { PasswordResetMailService } from "../../../src/auth/password-reset-mail.service.js";
@@ -146,7 +148,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     sendVerification.mockReset();
     sendVerification.mockResolvedValue(undefined);
     await dataSource.query(
-      'TRUNCATE TABLE "password_reset_token", "email_verification_token", "sessions", "password_credentials", "users"',
+      'TRUNCATE TABLE "user_profiles", "password_reset_token", "email_verification_token", "sessions", "password_credentials", "users"',
     );
   });
 
@@ -169,7 +171,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   async function createHttpApp(authService: AuthService = service): Promise<NestExpressApplication> {
     const module: TestingModule = await Test.createTestingModule({
       imports: [ValidationModule],
-      controllers: [AuthController],
+      controllers: [AuthController, ProfileController],
       providers: [
         { provide: EmailVerificationService, useValue: verification },
         { provide: PasswordResetService, useValue: reset },
@@ -180,6 +182,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
         },
         { provide: getDataSourceToken(), useValue: dataSource },
         SessionCookieService,
+        ProfileService,
         { provide: ConfigService, useValue: new ConfigService({ NODE_ENV: "test" }) },
         { provide: AuthService, useValue: authService },
       ],

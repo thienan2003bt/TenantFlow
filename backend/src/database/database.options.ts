@@ -1,3 +1,5 @@
+import { Profile } from "../profile/entities/profile.entity.js";
+import { AddUserProfile1798129539873 } from "./migrations/1798129539873-AddUserProfile.js";
 import type { DataSourceOptions } from "typeorm";
 import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity.js";
 import { PasswordCredential } from "../auth/entities/password-credential.entity.js";
@@ -20,7 +22,7 @@ export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOp
     username: config.DB_USERNAME,
     password: config.DB_PASSWORD,
     database: config.DB_NAME,
-    entities: [User, PasswordCredential, Session, EmailVerificationToken, PasswordResetToken],
+    entities: [User, PasswordCredential, Session, EmailVerificationToken, PasswordResetToken, Profile],
     migrations: [
       InitialAuth1795512053650,
       AddEmailVerification1796495622156,
@@ -28,6 +30,7 @@ export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOp
       AddPasswordReset1796557726772,
       AddPasswordResetConstraints1796558157046,
       AddPasswordResetConstraints21796558239904,
+      AddUserProfile1798129539873,
     ],
     // Schema changes are applied through reviewed migrations, not application startup.
     synchronize: false,

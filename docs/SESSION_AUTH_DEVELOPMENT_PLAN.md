@@ -44,7 +44,9 @@ A shared success factory and global error filter return { code, message, data, m
 Numeric application codes are independent of HTTP status; errors use data: null and omit private causes.
 
 The auth controller and service remain at backend/src/auth/. DTOs, entities and password code are grouped beneath it.
-auth-endpoint.ts selects explicit endpoint policies; auth-endpoint.documentation.ts builds their request/response metadata.
+auth-endpoint.ts selects auth policies; its documentation helper owns auth-specific request bodies.
+http/api-endpoint.documentation.ts shares status, cookie/security, success/error and rate-limit metadata with the profile feature.
+The API policy registry also drives safe runtime auth/profile error selection.
 Database suites live under backend/test/database/, with fixtures and transaction controls in its support/ folder.
 HTTP suites live under backend/test/http/; unit tests remain beside their source files.
 Shared transport, rate limiting and error responses are in backend/src/http/; global validation is in backend/src/validation/.

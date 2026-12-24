@@ -1,8 +1,8 @@
 # Basic user profile specification
 
 Branch: feat/user-profile. Target: dev. Baseline: a04dd23, merged sign-out-everywhere PR #17.
-Status: planned contract; backend, migration, frontend and feature acceptance are not implemented or verified.
-The developer implements checkpoint 1 from this specification. Tests and documentation follow implementation; no TDD.
+Status: GET /profile, its registered migration and revision metadata pass unit, assembled HTTP and disposable PostgreSQL verification. PATCH and the frontend remain unimplemented.
+The developer implemented the initial GET slice; review repairs, migration and regression cases followed implementation. Checkpoint 1 remains open until PATCH is implemented; no TDD.
 Frontend design and detailed file-by-file code guidance belong to checkpoint 3, after the API is verified.
 The agent does not create branches, stage, commit or publish.
 
@@ -24,19 +24,19 @@ Existing session renewal may occur through SessionGuard; editing does not revoke
 | Operation | Request | Success |
 | --- | --- | --- |
 | GET /profile | Existing HttpOnly session; no request payload or target ID. | 200/code 1001/message OK/data { profile }. |
-| PATCH /profile | JSON expectedVersion plus at least one editable field. | 200/code 1001/message Profile updated./data { profile }. |
+| PATCH /profile | JSON expectedRevision plus at least one editable field. | 200/code 1001/message Profile updated./data { profile }. |
 
 Only the server-resolved user/session identify the target. Never accept userId, id, tenantId, email or a client-selected account.
 Both active and pending_verification, non-deleted accounts may use this account feature. This grants no tenant access.
 Do not expand GET /auth/me or login payloads; their existing safe caller contract stays intact.
-Return an explicit profile DTO with only firstName, lastName, bio, version, createdAt and updatedAt.
+Return an explicit profile DTO with only firstName, lastName, bio, revision, createdAt and updatedAt.
 Fields are always present in responses. Names/bio are string or null; timestamps are UTC ISO 8601 or null for an unpersisted profile.
 Do not return an ORM entity, user ID, credential, session metadata or other relationships.
 
-An account without a profile row receives all three fields null, version 0, createdAt null and updatedAt null.
+An account without a profile row receives all three fields null, revision 0, createdAt null and updatedAt null.
 This is a normal 200, not a 404; reading does not create or backfill a profile row.
 GET may renew the existing session through normal guard behavior, but performs no profile mutation.
-The first meaningful save creates the row at version 1. Registration and login do not create profile rows.
+The first meaningful save creates the row at revision 1. Registration and login do not create profile rows.
 
 ## Editable input
 
@@ -45,10 +45,10 @@ The first meaningful save creates the row at version 1. Registration and login d
 | firstName | Optional string or null; at most 100 Unicode code points after trimming. |
 | lastName | Optional string or null; at most 100 Unicode code points after trimming. |
 | bio | Optional plain-text string or null; at most 500 Unicode code points after line-ending normalization and trimming. |
-| expectedVersion | Required JSON integer from 0 through 2147483647; never coerce a string, boolean or null. |
+| expectedRevision | Required JSON integer from 0 through 2147483647; never coerce a string, boolean or null. |
 
 Omitted editable fields retain their stored values. Explicit null, an empty string or input containing only otherwise allowed whitespace clears that field to null.
-At least one editable field must be present; {} and a body containing only expectedVersion are invalid.
+At least one editable field must be present; {} and a body containing only expectedRevision are invalid.
 Reject arrays, scalar/null bodies, unknown/reserved fields, wrong types, unpaired UTF-16 surrogates and embedded NUL.
 Trim surrounding Unicode whitespace without Unicode normalization or case conversion. Preserve interior spaces and supplementary characters.
 Names are single-line; reject control characters, line/paragraph separators and DEL. Do not impose ASCII-only or letters-only names.
@@ -58,21 +58,21 @@ Bio has no HTML/Markdown rendering contract; clients display it as escaped text.
 Validate supplied text before trimming can hide disallowed controls. Length limits apply to the resulting canonical text.
 The service boundary enforces these rules for direct callers too. DTO defaults must not turn omitted fields into null updates.
 
-## Version and write semantics
+## Revision and write semantics
 
-version is the revision of this profile, independent of session state, User.updatedAt or an API release number.
-Clients submit the last version they read as expectedVersion. A missing row has effective version 0.
-A write with a different expectedVersion returns 409/code 2009 VERSION_CONFLICT, data null and a fixed safe message:
+revision is the change counter for this profile, independent of session state, User.updatedAt or an API release number.
+Clients submit the last revision they read as expectedRevision. A missing row has effective revision 0.
+A write with a different expectedRevision returns 409/code 2009 REVISION_CONFLICT, data null and a fixed safe message:
 Profile changed. Reload it and try again.
 Never silently overwrite newer values, automatically merge a stale form or automatically retry a mutation.
 
-After a current-version write changes canonical stored values, increment version once and return the committed profile.
-A current-version no-op returns the current profile without changing version or updatedAt.
-A stale-version no-op still conflicts; compare the version before deciding whether values changed.
-An all-null save against the initial empty profile remains unpersisted at version 0.
-An existing row remains present when every field is cleared; its version never returns to 0 and createdAt is preserved.
-A write at the maximum stored version fails safely without wrapping or changing fields; use safe 500, not false success.
-Version counters alone do not enforce conditional writes; check the supplied version within the protected write transaction.
+After a current-revision write changes canonical stored values, increment revision once and return the committed profile.
+A current-revision no-op returns the current profile without changing revision or updatedAt.
+A stale-revision no-op still conflicts; compare the revision before deciding whether values changed.
+An all-null save against the initial empty profile remains unpersisted at revision 0.
+An existing row remains present when every field is cleared; its revision never returns to 0 and createdAt is preserved.
+A write at the maximum stored revision fails safely without wrapping or changing fields; use safe 500, not false success.
+Revision counters alone do not enforce conditional writes; check the supplied revision within the protected write transaction.
 ETag/If-Match support is not part of this slice.
 
 ## Authorization, transactions and persistence
@@ -86,15 +86,15 @@ and then the existing profile row, in that order. Use the supplied manager for e
 Sample database time after the authorization locks; reject ineligible/deleted users and missing, foreign, revoked,
 future-created, idle-expired or absolute-expired requesting sessions. Expiry equality is invalid.
 The user lock also serializes first-save attempts when there is no profile row to lock.
-Compare expectedVersion, canonicalize the patch against stored values and commit the whole write or nothing.
+Compare expectedRevision, canonicalize the patch against stored values and commit the whole write or nothing.
 Creation uses one database time for both timestamps. Changed writes preserve createdAt and keep updatedAt monotonic.
-Rollback/commit failure preserves the previously stored fields/version/timestamps. Return success only after commit.
+Rollback/commit failure preserves the previously stored fields/revision/timestamps. Return success only after commit.
 Login, logout, password changes and account-state changes retain the shared user-first lock order.
 
 Create user_profiles with user_id UUID as both primary key and restrictive FK to users.id; no separate profile UUID is needed.
-Store first_name/last_name as nullable varchar(100), bio as nullable varchar(500), and version as a positive integer.
+Store first_name/last_name as nullable varchar(100), bio as nullable varchar(500), and revision as a positive integer.
 Use finite timestamptz(3) created_at/updated_at, requiring created_at <= updated_at. Maintain updates explicitly.
-Database constraints reject non-null empty fields and invalid version/length/timestamp states; service rules own canonical text normalization.
+Database constraints reject non-null empty fields and invalid revision/length/timestamp states; service rules own canonical text normalization.
 One primary key enforces at most one profile per user. No tenant ID, cascade deletion, lazy/eager relationships or speculative indexes.
 Add one reviewed forward migration and explicitly register the entity/migration in the shared DataSource options.
 Existing accounts start without a profile row. Preserve all existing tables, rows, applied migration history and volumes.
@@ -111,9 +111,9 @@ Operational 500/503, validation and conflict failures preserve otherwise valid a
 Use independent socket-IP buckets: profile:read, thirty attempts per sixty seconds; profile:update, ten per sixty seconds.
 Count admitted attempts, including auth denial/DTO failures. Earlier CSRF/media/parser failures do not count. Expose Retry-After.
 
-Add VERSION_CONFLICT=2009 without renumbering existing application codes; support 409 in the shared filter and OpenAPI definitions.
+Add REVISION_CONFLICT=2009 without renumbering existing application codes; support 409 in the shared filter and OpenAPI definitions.
 The current filter recognizes authentication only through auth policies: ensure profile 401 responses do not become 500.
-Document GET/PATCH security, exact response DTOs, optional/nullable fields, version conflicts and safe error responses.
+Document GET/PATCH security, exact response DTOs, optional/nullable fields, revision conflicts and safe error responses.
 Expected errors: 400/code 2001 Invalid profile input.; 401/2003; 403/2004; 409/2009; 413/2006; 415/2007;
 429/2008 with matching Retry-After/meta.retryAfterSeconds; 500/3001; 503/3002. Parser/media errors are write-specific.
 Profile policy integration must preserve the existing auth routes and their body, admission and error contracts.
@@ -127,11 +127,14 @@ Profile policy integration must preserve the existing auth routes and their body
 | 3. Frontend — later | Design the /account profile editor and provide detailed file-by-file code blocks; add UI/client regression coverage. | Load/edit/save/clear/conflict/recovery states work without disturbing password change or logout controls. |
 | 4. Review and closeout | Review the branch, repair confirmed findings, update permanent docs and perform reported manual acceptance. | Actual results/limits recorded, v0.1.0 exit scope reassessed; publication remains developer-owned. |
 
-Only checkpoint 1 is the current implementation assignment. No frontend code is required yet.
+The current assignment covers the GET portion of checkpoint 1. The read service returns explicit nullable fields/revision/timestamps and rechecks authorization under locks.
+Shared API response/error builders provide auth/profile Swagger parity; profile failures participate in the common runtime filter.
+The user_profiles migration is registered with the entity; a read never creates a row. Automated execution evidence belongs in the [coverage summary](../planning/VALIDATION.md#basic-profile-read).
+PATCH, revision-conflict mapping, write transport support and the frontend remain planned. No frontend code is required yet.
 Backend completion must demonstrate own-account isolation, active/pending eligibility, initial empty reads, partial updates,
-explicit clearing, strict Unicode/type limits, no-op behavior, version conflicts and fresh state after lock waits.
-Concurrent first saves and edits using the same version cannot both overwrite each other; revocation before the write's
-recheck prevents mutation. Failed persistence must preserve fields/version/account state and valid cookies.
+explicit clearing, strict Unicode/type limits, no-op behavior, revision conflicts and fresh state after lock waits.
+Concurrent first saves and edits using the same revision cannot both overwrite each other; revocation before the write's
+recheck prevents mutation. Failed persistence must preserve fields/revision/account state and valid cookies.
 HTTP evidence must exercise real module wiring, credentialed PATCH preflight, CSRF, 16 KiB/media admission, 401/409 mapping,
 no-store, readable Retry-After and generated OpenAPI. Prepare tests after implementation; do not claim these checks already pass.
 Database suites and browser acceptance require [permission for each agent run](../../AGENTS.md#developer-run-database-and-browser-acceptance).
@@ -140,7 +143,7 @@ Database suites and browser acceptance require [permission for each agent run](.
 
 Keep the account screen and add a Profile section before security actions. Show names and a multiline bio, with Save changes
 and Cancel; use the account email as a display fallback when names are empty. Profile saving shares account mutation admission.
-Loading, saving, success, validation, unavailable/network, authentication-loss and stale-version states need explicit UI behavior.
+Loading, saving, success, validation, unavailable/network, authentication-loss and stale-revision states need explicit UI behavior.
 A conflict preserves the draft and offers an explicit reload; it never overwrites newer server state automatically.
 Final layout and implementation code are deferred until checkpoint 3, using the verified backend contract.
 
@@ -150,5 +153,5 @@ Final layout and implementation code are deferred until checkpoint 3, using the 
 - [TypeORM transactions](https://typeorm.io/docs/transactions/): explicit isolation and the supplied transaction manager.
 - [TypeORM update-lock discussion](https://github.com/typeorm/typeorm/issues/2848): historical warning to verify actual conditional-update behavior, not evidence of a current regression.
 
-Reviewed against the installed Nest 12/TypeORM 1.1 interfaces and current shared HTTP/auth code. This is a planned contract,
-not proof of an implemented feature or of migration/browser acceptance. Full implementation guidance remains in chat.
+The full specification includes planned write/frontend behavior. Only the GET portion currently has implementation and offline regression evidence;
+use the coverage summary for actual database/browser verification. Checked against the installed Nest 12/TypeORM 1.1 interfaces.

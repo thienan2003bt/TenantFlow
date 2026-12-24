@@ -1,13 +1,8 @@
-import { applyDecorators, Header, HttpCode, HttpStatus, type Type } from "@nestjs/common";
-import { ApiCookieAuth, ApiOperation } from "@nestjs/swagger";
-import { AUTH_REQUIRED_RESPONSE, type ErrorDefinition, type ErrorStatus } from "../http/error-response.js";
-import { RateLimit, type RateLimitOptions } from "../http/rate-limit.guard.js";
-import {
-  buildAuthErrorDocumentation,
-  buildAuthRequestDocumentation,
-  buildAuthSuccessDocumentation,
-  type AuthEndpointDecorator,
-} from "./auth-endpoint.documentation.js";
+import { applyDecorators, HttpStatus } from "@nestjs/common";
+import type { ApiEndpointPolicy } from "../http/api-endpoint.js";
+import { ApiEndpoint } from "../http/api-endpoint.documentation.js";
+import { AUTH_REQUIRED_RESPONSE } from "../http/error-response.js";
+import { buildAuthRequestDocumentation } from "./auth-endpoint.documentation.js";
 import {
   EmailVerifiedResponse,
   LoginAcceptedResponse,
@@ -18,21 +13,10 @@ import {
   VerificationRequestAcceptedResponse,
 } from "./dto/auth-response.dto.js";
 
-export interface AuthEndpointPolicy {
-  path: string;
-  status: HttpStatus;
-  summary: string;
-  description: string;
-  successDescription: string;
+export interface AuthEndpointPolicy extends ApiEndpointPolicy {
   requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset" | "email" | "passwordChange";
-  cookie: "issue" | "clear" | "none";
-  response?: Type<unknown>;
-  unauthorizedResponse?: ErrorDefinition;
-  invalidInputMessage: string;
-  rateLimitMessage: string;
-  rateLimit?: RateLimitOptions;
-  errors: readonly ErrorStatus[];
 }
+
 export type AuthOperation =
   | "register"
   | "login"
@@ -224,29 +208,11 @@ export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undef
   return Object.values(AUTH_ENDPOINTS).find((policy) => policy.path === normalized);
 }
 
-/** Composes the selected endpoint's admission and response documentation. */
+/** Composes the selected auth request and shared API response policy. */
 export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassDecorator {
-  const AUTHENTICATED_COOKIE_OPERATIONS: string[] = ["me", "requestVerification", "changePassword", "logoutAll"];
-
+  const authenticated: boolean = ["me", "requestVerification", "changePassword", "logoutAll"].includes(operation);
   const policy: AuthEndpointPolicy = AUTH_ENDPOINTS[operation];
-  const decorators: AuthEndpointDecorator[] = [
-    HttpCode(policy.status),
-    Header("Cache-Control", "no-store"),
-    ApiOperation({ summary: policy.summary, description: policy.description }),
-    ...buildAuthRequestDocumentation(policy),
-    buildAuthSuccessDocumentation(policy),
-    ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
-  ];
-
-  if (AUTHENTICATED_COOKIE_OPERATIONS.includes(operation) === true) {
-    decorators.push(ApiCookieAuth("session"));
-  }
-
-  if (policy.rateLimit !== undefined) {
-    decorators.push(RateLimit(policy.rateLimit));
-  }
-
-  return applyDecorators(...decorators);
+  return applyDecorators(ApiEndpoint(policy, authenticated), ...buildAuthRequestDocumentation(policy));
 }
 
-export { getAuthErrorDefinition } from "./auth-endpoint.documentation.js";
+export { getApiErrorDefinition as getAuthErrorDefinition } from "../http/api-endpoint.documentation.js";

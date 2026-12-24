@@ -5,14 +5,14 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 24 December 2026 the agent observed passing typecheck, lint, formatting, 555 unit tests, 188 HTTP checks,
+On 24 December 2026 the agent observed passing typecheck, lint, formatting, 573 unit tests, 200 HTTP checks,
 seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent observed all 283 PostgreSQL tests passing across 22 suites on 24 December 2026.
-The verified PostgreSQL run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
+With explicit permission, the agent observed all 313 PostgreSQL tests passing across 23 suites on 24 December 2026.
+The verified PostgreSQL run applies/reverses all seven registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
 Reset schema/confirmation PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
@@ -101,6 +101,18 @@ The full backend/frontend gates passed, including the post-implementation UI rec
 Backend/SQL code and database cases were unchanged by the UI repair; the prior passing PostgreSQL result is retained without rerunning acceptance.
 No retained database or mailbox was accessed for this feature. Live multi-browser sign-out acceptance, hosted CI and Docker image builds were not run.
 The manual two-profile procedure is in the [frontend guide](../../frontend/README.md#sign-out-everywhere).
+
+## Basic profile read
+
+The GET portion is implemented; PATCH and frontend profile editing remain planned. Eighteen service unit and twelve AppModule HTTP cases pass.
+They cover initial empty profiles, private field projection, active/pending eligibility, stale authentication, deadline checks, safe 401/500/503 responses,
+real module/guard/controller wiring, cookie preservation/clearing, independent thirty-attempt admission, early no-store and nested OpenAPI schemas.
+Auth and profile now share runtime response/rate decorators and Swagger success/error builders; existing auth HTTP contracts pass unchanged.
+The registered AddUserProfile migration creates user_profiles with a revision column; the response, entity, tests and planned expectedRevision input use that name consistently.
+All thirty profile PostgreSQL cases passed, covering schema constraints, apply/revert/reapply, account isolation, empty HTTP reads,
+Unicode/null defaults, exact expiry and real authorization lock waits. The authorized post-rename run passed all 313 cases across 23 suites.
+All three compiled cleanup success/safe-failure checks passed, and the harness removed its disposable container and temporary storage.
+Offline HTTP uses persistence/resolution doubles. No retained database migration or live profile browser acceptance has run.
 
 ## Reset-token retention
 

@@ -45,8 +45,9 @@ The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out
 Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
 Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
-The next slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md), beginning with backend implementation from the planned contract.
-Its frontend follows backend verification. Profile implementation and final v0.1.0 acceptance remain; tenant management starts in v0.2.0.
+The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET /profile is implemented with nullable fields, revision metadata, session rechecks and shared Swagger/error policies.
+Backend checks pass with 573 unit and 200 HTTP cases. The profile migration and thirty new PostgreSQL cases pass; the full database suite passes 313 cases. See the [coverage summary](VALIDATION.md#basic-profile-read).
+PATCH remains the next backend implementation task; frontend work follows backend verification. Final v0.1.0 acceptance remains; tenant management starts in v0.2.0.
 
 ## Delivery sequence
 

@@ -2,7 +2,7 @@
 
 This document defines the accepted backend contract, not a list of completed features. The [backend guide](../../backend/README.md) owns commands and the [coverage summary](../planning/VALIDATION.md) owns verification evidence.
 
-The planned [basic profile contract](../v0.1.0/USER_PROFILE_SPEC.md) defines the next v0.1.0 slice. Its API, schema and acceptance are not implemented or verified yet.
+The [basic profile contract](../v0.1.0/USER_PROFILE_SPEC.md) defines this v0.1.0 slice. GET and its revision-based schema pass offline and disposable PostgreSQL checks. PATCH and frontend work remain planned.
 
 ## System boundaries
 
