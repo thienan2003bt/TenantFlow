@@ -13,6 +13,7 @@ Password-reset request/confirmation, authenticated password change, sign out eve
 
 The rebuilt Next.js 16/React 19 account UI calls Nest directly for registration, login, verification, resend, password recovery/change and current/account-wide logout.
 It restores current identity through the Nest session cookie. No external auth provider is required.
+Authenticated profile reads/partial updates support first name, last name and bio with revision checks; the profile editor is the next frontend checkpoint.
 Tenant-owned business APIs and dashboards remain separate work.
 
 ## Run locally

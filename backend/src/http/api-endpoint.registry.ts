@@ -3,9 +3,11 @@ import { PROFILE_ENDPOINTS } from "../profile/profile-endpoint.js";
 import type { ApiEndpointPolicy } from "./api-endpoint.js";
 
 /** Selects a declared API policy for shared error mapping. */
-export function findApiEndpointPolicy(path: string): ApiEndpointPolicy | undefined {
+export function findApiEndpointPolicy(path: string, method: string = "GET"): ApiEndpointPolicy | undefined {
   const normalized: string = path.toLowerCase().replace(/\/$/, "");
+  const requestMethod: string = method.toUpperCase() === "HEAD" ? "GET" : method.toUpperCase();
   return (
-    findAuthEndpointPolicy(normalized) ?? Object.values(PROFILE_ENDPOINTS).find((policy) => policy.path === normalized)
+    findAuthEndpointPolicy(normalized) ??
+    Object.values(PROFILE_ENDPOINTS).find((policy) => policy.path === normalized && policy.method === requestMethod)
   );
 }

@@ -107,6 +107,15 @@ The account action shares request/cooldown controls with current logout and pass
 See the [accepted contract](requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) and
 [coverage summary](planning/VALIDATION.md#sign-out-everywhere) for behavior and actual verification limits.
 
+## Profile updates
+
+GET/PATCH /profile reuse session authentication and the shared API policy/response layer. ProfileService rechecks account/session state
+under the same user-first lock order, then reads or conditionally writes the profile in one transaction.
+PATCH takes expectedRevision plus editable fields. Stale revisions return safe 409/code 2009; omitted fields are retained, explicit empty/null values clear,
+and canonical no-ops preserve revision/timestamps. The operation leaves credentials, sessions and verification/reset proof valid.
+The registry selects policies by path and method; trusted PATCH preflight, JSON/body admission and distinct quotas use the shared HTTP setup.
+See the [profile specification](v0.1.0/USER_PROFILE_SPEC.md) and [coverage summary](planning/VALIDATION.md#basic-profile-read).
+
 ## Reading order
 
 Use the [backend guide](../backend/README.md) to run or test the application.

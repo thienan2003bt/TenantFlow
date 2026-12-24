@@ -192,7 +192,7 @@ describe("GET profile through AppModule with persistence/guard-resolution double
     const response: request.Response = await request(app.getHttpServer()).get("/docs-json").expect(200);
     const document: request.Response["body"] = response.body;
     const operation: request.Response["body"] = document.paths["/profile"].get;
-    expect(document.paths["/profile"].patch).toBeUndefined();
+    expect(document.paths["/profile"].patch).toBeDefined();
     expect(operation.requestBody).toBeUndefined();
     expect(operation.security).toEqual([{ session: [] }]);
     expect(Object.keys(operation.responses).sort()).toEqual(["200", "401", "429", "500", "503"]);

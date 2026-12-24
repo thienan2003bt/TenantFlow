@@ -1,8 +1,8 @@
 # Basic user profile specification
 
 Branch: feat/user-profile. Target: dev. Baseline: a04dd23, merged sign-out-everywhere PR #17.
-Status: GET /profile, its registered migration and revision metadata pass unit, assembled HTTP and disposable PostgreSQL verification. PATCH and the frontend remain unimplemented.
-The developer implemented the initial GET slice; review repairs, migration and regression cases followed implementation. Checkpoint 1 remains open until PATCH is implemented; no TDD.
+Status: backend checkpoints 1–2 are complete with passing offline and disposable PostgreSQL checks. The existing schema supports GET/PATCH without another migration. Frontend checkpoint 3 remains unimplemented.
+The developer implemented the initial GET slice; review repairs, migration and regression cases followed. The agent implemented PATCH on request, then added tests; no TDD.
 Frontend design and detailed file-by-file code guidance belong to checkpoint 3, after the API is verified.
 The agent does not create branches, stage, commit or publish.
 
@@ -111,8 +111,8 @@ Operational 500/503, validation and conflict failures preserve otherwise valid a
 Use independent socket-IP buckets: profile:read, thirty attempts per sixty seconds; profile:update, ten per sixty seconds.
 Count admitted attempts, including auth denial/DTO failures. Earlier CSRF/media/parser failures do not count. Expose Retry-After.
 
-Add REVISION_CONFLICT=2009 without renumbering existing application codes; support 409 in the shared filter and OpenAPI definitions.
-The current filter recognizes authentication only through auth policies: ensure profile 401 responses do not become 500.
+REVISION_CONFLICT=2009 represents stale profile writes without renumbering existing codes. The shared filter and OpenAPI definitions support 409.
+Policy selection uses path and method to distinguish GET/PATCH quotas and errors; HEAD retains GET authorization semantics.
 Document GET/PATCH security, exact response DTOs, optional/nullable fields, revision conflicts and safe error responses.
 Expected errors: 400/code 2001 Invalid profile input.; 401/2003; 403/2004; 409/2009; 413/2006; 415/2007;
 429/2008 with matching Retry-After/meta.retryAfterSeconds; 500/3001; 503/3002. Parser/media errors are write-specific.
@@ -122,15 +122,15 @@ Profile policy integration must preserve the existing auth routes and their body
 
 | Checkpoint | Scope | Completion evidence |
 | --- | --- | --- |
-| 1. Backend implementation — developer | Routes, DTOs, service, entity, forward migration, module wiring, shared transport/error support and OpenAPI. | The contract works through the real application; static/build checks pass; migration SQL is reviewable. |
-| 2. Backend verification — agent after code | Add post-implementation unit/HTTP/PostgreSQL cases, repair confirmed defects and update evidence. | Offline gate passes; migration/SQL/rollback/race evidence is recorded separately after an authorized disposable run. |
+| 1. Backend implementation — complete | Routes, DTOs, service, entity, forward migration, module wiring, shared transport/error support and OpenAPI. | The contract works through the real application; static/build checks pass; migration SQL is reviewable. |
+| 2. Backend verification — complete | Add post-implementation unit/HTTP/PostgreSQL cases, repair confirmed defects and update evidence. | Offline gate passes; migration/SQL/rollback/race evidence is recorded separately after an authorized disposable run. |
 | 3. Frontend — later | Design the /account profile editor and provide detailed file-by-file code blocks; add UI/client regression coverage. | Load/edit/save/clear/conflict/recovery states work without disturbing password change or logout controls. |
 | 4. Review and closeout | Review the branch, repair confirmed findings, update permanent docs and perform reported manual acceptance. | Actual results/limits recorded, v0.1.0 exit scope reassessed; publication remains developer-owned. |
 
-The current assignment covers the GET portion of checkpoint 1. The read service returns explicit nullable fields/revision/timestamps and rechecks authorization under locks.
-Shared API response/error builders provide auth/profile Swagger parity; profile failures participate in the common runtime filter.
-The user_profiles migration is registered with the entity; a read never creates a row. Automated execution evidence belongs in the [coverage summary](../planning/VALIDATION.md#basic-profile-read).
-PATCH, revision-conflict mapping, write transport support and the frontend remain planned. No frontend code is required yet.
+Checkpoint 1 implements both operations, revision conflicts, strict partial input, shared write transport and Swagger definitions.
+GET never inserts a profile; PATCH keeps omitted fields, handles explicit clears and returns committed results without ending sessions.
+Offline checks and all 337 PostgreSQL cases pass, including 24 new update/rollback/race cases. The [coverage summary](../planning/VALIDATION.md#basic-profile-read) owns evidence and limits.
+The frontend is checkpoint 3 and remains separate from this backend assignment.
 Backend completion must demonstrate own-account isolation, active/pending eligibility, initial empty reads, partial updates,
 explicit clearing, strict Unicode/type limits, no-op behavior, revision conflicts and fresh state after lock waits.
 Concurrent first saves and edits using the same revision cannot both overwrite each other; revocation before the write's
@@ -138,6 +138,11 @@ recheck prevents mutation. Failed persistence must preserve fields/revision/acco
 HTTP evidence must exercise real module wiring, credentialed PATCH preflight, CSRF, 16 KiB/media admission, 401/409 mapping,
 no-store, readable Retry-After and generated OpenAPI. Prepare tests after implementation; do not claim these checks already pass.
 Database suites and browser acceptance require [permission for each agent run](../../AGENTS.md#developer-run-database-and-browser-acceptance).
+
+## Profile expansion after v0.1.0
+
+The current PATCH accepts only firstName, lastName and bio. Additional fields are deferred with the user's agreement to the [account-enhancement roadmap](../planning/ROADMAP.md#account-enhancements-after-v010).
+Do not add unused nullable columns or change the existing applied migration. A later implementation introduces its own forward migration and API/privacy rules.
 
 ## Frontend direction reserved for checkpoint 3
 
@@ -153,5 +158,5 @@ Final layout and implementation code are deferred until checkpoint 3, using the 
 - [TypeORM transactions](https://typeorm.io/docs/transactions/): explicit isolation and the supplied transaction manager.
 - [TypeORM update-lock discussion](https://github.com/typeorm/typeorm/issues/2848): historical warning to verify actual conditional-update behavior, not evidence of a current regression.
 
-The full specification includes planned write/frontend behavior. Only the GET portion currently has implementation and offline regression evidence;
-use the coverage summary for actual database/browser verification. Checked against the installed Nest 12/TypeORM 1.1 interfaces.
+Both backend operations are implemented; use the coverage summary for actual database/browser verification.
+The frontend remains planned. Checked against the installed Nest 12/TypeORM 1.1 interfaces.

@@ -36,7 +36,7 @@ Choose a document by the question you need answered.
 
 ## Identity feature status
 
-- [Basic profile specification](v0.1.0/USER_PROFILE_SPEC.md): GET implementation and regression coverage; update and frontend checkpoints remain planned.
+- [Basic profile specification](v0.1.0/USER_PROFILE_SPEC.md): GET/PATCH implementation and post-implementation regression coverage; the frontend checkpoint remains planned.
 
 - [Sign out everywhere](planning/VALIDATION.md#sign-out-everywhere): implementation and automated acceptance complete; live multi-browser acceptance remains separate.
 

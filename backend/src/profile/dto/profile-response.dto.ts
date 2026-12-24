@@ -31,3 +31,9 @@ export class GetProfileResponse
   @ApiProperty({ type: ProfileResponseData })
   data!: ProfileResponseData;
 }
+
+export const PROFILE_UPDATED_MESSAGE: string = "Profile updated.";
+export class UpdateProfileResponse extends GetProfileResponse {
+  @ApiProperty({ example: PROFILE_UPDATED_MESSAGE })
+  declare message: string;
+}

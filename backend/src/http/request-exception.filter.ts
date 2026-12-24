@@ -15,7 +15,7 @@ export class RequestExceptionFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const request: Request = host.switchToHttp().getRequest<Request>();
     const response: Response = host.switchToHttp().getResponse<Response>();
-    const endpoint: ApiEndpointPolicy | undefined = findApiEndpointPolicy(request.path);
+    const endpoint: ApiEndpointPolicy | undefined = findApiEndpointPolicy(request.path, request.method);
     let statusCode: ErrorStatus = HttpStatus.INTERNAL_SERVER_ERROR;
     let status: number | undefined;
 
@@ -52,8 +52,9 @@ export class RequestExceptionFilter implements ExceptionFilter {
       case 503:
         statusCode = status;
         break;
+      case 409:
       case 401:
-        if (endpoint?.errors.includes(401)) {
+        if (endpoint?.errors.includes(status)) {
           statusCode = status;
         }
         break;

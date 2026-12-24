@@ -4,6 +4,7 @@ import type { RateLimitOptions } from "./rate-limit.guard.js";
 
 export interface ApiEndpointPolicy {
   path: string;
+  method?: "GET" | "POST" | "PATCH";
   status: HttpStatus;
   summary: string;
   description: string;
