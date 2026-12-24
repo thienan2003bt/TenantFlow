@@ -1,7 +1,7 @@
 # PR plan: authenticated password change
 
 Branch: `feat/auth-password-change`. Target: `dev`. Created: 24 December 2026.
-Status: checkpoint 1 is verified; checkpoint 2 code/automated checks and checkpoint 3 local review are complete. Final live password-change acceptance and developer publication remain open.
+Status: checkpoints 1–3 are complete for local implementation, automated verification and developer-reported core acceptance. Publication remains a developer action.
 Predecessor: [password reset](AUTH_PASSWORD_RESET_PR_PLAN.md), merged in [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15).
 The current batch remains unstaged and uncommitted for developer review; the agent performs no Git publication.
 
@@ -97,20 +97,21 @@ All three compiled cleanup success/safe-failure checks passed; the harness remov
 - [x] Distinguish recoverable 400/429/503 errors from 401; prevent duplicate submits and clear sensitive field state.
 - [x] On success, clear local caller state and direct to login with a safe success message; require fresh login.
 - [x] After implementation, add frontend regression coverage and pass frontend checks/build.
-- [ ] Confirm signed-in change, old-session rejection, fresh login and the notice through Compose-managed Mailpit.
+- [x] Complete core live signed-in password change and fresh login (developer-reported, 24 December 2026).
 
 Use existing Compose postgres/mailpit services; do not add a separate parallel Mailpit process.
-All 225 frontend cases across 14 suites and type/lint/format/build/route checks pass without warnings.
+All 245 frontend cases across 15 suites and type/lint/format/build/route checks pass without warnings.
 Authorized live registration, login, account restoration/form rendering and synthetic verification-mail delivery passed.
-Password replacement, fresh login and changed-password mail still require the browser tool's manual credential-entry handoff.
+The developer completed password replacement and fresh login after handoff. The task-owned frontend was stopped afterward.
+Old-session rejection and notice behavior have PostgreSQL coverage with SMTP doubled; a real changed-password notice was not independently observed.
 
 ### 3. Review and closeout
 
-- [x] Review the complete branch against dev and repair confirmed findings, with regression tests afterward.
+- [x] Review against dev and then local main d40d002; repair confirmed findings and verify affected callers.
 - [x] Update canonical requirements, operation guides and coverage summary to match implemented behavior and observed evidence.
 - [x] Pass applicable backend/frontend checks and record explicit database/browser/CI limits.
 - [x] Prepare copyable PR title/body and a severity-grouped review comment for developer review.
-- [ ] The developer completes live acceptance, publishes/merges and records the PR link here.
+- [ ] The developer publishes/merges and records the PR link here.
 
 Done when the API and frontend work together, regression evidence supports the contract and review findings are resolved.
 Tenant APIs follow only after this identity slice closes; public logout-all and durable mail infrastructure remain separate work.
@@ -123,5 +124,6 @@ Tenant APIs follow only after this identity slice closes; public logout-all and 
 - [TypeORM transactions](https://typeorm.io/docs/transactions/): isolation argument and exclusive use of the supplied transaction manager.
 
 Planning verified against the current auth source and installed Nest 12 / TypeORM 1.1 interfaces.
-The backend and frontend are implemented and pass automated checks. Local review against dev plus pending edits resolved scoped feedback and stale-success defects.
-Final live replacement/fresh-login/notice acceptance awaits manual input; hosted CI and Docker image builds are unverified.
+The backend/frontend and reported core acceptance are complete. The main-baseline review repaired replacement verification-link handling
+and shared session-required copy, with 20 additional frontend boundary/navigation cases. Backend/SQL code was unchanged by that review.
+Hosted CI, Docker image builds and live changed-password notice delivery remain independently unverified.

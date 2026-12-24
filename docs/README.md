@@ -36,7 +36,7 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): current identity slice; backend/frontend and automated verification complete, final live acceptance/publication pending.
+- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance; publication remains a developer action.
 
 - [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #15.
 

@@ -56,6 +56,7 @@ Request/resend passes transport checks, rate limit, SessionGuard and controller 
 It locks/rechecks the caller, enforces quota, inserts digest-only proof and commits before building a frontend link.
 MailerModule renders through HelpersModule and awaits bounded SMTP delivery; the shared filter maps failures safely.
 Public confirmation validates proof and atomically consumes it, activates the pending user and revokes prior sessions.
+The frontend captures/scrubs replacement links in an already mounted page and cancels stale confirmation/resend state before explicit submission.
 Registration reuses this issuance flow only for newly created accounts. Checkpoint 3 PostgreSQL and real SMTP acceptance
 passed as developer-reported. Checkpoint 4 implements register/login/verification/resend/account/logout UI;
 the developer reports the real frontend/Nest/Mailpit lifecycle passed, including old-session denial and fresh login.
@@ -90,7 +91,8 @@ invalidates unused reset links and revokes every session in one transaction. Suc
 Wrong current proof preserves authentication; authorization lost during password work returns 401 and clears the stale cookie.
 The existing dispatcher/mail service schedules the proof-free notice after commit. The account form submits only current/new passwords,
 clears sensitive fields and caller state appropriately, and shares admission/cooldown handling with logout.
-Backend/frontend checks and disposable PostgreSQL pass; final live change/fresh-login/notice acceptance awaits manual input.
+Backend/frontend checks and disposable PostgreSQL pass. Live change/fresh-login acceptance is developer-reported passed;
+real changed-password notice delivery was not independently observed, and the task-owned frontend has been stopped.
 See the [contract](requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [branch plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
 
 ## Reading order

@@ -33,6 +33,11 @@ describe("Verification proof capture and URL scrubbing", () => {
     `#token=${"A".repeat(42)}B`,
     `#token=${token}=`,
     "#token=%3Cscript%3E",
+    `#token=${token}%0A`,
+    `#token=${token}%0D`,
+    `#token=${token}%0D%0A`,
+    `#token=${token}%E2%80%A8`,
+    `#token=${token}%E2%80%A9`,
     "#token=%E0%A4%A",
   ])("rejects missing, malformed or ambiguous proof and still scrubs the URL %#", (hash: string) => {
     const view: VerificationBrowser = browser(hash);

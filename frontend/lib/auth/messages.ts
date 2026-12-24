@@ -10,7 +10,7 @@ export function failureMessage(failure: AuthFailure): string {
     case "invalid-credentials":
       return "The email or password is incorrect.";
     case "auth-required":
-      return "Sign in to request a new verification email.";
+      return "Your session is missing or expired. Sign in to continue.";
     case "forbidden":
       return "This request was blocked. Reload the page and try again.";
     case "rate-limited":

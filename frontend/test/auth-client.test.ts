@@ -17,6 +17,14 @@ describe("Browser client for the existing Nest auth contract", () => {
     client = subjectModule.createAuthClient(apiOrigin, fetcher);
   });
 
+  it.each(["\n", "\r", "\r\n", "\u2028", "\u2029"])(
+    "rejects newline-suffixed verification proof before fetch %#",
+    async (suffix) => {
+      await expect(client.confirmEmail(token + suffix)).resolves.toEqual({ ok: false, reason: "invalid-link" });
+      expect(fetcher).not.toHaveBeenCalled();
+    },
+  );
+
   it("POSTs proof only in JSON to the fixed confirmation endpoint with safe fetch options", async () => {
     fetcher.mockResolvedValueOnce(jsonResponse(200, 1001));
     await expect(client.confirmEmail(token)).resolves.toEqual({

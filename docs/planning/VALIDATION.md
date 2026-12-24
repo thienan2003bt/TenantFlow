@@ -73,13 +73,15 @@ Deterministic barriers verify logout/reset/freeze during password verification, 
 two overlapping changes and login in both lock orders. SQL/locks/hashing are real; exact deadline cases control the shared database clock.
 All three compiled cleanup command checks passed and the harness removed its disposable container/storage.
 
-The frontend adds 33 client/account cases for exact field projection, validation, Unicode, duplicate/cross-action suppression, cookie-loss UX,
-retry cooldown, cancellation, password clearing and operation-specific feedback. All 225 frontend cases and the optimized build pass.
+The password-change frontend adds 33 client/account cases for exact field projection, validation, Unicode, duplicate/cross-action suppression, cookie-loss UX,
+retry cooldown, cancellation, password clearing and operation-specific feedback. All 245 frontend cases and the optimized build pass.
 The 17 reproduced Prettier failures were line-ending differences; LF formatting and frontend Git checkout attributes now agree.
 
 Authorized live browser acceptance created only a synthetic account and verified registration, login, account restoration/form rendering
 and its verification email in the existing Compose Mailpit instance. No real account credentials were changed.
-Final live password replacement, new-password login and changed-password notice await the browser tool's manual credential-entry handoff.
+On 24 December 2026 the developer reported successful live password change and fresh login after handoff. This is developer-reported,
+not agent-observed submission. The task-owned frontend process was stopped and its localhost:3000 listener no longer responded.
+A real changed-password notice was not independently observed; notice behavior has automated PostgreSQL coverage with SMTP doubled.
 Hosted CI and Docker image builds remain unverified.
 
 ## Reset-token retention
@@ -95,7 +97,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 225 frontend Vitest cases across 14 suites,
+On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 245 frontend Vitest cases across 15 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.
@@ -118,6 +120,11 @@ On 12 December 2026 the developer reported the reset screens working through Mai
 This establishes the reported core local flow; separate live replay/expiry, prior-session and pending-account checks were not reported.
 Real browser acceptance was not repeated during retention validation or branch review. The approved retention database run used
 only the disposable harness; SQL and database suites were unchanged and were not rerun for the frontend navigation repair.
+
+Mounted verification links are recaptured/scrubbed on hash changes; separate attempt state cancels old confirmation/resend work
+and prevents stale responses from consuming replacement proof or showing old success. Twenty additional navigation/token/client boundary cases pass.
+Shared authentication-required copy now describes session loss without directing unrelated account operations to verification resend.
+The review used local main d40d002 against 6a974f9 plus pending fixes; backend/SQL code was unchanged and its prior passing evidence was retained.
 
 ## Automated checks
 

@@ -33,7 +33,7 @@ Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables
 | / | Opens sign-in. |
 | /auth/register | Submits email/password to Nest; shows generic request acceptance without automatically signing in. |
 | /auth/login | Signs in; pending users can continue to verification; active users can view their account or sign out. |
-| /auth/verify-email | Captures/scrubs fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
+| /auth/verify-email | Captures/scrubs initial and replacement fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
 | /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
 | /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
 | /account | Restores identity through GET /auth/me; supports logout and authenticated password change. |
@@ -61,7 +61,8 @@ Nest verifies current proof and atomically retires all sessions/reset links. Suc
 A 400 preserves the signed-in account; a 401 removes stale caller state. Password fields clear after each submitted attempt.
 The form and logout share pending/cooldown admission; ambiguous failures are never automatically retried.
 Changed-password notices use the existing stored-recipient delivery service after commit. Mailpit remains Compose-managed.
-The automated flow passes; final live replacement/fresh-login/notice acceptance awaits manual credential entry.
+The automated flow passes. Live password change and fresh login passed as developer-reported on 24 December 2026.
+The temporary acceptance frontend was stopped; live changed-password notice delivery was not independently observed.
 
 ## Request flow and structure
 
