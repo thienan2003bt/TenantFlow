@@ -44,8 +44,9 @@ Live changed-password notice delivery was not independently observed. Password c
 The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) is implemented: an authenticated, empty-body endpoint and account action revoke all current sessions.
 Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
-Live multi-browser acceptance and developer publication remain unverified. Fresh login remains possible after revocation.
-Basic profile management and final v0.1.0 acceptance remain. Tenant management starts in v0.2.0.
+Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
+The next slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md), beginning with backend implementation from the planned contract.
+Its frontend follows backend verification. Profile implementation and final v0.1.0 acceptance remain; tenant management starts in v0.2.0.
 
 ## Delivery sequence
 

@@ -2,6 +2,8 @@
 
 This document defines the accepted backend contract, not a list of completed features. The [backend guide](../../backend/README.md) owns commands and the [coverage summary](../planning/VALIDATION.md) owns verification evidence.
 
+The planned [basic profile contract](../v0.1.0/USER_PROFILE_SPEC.md) defines the next v0.1.0 slice. Its API, schema and acceptance are not implemented or verified yet.
+
 ## System boundaries
 
 Use application-owned identity, Nest/Express, TypeORM repositories/Data Mapper and PostgreSQL. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns the stack decision. The application-owned Next.js frontend uses Nest authentication and HttpOnly sessions; Stack Auth has been removed.
@@ -251,7 +253,7 @@ The frontend account form sends only current/new passwords after local confirmat
 ### Minimal auth persistence mapping
 
 Use explicit snake_case names and timestamptz(3) instants. Columns are NOT NULL unless stated otherwise.
-Identity tables are global and contain no tenant IDs, roles, profile data or provider credentials. Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
+Core auth tables are global and contain no tenant IDs, roles, profile fields or provider credentials; profile data has its own table. Generate User/Session UUID v4 values in the application; no database UUID extension is needed.
 
 User / users:
 
