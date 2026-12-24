@@ -102,8 +102,8 @@ Its READ COMMITTED transaction locks user then requesting session, samples datab
 SessionService.revokeAllForUser writes through that manager. Commit precedes cookie clearing and empty 204; stale authorization is 401.
 Login and renewal share the user-first lock order. A login after revocation can create a fresh session; existing sessions cannot revive.
 The account action shares request/cooldown controls with current logout and password change and clears identity only on success or 401.
-See the [accepted contract](requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere), [plan](v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md)
-and [coverage summary](planning/VALIDATION.md) for behavior and actual verification limits.
+See the [accepted contract](requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) and
+[coverage summary](planning/VALIDATION.md#sign-out-everywhere) for behavior and actual verification limits.
 
 ## Reading order
 

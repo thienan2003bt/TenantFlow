@@ -69,6 +69,7 @@ The temporary acceptance frontend was stopped; live changed-password notice deli
 The account action sends {} to POST /auth/logout-all, using the browser-managed cookie. It includes the current browser.
 Success removes the account/password form, displays a success notice and offers sign-in. The password stays unchanged.
 A 401 removes stale identity without claiming global success. Network/500/503 failures preserve local identity for an explicit retry.
+Check again displays the latest GET /auth/me result, replacing prior action feedback after successful or failed restoration.
 All three account actions share pending/cooldown handling; duplicate submissions and automatic retries are suppressed.
 DOM/fetch regression tests cover transport, errors, cancellation and shared admission. Live multi-browser acceptance has not been run for this slice.
 For manual acceptance, log the same synthetic account into two separate browser profiles, invoke Sign out everywhere in one,

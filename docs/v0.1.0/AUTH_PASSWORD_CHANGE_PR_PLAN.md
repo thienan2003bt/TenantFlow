@@ -114,7 +114,7 @@ Old-session rejection and notice behavior have PostgreSQL coverage with SMTP dou
 - [x] Developer publication/merge recorded in PR #16.
 
 Done when the API and frontend work together, regression evidence supports the contract and review findings are resolved.
-The next identity slice is [sign out everywhere](AUTH_LOGOUT_ALL_PR_PLAN.md); basic profile management remains before v0.1.0 closeout. Durable mail infrastructure is separate work.
+[Sign out everywhere](../requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) is implemented; basic profile management remains before v0.1.0 closeout. Durable mail infrastructure is separate work.
 
 ## Sources and limits
 

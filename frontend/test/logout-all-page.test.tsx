@@ -110,6 +110,61 @@ describe("Account sign out everywhere", () => {
     expect(screen.getByRole("button", { name: /sign out everywhere/i })).toBeEnabled();
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  describe.each(["sign out everywhere", "change password"])(
+    "Check again after %s loses authentication",
+    (operation) => {
+      async function loseAuthentication(): Promise<void> {
+        await showAccount();
+        if (operation === "change password") {
+          fireEvent.change(screen.getByLabelText(/^current password$/i), { target: { value: "Current-7391!" } });
+          fireEvent.change(screen.getByLabelText(/^new password$/i), { target: { value: "Replacement-8426!" } });
+          fireEvent.change(screen.getByLabelText(/^repeat new password$/i), { target: { value: "Replacement-8426!" } });
+        }
+        fetcher.mockResolvedValueOnce(jsonResponse(401, 2003));
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: new RegExp("^" + operation + "$", "i") }));
+        });
+        expect(screen.getByRole("alert")).toHaveTextContent(/session is missing or expired/i);
+        expect(screen.queryByText(pendingUser.email)).not.toBeInTheDocument();
+      }
+      async function checkAgain(): Promise<void> {
+        await act(async () => {
+          fireEvent.click(screen.getByRole("button", { name: /check again/i }));
+        });
+        expect(fetcher.mock.calls[2][0]).toBe(apiOrigin + "/auth/me");
+      }
+      it("replaces the stale action error after successful restoration and still displays later action errors", async () => {
+        await loseAuthentication();
+        fetcher.mockResolvedValueOnce(jsonResponse(200, 1001, { user: pendingUser }));
+        await checkAgain();
+        expect(screen.getByText(pendingUser.email)).toBeVisible();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /sign out everywhere/i })).toBeEnabled();
+        fetcher.mockResolvedValueOnce(jsonResponse(503, 3002));
+        await signOut();
+        expect(screen.getByRole("alert")).toHaveTextContent(/temporarily unavailable/i);
+        expect(screen.getByText(pendingUser.email)).toBeVisible();
+      });
+      it.each([
+        { status: 503, code: 3002, message: /temporarily unavailable/i },
+        { status: 500, code: 3001, message: /could not confirm the result/i },
+        { status: 0, code: 0, message: /unable to connect/i },
+      ])("shows the latest restoration failure instead of the old 401 ($status)", async ({ status, code, message }) => {
+        await loseAuthentication();
+        if (status === 0) {
+          fetcher.mockRejectedValueOnce(new TypeError("private transport detail"));
+        } else {
+          fetcher.mockResolvedValueOnce(jsonResponse(status, code));
+        }
+        await checkAgain();
+        expect(screen.getByRole("alert")).toHaveTextContent(message);
+        expect(screen.getByRole("alert")).not.toHaveTextContent(/session is missing or expired/i);
+        expect(screen.queryByText(pendingUser.email)).not.toBeInTheDocument();
+        expect(screen.queryByText(/signed out everywhere/i)).not.toBeInTheDocument();
+        expect(fetcher).toHaveBeenCalledTimes(3);
+      });
+    },
+  );
   it("aborts pending browser work when the account page unmounts", async () => {
     const page: ReturnType<typeof render> = render(<Page apiOrigin={apiOrigin} />);
     await screen.findByText(pendingUser.email);

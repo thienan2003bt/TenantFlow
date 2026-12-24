@@ -41,8 +41,8 @@ The account form and main-baseline local review are complete; 245 frontend tests
 Core live password change and fresh login passed as developer-reported on 24 December 2026; the temporary frontend was stopped.
 Live changed-password notice delivery was not independently observed. Password change merged in [PR #16](https://github.com/thienan2003bt/TenantFlow/pull/16).
 
-The current slice is [sign out everywhere](../v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md): an authenticated, empty-body endpoint and account action revoke all current sessions.
-Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 265 cases and its production build.
+The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) is implemented: an authenticated, empty-body endpoint and account action revoke all current sessions.
+Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
 Live multi-browser acceptance and developer publication remain unverified. Fresh login remains possible after revocation.
 Basic profile management and final v0.1.0 acceptance remain. Tenant management starts in v0.2.0.

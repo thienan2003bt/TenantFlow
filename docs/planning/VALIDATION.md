@@ -92,8 +92,13 @@ All 28 isolated PostgreSQL cases passed on 24 December 2026: own-session revocat
 active/pending accounts, exact expiry, stale guard authorization, rollback and future-created sibling timestamps.
 Real row-lock barriers verify fresh account/session state, login and renewal in both orders, and overlapping global revocation.
 A fresh login after revocation remains valid. The authorized run also passed all three compiled cleanup checks and removed its container/storage.
-Twenty frontend client/account cases cover safe transport, success/401 state, operational failures, cross-action admission, cooldown and cancellation.
-The full backend/frontend gates passed. New database cases use real SQL/locks and controlled clocks/failures; SMTP is doubled.
+
+Twenty-eight frontend client/account cases cover safe transport, success/401 state, operational failures, cross-action admission, cooldown and cancellation.
+Eight recovery cases cover successful restoration and safe 500/503/network failures after logout-all or password change loses authentication.
+Check again now replaces old action feedback with the latest GET /auth/me result, so stale 401 messages cannot mask recovery.
+
+The full backend/frontend gates passed, including the post-implementation UI recovery regressions. Database cases use real SQL/locks and controlled clocks/failures; SMTP is doubled.
+Backend/SQL code and database cases were unchanged by the UI repair; the prior passing PostgreSQL result is retained without rerunning acceptance.
 No retained database or mailbox was accessed for this feature. Live multi-browser sign-out acceptance, hosted CI and Docker image builds were not run.
 The manual two-profile procedure is in the [frontend guide](../../frontend/README.md#sign-out-everywhere).
 
@@ -110,7 +115,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 265 frontend Vitest cases across 17 suites,
+On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 273 frontend Vitest cases across 17 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.

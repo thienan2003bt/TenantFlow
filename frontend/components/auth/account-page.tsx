@@ -99,7 +99,7 @@ export default function AccountPage({ apiOrigin }: PageProps) {
               Check your current password and choose a different new password that meets the password rules.
             </p>
           ) : (
-            <Feedback error={request.error ?? error} />
+            <Feedback error={operation === null ? error : (request.error ?? error)} />
           )}
 
           {signedOutEverywhere && (
@@ -147,6 +147,7 @@ export default function AccountPage({ apiOrigin }: PageProps) {
                 type="button"
                 className="secondary"
                 onClick={() => {
+                  setOperation(null);
                   setPasswordChanged(false);
                   setSignedOutEverywhere(false);
                   setLoading(true);
