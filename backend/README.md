@@ -1,18 +1,12 @@
 # TenantFlow backend
 
-This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation.
-It exposes health, registration, login, caller, logout, email verification and password-reset request/confirmation routes.
-Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session.
-The health endpoint reports process liveness, not database readiness.
+This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation. It exposes health, registration, login, caller, logout, email verification and password-reset request/confirmation routes. Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session. The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
 
-Use Node.js compatible with the lockfile; the verified development runtime is 24.21.0.
-Run commands from TenantFlow/backend/. npm.cmd avoids PowerShell shim restrictions.
+Use Node.js compatible with the lockfile; the verified development runtime is 24.21.0. Run commands from TenantFlow/backend/. npm.cmd avoids PowerShell shim restrictions.
 
-The application reads backend/.env. Process environment variables override it.
-Required settings are NODE_ENV, PORT, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD and DB_NAME.
-Both ports must be integers from 1 to 65535.
+The application reads backend/.env. Process environment variables override it. Required settings are NODE_ENV, PORT, DB_HOST, DB_PORT, DB_USERNAME, DB_PASSWORD and DB_NAME. Both ports must be integers from 1 to 65535.
 
 Example local settings:
 
@@ -26,8 +20,7 @@ DB_PASSWORD=tenantflow_password
 DB_NAME=tenantflow_dev
 ~~~
 
-Preserve existing settings when creating .env from .env.example.
-The root .env belongs to Compose; frontend/.env.local belongs to Next.js.
+Preserve existing settings when creating .env from .env.example. The root .env belongs to Compose; frontend/.env.local belongs to Next.js.
 
 Start local PostgreSQL and Mailpit together from the repository root:
 
@@ -35,13 +28,9 @@ Start local PostgreSQL and Mailpit together from the repository root:
 docker compose up -d --wait --wait-timeout 90 postgres mailpit
 ~~~
 
-Mailpit SMTP is 127.0.0.1:1025; its inbox is http://127.0.0.1:8025. Compose restarts it with Docker unless explicitly stopped.
-Stop any standalone Mailpit first if it already occupies these ports. The Compose inbox is disposable.
+Mailpit SMTP is 127.0.0.1:1025; its inbox is http://127.0.0.1:8025. Compose restarts it with Docker unless explicitly stopped. Stop any standalone Mailpit first if it already occupies these ports. The Compose inbox is disposable.
 
-Before starting the API, apply the registered migrations to the database selected by backend/.env and any shell overrides.
-Verify the host, port, database and user using the [migration guide](src/database/migrations/README.md).
-A migration applied to a scratch/test database does not initialize tenantflow_dev.
-From backend/, apply pending registered migrations:
+Before starting the API, apply the registered migrations to the database selected by backend/.env and any shell overrides. Verify the host, port, database and user using the [migration guide](src/database/migrations/README.md). A migration applied to a scratch/test database does not initialize tenantflow_dev. From backend/, apply pending registered migrations:
 
 ~~~powershell
 npm.cmd run db:migration:run
@@ -53,8 +42,7 @@ Start the API from backend/:
 npm.cmd run start:dev
 ~~~
 
-The API binds 127.0.0.1 and the configured PORT, normally 14400.
-Use http://localhost:14400 from a browser.
+The API binds 127.0.0.1 and the configured PORT, normally 14400. Use http://localhost:14400 from a browser.
 Startup does not apply migrations. A running API can still lack the auth tables.
 
 ## Registration
@@ -128,6 +116,18 @@ Local SMTP and Mailpit reuse verification's setup. A committed reset schedules a
 The [dispatcher guide](../docs/architecture/AUTH_BACKGROUND_WORK.md) explains capacity, shutdown and the memory-only delivery limit.
 Use /auth/forgot-password to request mail, then open the Mailpit reset link, submit matching new passwords and sign in again.
 Run npm.cmd run test:db for isolated automated acceptance with SMTP doubled; that does not prove real Mailpit/inbox delivery.
+
+## Authenticated password change
+
+POST /auth/password/change requires the existing session cookie and only { currentPassword, newPassword }.
+Use exact passwords; only the replacement is checked against the blocklist and must differ from the current password.
+Success is 200/code 1001/data null, "Password changed. Sign in to continue." Every session and unused reset link is retired.
+The browser cookie is cleared after commit; sign in normally with the replacement password. Account status/verification stay unchanged.
+Wrong current proof returns safe 400 and keeps valid authentication. Actual authentication loss returns 401/code 2003 and clears the cookie.
+The route has its own ten-attempt/minute socket-IP bucket, shared CSRF/JSON protections and no-store responses.
+A proof-free notice uses the stored email after commit; dispatcher/SMTP failure cannot undo the password change.
+The API and frontend account form are implemented with automated coverage. No migration or new cleanup command is needed.
+See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [coverage summary](../docs/planning/VALIDATION.md).
 
 ## Swagger UI
 

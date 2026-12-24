@@ -2,7 +2,7 @@
 
 A small application-owned account UI using Next.js 16.5 App Router, React 19.3, TypeScript 6.0 and Tailwind CSS 4.3.
 Node.js 24 and npm are required. TypeScript and ESLint are pinned to versions supported by the current Next lint-plugin peer ranges.
-Nest owns accounts, credentials, verification, password reset and opaque HttpOnly sessions. No external auth provider is required.
+Nest owns accounts, credentials, verification, password reset/change and opaque HttpOnly sessions. No external auth provider is required.
 
 ## Run locally
 
@@ -33,17 +33,17 @@ Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables
 | / | Opens sign-in. |
 | /auth/register | Submits email/password to Nest; shows generic request acceptance without automatically signing in. |
 | /auth/login | Signs in; pending users can continue to verification; active users can view their account or sign out. |
-| /auth/verify-email | Captures/scrubs fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
+| /auth/verify-email | Captures/scrubs initial and replacement fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
 | /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
 | /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
-| /account | Reads current identity from GET /auth/me, including after reload, and supports logout. |
+| /account | Restores identity through GET /auth/me; supports logout and authenticated password change. |
 
 Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
 The frontend preserves passwords exactly; backend validation and blocklist checks remain authoritative.
 New accounts attempt verification delivery after commit. Duplicate registrations preserve credentials and send no additional email.
 The local mail adapter uses Mailpit; see the backend guide for delivery behavior and acceptance.
 
-Verification and password reset success end previous sessions. Sign in again afterward.
+Verification, password reset and authenticated password change success end previous sessions. Sign in again afterward.
 Reset confirmation sends only token/password; the repeated password remains local. Passwords are preserved exactly.
 A 400/code 2001 response can mean a rejected password or invalid/expired/used proof; retain proof to allow correction.
 Reset-specific messages offer a new link without exposing backend details. Failed requests are never automatically replayed.
@@ -52,6 +52,17 @@ Opening a replacement fragment in the mounted reset page clears old inputs and c
 No session credentials, passwords or proof are written to browser storage.
 Client navigation and account displays are UX; backend guards and database state enforce access.
 Tenant dashboards and team creation are not implemented in this minimal account app.
+
+## Authenticated password change
+
+The account form requires current/new/repeated passwords and sends only currentPassword/newPassword to POST /auth/password/change.
+Local validation preserves exact values and checks code-point bounds, matching confirmation and a different replacement.
+Nest verifies current proof and atomically retires all sessions/reset links. Success removes caller/form state and offers sign-in.
+A 400 preserves the signed-in account; a 401 removes stale caller state. Password fields clear after each submitted attempt.
+The form and logout share pending/cooldown admission; ambiguous failures are never automatically retried.
+Changed-password notices use the existing stored-recipient delivery service after commit. Mailpit remains Compose-managed.
+The automated flow passes. Live password change and fresh login passed as developer-reported on 24 December 2026.
+The temporary acceptance frontend was stopped; live changed-password notice delivery was not independently observed.
 
 ## Request flow and structure
 
@@ -76,6 +87,7 @@ npm.cmd run test:auth-client
 
 check runs Next route type generation, TypeScript, ESLint, formatting, Vitest, a production build and compiled-route smoke checks.
 Tests use DOM/fetch doubles. The build smoke verifies dynamic account routes and the standalone Docker entry point.
+Frontend text files use LF through .gitattributes, matching Prettier and preventing Windows checkout formatting failures.
 Actual browser cookies, CSRF/CORS, response headers and email-button delivery need integrated acceptance against a running backend.
 Current observed evidence and limits belong in the [coverage summary](../docs/planning/VALIDATION.md).
 

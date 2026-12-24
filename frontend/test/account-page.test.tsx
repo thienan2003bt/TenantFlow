@@ -31,7 +31,8 @@ describe("Account view restores only server-verified Nest identity", () => {
   it("offers sign-in after expiry, revocation or missing credentials", async () => {
     fetcher.mockResolvedValueOnce(jsonResponse(401, 2003));
     render(<Page apiOrigin={apiOrigin} />);
-    expect(await screen.findByRole("alert")).toHaveTextContent(/sign in/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/sign in to continue/i);
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/verification email/i);
     expect(screen.getByRole("link", { name: /^sign in$/i })).toHaveAttribute("href", "/auth/login");
     expect(screen.queryByText(pendingUser.email)).not.toBeInTheDocument();
   });

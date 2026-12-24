@@ -1,3 +1,4 @@
+import { PasswordChangeService } from "../../src/auth/password-change-service.js";
 import { AuthWorkDispatcherService } from "../../src/auth/auth-work-dispatcher.service.js";
 import { BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -30,6 +31,7 @@ describe("Password reset HTTP contract (workflow doubled)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: PasswordChangeService, useValue: { change: vi.fn().mockResolvedValue(undefined) } },
         { provide: AuthWorkDispatcherService, useValue: { enqueue: vi.fn().mockReturnValue(true) } },
         { provide: AuthService, useValue: {} },
         { provide: EmailVerificationService, useValue: {} },

@@ -11,27 +11,65 @@ import { AuthCard, Feedback } from "./auth-ui";
 interface CapturedProof {
   token: string | null;
   blocked: boolean;
+  revision: number;
 }
 
 export default function EmailVerificationPage({ apiOrigin }: PageProps) {
-  const client: AuthClient = useMemo(() => createAuthClient(apiOrigin), [apiOrigin]);
-  const request: ReturnType<typeof useAuthRequest> = useAuthRequest();
   const captured = useRef<CapturedProof | null>(null);
   const [proof, setProof] = useState<CapturedProof | null>(null);
-  const [verified, setVerified] = useState<boolean>(false);
-  const [accepted, setAccepted] = useState<boolean>(false);
 
   useLayoutEffect(() => {
-    if (captured.current === null) {
-      try {
-        captured.current = { token: captureVerificationToken(window), blocked: false };
-      } catch {
-        captured.current = { token: null, blocked: true };
+    function capture(event?: HashChangeEvent): void {
+      if (event?.newURL && event.newURL !== window.location.href) {
+        return;
       }
+      const revision: number = (captured.current?.revision ?? -1) + 1;
+      try {
+        captured.current = { token: captureVerificationToken(window), blocked: false, revision };
+      } catch {
+        captured.current = { token: null, blocked: true, revision };
+      }
+      setProof(captured.current);
     }
-    // The browser fragment is external state unavailable during server rendering; capture it once after hydration.
-    setProof(captured.current);
+    if (captured.current === null) {
+      capture();
+    } else {
+      // Retain captured proof when StrictMode replays the effect after URL scrubbing.
+      setProof(captured.current);
+    }
+    window.addEventListener("hashchange", capture);
+    return () => window.removeEventListener("hashchange", capture);
   }, []);
+
+  function clearProof(): void {
+    if (captured.current === null || captured.current.revision !== proof?.revision) {
+      return;
+    }
+    captured.current = { ...captured.current, token: null };
+    setProof(captured.current);
+  }
+
+  return (
+    <EmailVerificationAttempt
+      key={proof?.revision ?? "loading"}
+      apiOrigin={apiOrigin}
+      proof={proof}
+      onConsumed={clearProof}
+    />
+  );
+}
+
+interface VerificationAttemptProps extends PageProps {
+  proof: CapturedProof | null;
+  onConsumed: () => void;
+}
+
+/** Isolates each captured link's requests, admission state and completion feedback. */
+function EmailVerificationAttempt({ apiOrigin, proof, onConsumed }: VerificationAttemptProps) {
+  const client: AuthClient = useMemo(() => createAuthClient(apiOrigin), [apiOrigin]);
+  const request: ReturnType<typeof useAuthRequest> = useAuthRequest();
+  const [verified, setVerified] = useState<boolean>(false);
+  const [accepted, setAccepted] = useState<boolean>(false);
 
   async function confirm(): Promise<void> {
     if (proof?.token === null || proof === null || proof.blocked) {
@@ -41,8 +79,7 @@ export default function EmailVerificationPage({ apiOrigin }: PageProps) {
     setAccepted(false);
     const result: Outcome | undefined = await request.run((signal) => client.confirmEmail(token, signal));
     if (result?.ok || (result !== undefined && !result.ok && result.reason === "invalid-link")) {
-      captured.current = { token: null, blocked: false };
-      setProof(captured.current);
+      onConsumed();
     }
     if (result?.ok) {
       setVerified(true);

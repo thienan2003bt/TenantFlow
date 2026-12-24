@@ -1,3 +1,4 @@
+import { PasswordChangeService } from "./password-change-service.js";
 import { AuthWorkDispatcherService } from "./auth-work-dispatcher.service.js";
 import { PasswordResetService } from "./password-reset.service.js";
 import { ConfigService } from "@nestjs/config";
@@ -45,6 +46,7 @@ describe("AuthController (HTTP, auth service stubbed)", () => {
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: PasswordChangeService, useValue: { change: vi.fn().mockResolvedValue(undefined) } },
         { provide: AuthWorkDispatcherService, useValue: { enqueue: vi.fn().mockReturnValue(true) } },
         { provide: PasswordResetService, useValue: { confirm: vi.fn().mockResolvedValue(undefined) } },
         { provide: EmailVerificationService, useValue: { request: vi.fn().mockResolvedValue(undefined) } },

@@ -200,5 +200,14 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
         signal,
       );
     },
+    changePassword: (input, signal) => {
+      return send(
+        "/auth/password/change",
+        "POST",
+        { status: 200, code: 1001 },
+        { currentPassword: input.currentPassword, newPassword: input.newPassword },
+        signal,
+      );
+    },
   };
 }

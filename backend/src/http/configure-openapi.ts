@@ -14,6 +14,7 @@ const STRICT_INPUT_SCHEMAS: string[] = [
   "VerifyEmailDto",
   "PasswordResetDto",
   "RequestPasswordResetDto",
+  "ChangePasswordDto",
 ];
 
 export function configureOpenApi(app: NestExpressApplication, environment: Environment): void {

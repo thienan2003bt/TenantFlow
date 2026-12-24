@@ -5,13 +5,13 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 12 December 2026 the agent observed passing typecheck, lint, formatting, 515 unit tests, 139 HTTP checks,
+On 24 December 2026 the agent observed passing typecheck, lint, formatting, 534 unit tests, 168 HTTP checks,
 seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent also observed all 224 PostgreSQL tests passing across 18 suites on 12 December 2026.
+With explicit permission, the agent observed all 255 PostgreSQL tests passing across 20 suites on 24 December 2026.
 The verified PostgreSQL run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
@@ -59,6 +59,31 @@ The configured frontend destination page is implemented; the developer reported 
 This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
 The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
 
+## Authenticated password change
+
+The implemented API has 19 service unit and 29 AuthModule HTTP regression cases, added after feature implementation.
+They cover exact input/blocklist boundaries, wrong-current proof, lookup/password-work/transaction failures, safe notices,
+real module injection, commit-wait cookie clearing, strict DTOs, safe 400/401/500/503 mapping, throttle/CSRF/media admission and OpenAPI.
+Controller repairs correct the service injection token and clear the requesting cookie after committed replacement.
+Service repairs bind the reset-invalidation timestamp correctly, preserve unexpected lookup errors and select READ COMMITTED explicitly.
+
+All 31 password-change PostgreSQL cases pass: HTTP replacement/cookie clearing, state/other-account preservation, old-session/reset-proof denial,
+current-proof rejection, session deadline/ownership checks, timestamp-safe invalidation, revocation/commit rollback and fresh login.
+Deterministic barriers verify logout/reset/freeze during password verification, stale credential snapshots, fresh state after row-lock waits,
+two overlapping changes and login in both lock orders. SQL/locks/hashing are real; exact deadline cases control the shared database clock.
+All three compiled cleanup command checks passed and the harness removed its disposable container/storage.
+
+The password-change frontend adds 33 client/account cases for exact field projection, validation, Unicode, duplicate/cross-action suppression, cookie-loss UX,
+retry cooldown, cancellation, password clearing and operation-specific feedback. All 245 frontend cases and the optimized build pass.
+The 17 reproduced Prettier failures were line-ending differences; LF formatting and frontend Git checkout attributes now agree.
+
+Authorized live browser acceptance created only a synthetic account and verified registration, login, account restoration/form rendering
+and its verification email in the existing Compose Mailpit instance. No real account credentials were changed.
+On 24 December 2026 the developer reported successful live password change and fresh login after handoff. This is developer-reported,
+not agent-observed submission. The task-owned frontend process was stopped and its localhost:3000 listener no longer responded.
+A real changed-password notice was not independently observed; notice behavior has automated PostgreSQL coverage with SMTP doubled.
+Hosted CI and Docker image builds remain unverified.
+
 ## Reset-token retention
 
 Twenty PostgreSQL cases cover exact seven-day expiry/consumption/invalidation boundaries, earliest-event selection, preservation
@@ -72,7 +97,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 12 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 192 frontend Vitest cases across 12 suites,
+On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 245 frontend Vitest cases across 15 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.
@@ -95,6 +120,11 @@ On 12 December 2026 the developer reported the reset screens working through Mai
 This establishes the reported core local flow; separate live replay/expiry, prior-session and pending-account checks were not reported.
 Real browser acceptance was not repeated during retention validation or branch review. The approved retention database run used
 only the disposable harness; SQL and database suites were unchanged and were not rerun for the frontend navigation repair.
+
+Mounted verification links are recaptured/scrubbed on hash changes; separate attempt state cancels old confirmation/resend work
+and prevents stale responses from consuming replacement proof or showing old success. Twenty additional navigation/token/client boundary cases pass.
+Shared authentication-required copy now describes session loss without directing unrelated account operations to verification resend.
+The review used local main d40d002 against 6a974f9 plus pending fixes; backend/SQL code was unchanged and its prior passing evidence was retained.
 
 ## Automated checks
 
