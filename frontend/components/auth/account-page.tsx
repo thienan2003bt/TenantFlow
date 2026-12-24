@@ -17,7 +17,8 @@ export default function AccountPage({ apiOrigin }: PageProps) {
   const [refresh, setRefresh] = useState<number>(0);
 
   const [passwordChanged, setPasswordChanged] = useState<boolean>(false);
-  const [operation, setOperation] = useState<"logout" | "password-change" | null>(null);
+  const [signedOutEverywhere, setSignedOutEverywhere] = useState<boolean>(false);
+  const [operation, setOperation] = useState<"logout" | "logout-all" | "password-change" | null>(null);
 
   useEffect(() => {
     const controller: AbortController = new AbortController();
@@ -43,6 +44,26 @@ export default function AccountPage({ apiOrigin }: PageProps) {
     if (result?.ok) {
       setUser(null);
       setError({ ok: false, reason: "auth-required" });
+    }
+  }
+
+  async function logoutAll(): Promise<void> {
+    if (request.disabled) {
+      return;
+    }
+    setOperation("logout-all");
+    setSignedOutEverywhere(false);
+    const result: Outcome | undefined = await request.run((signal) => client.logoutAll(signal));
+    if (result?.ok) {
+      setUser(null);
+      setError(null);
+      setPasswordChanged(false);
+      setSignedOutEverywhere(true);
+      return;
+    }
+    if (result?.reason === "auth-required") {
+      setUser(null);
+      setError(result);
     }
   }
 
@@ -78,7 +99,13 @@ export default function AccountPage({ apiOrigin }: PageProps) {
               Check your current password and choose a different new password that meets the password rules.
             </p>
           ) : (
-            <Feedback error={request.error ?? error} />
+            <Feedback error={operation === null ? error : (request.error ?? error)} />
+          )}
+
+          {signedOutEverywhere && (
+            <p role="status" className="notice notice-success">
+              Signed out everywhere. Sign in again to continue.
+            </p>
           )}
 
           {passwordChanged && (
@@ -105,6 +132,10 @@ export default function AccountPage({ apiOrigin }: PageProps) {
                   Sign out
                 </button>
               </div>
+              <p className="field-hint">End every current session, including this browser.</p>
+              <button type="button" className="secondary" onClick={logoutAll} disabled={request.disabled}>
+                Sign out everywhere
+              </button>
               <PasswordChangeForm disabled={request.disabled} pending={request.pending} onSubmit={changePassword} />
             </>
           ) : (
@@ -116,7 +147,9 @@ export default function AccountPage({ apiOrigin }: PageProps) {
                 type="button"
                 className="secondary"
                 onClick={() => {
+                  setOperation(null);
                   setPasswordChanged(false);
+                  setSignedOutEverywhere(false);
                   setLoading(true);
                   setRefresh((value) => value + 1);
                 }}

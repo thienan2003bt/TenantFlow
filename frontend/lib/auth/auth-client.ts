@@ -173,6 +173,7 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
     login: (input, signal) => send("/auth/login", "POST", { status: 200, code: 1001, caller: true }, input, signal),
     me: (signal) => send("/auth/me", "GET", { status: 200, code: 1001, caller: true }, undefined, signal),
     logout: (signal) => send("/auth/logout", "POST", { status: 204, code: 1001 }, {}, signal),
+    logoutAll: (signal) => send("/auth/logout-all", "POST", { status: 204, code: 1001 }, {}, signal),
     confirmEmail: (token, signal) =>
       isVerificationToken(token)
         ? send(

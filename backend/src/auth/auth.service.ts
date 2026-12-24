@@ -13,11 +13,12 @@ import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import { isEmailVerificationToken } from "./email-verification-token.js";
 import { EmailVerificationToken } from "./entities/email-verification-token.entity.js";
+import { Session } from "./entities/session.entity.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
 import { User } from "./entities/user.entity.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordService } from "./password/password.service.js";
-import { type IssuedSession, ResolvedSession, SessionService } from "./session.service.js";
+import { type AuthenticatedCaller, type IssuedSession, ResolvedSession, SessionService } from "./session.service.js";
 import { EmailVerificationService } from "./email-verification.service.js";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 
@@ -201,6 +202,48 @@ export class AuthService {
     try {
       await this.dataSource.transaction(async (manager: EntityManager): Promise<void> => {
         await this.sessionService.revoke(manager, credential);
+      });
+    } catch (error: unknown) {
+      if (isPersistenceUnavailable(error)) {
+        throw new PersistenceUnavailableError(undefined, error);
+      }
+      throw error;
+    }
+  }
+
+  /** Revokes all account sessions after rechecking the requesting session under locks. */
+  async logoutAll(caller: AuthenticatedCaller): Promise<void> {
+    try {
+      await this.dataSource.transaction("READ COMMITTED", async (manager: EntityManager): Promise<void> => {
+        const user: User | null = await manager.getRepository(User).findOne({
+          where: { id: caller.user.id },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          user === null ||
+          user.deletedAt !== null ||
+          [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(user.status) === false
+        ) {
+          throw new UnauthorizedException();
+        }
+
+        const session: Session | null = await manager.getRepository(Session).findOne({
+          where: { id: caller.sessionId, userId: user.id },
+          lock: { mode: "pessimistic_write" },
+        });
+        const now: Date = await getDatabaseTimestamp(manager);
+        const nowMs: number = now.getTime();
+        if (
+          session === null ||
+          session.revokedAt !== null ||
+          nowMs < session.createdAt.getTime() ||
+          nowMs >= session.idleExpiresAt.getTime() ||
+          nowMs >= session.absoluteExpiresAt.getTime()
+        ) {
+          throw new UnauthorizedException();
+        }
+
+        await this.sessionService.revokeAllForUser(manager, user.id, now);
       });
     } catch (error: unknown) {
       if (isPersistenceUnavailable(error)) {

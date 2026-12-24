@@ -39,6 +39,7 @@ export interface AuthClient {
   login(input: Credentials, signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
   me(signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
   logout(signal?: AbortSignal): Promise<Outcome>;
+  logoutAll(signal?: AbortSignal): Promise<Outcome>;
   confirmEmail(token: string, signal?: AbortSignal): Promise<Outcome>;
   requestVerification(signal?: AbortSignal): Promise<Outcome>;
   requestPasswordReset(email: string, signal?: AbortSignal): Promise<Outcome>;

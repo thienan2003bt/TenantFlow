@@ -38,6 +38,7 @@ export type AuthOperation =
   | "login"
   | "me"
   | "logout"
+  | "logoutAll"
   | "verifyEmail"
   | "requestVerification"
   | "confirmPasswordReset"
@@ -101,6 +102,21 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     invalidInputMessage: "Invalid request input.",
     rateLimitMessage: "Too many requests.",
     errors: [400, 403, 413, 415, 500, 503],
+  },
+  logoutAll: {
+    unauthorizedResponse: AUTH_REQUIRED_RESPONSE,
+    requestBody: "empty",
+    cookie: "clear",
+    path: "/auth/logout-all",
+    status: HttpStatus.NO_CONTENT,
+    summary: "Sign out of every account session",
+    description:
+      "Requires a valid session. Rechecks the account and requesting session, revokes all account sessions atomically and clears the browser cookie after commit. Accepts no body or an empty JSON object. Fresh login remains possible.",
+    successDescription: "All current account sessions revoked; requesting session cookie cleared.",
+    invalidInputMessage: "Invalid sign-out-everywhere request.",
+    rateLimitMessage: "Too many sign-out-everywhere attempts.",
+    rateLimit: { key: "auth:logout-all", limit: 10, windowMs: 60_000 },
+    errors: [400, 401, 403, 413, 415, 429, 500, 503],
   },
   verifyEmail: {
     requestBody: "token",
@@ -210,7 +226,7 @@ export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undef
 
 /** Composes the selected endpoint's admission and response documentation. */
 export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassDecorator {
-  const AUTHENTICATED_COOKIE_OPERATIONS: string[] = ["me", "requestVerification", "changePassword"];
+  const AUTHENTICATED_COOKIE_OPERATIONS: string[] = ["me", "requestVerification", "changePassword", "logoutAll"];
 
   const policy: AuthEndpointPolicy = AUTH_ENDPOINTS[operation];
   const decorators: AuthEndpointDecorator[] = [

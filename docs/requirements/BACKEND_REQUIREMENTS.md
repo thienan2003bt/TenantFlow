@@ -21,10 +21,7 @@ Hosting is not selected. Preserve the development PostgreSQL volume.
 
 ## Accepted initial session-auth contract
 
-The first slice is registration, login, caller read and current-session logout.
-Email verification, password reset and authenticated password change follow the contracts below; public logout-all remains a later increment.
-The password policy below reflects the developer's accepted 24 November 2026 revision.
-These project rules are not a standards-compliance claim.
+The first slice is registration, login, caller read and current-session logout. Email verification, password reset, authenticated password change and sign out everywhere follow the contracts below. The password policy below reflects the developer's accepted 24 November 2026 revision. These project rules are not a standards-compliance claim.
 
 ### Email
 
@@ -93,6 +90,20 @@ Persistence failure must not be reported as successful logout.
 Clear malformed/missing/invalid cookie credentials using the same cookie scope.
 A response already in flight cannot make a revoked database session valid again.
 
+### Sign out everywhere
+
+POST /auth/logout-all requires SessionGuard and an omitted body or {}. Reject every supplied field; use only the resolved caller's user/session IDs.
+Allow non-deleted active and pending_verification accounts. In READ COMMITTED, lock user then requesting session and sample database time after locks.
+Recheck current eligibility, session ownership, revocation, creation time and both deadlines; expiry equality is invalid. Revoke every unrevoked account session atomically.
+Success is an empty 204; clear the requesting cookie after commit. Other devices lose access on their next request; fresh login remains possible.
+Preserve credentials, account state and verification/reset proof. No new session or email is issued; rollback preserves the batch.
+Missing/invalid/stale authorization returns 401/code 2003 and clears its cookie; replay is 401. Current-session logout remains idempotent 204.
+Safe 500/503 responses preserve otherwise valid cookies. SessionGuard can renew before a subsequent operation fails.
+Reuse CSRF/transport/no-store and an independent socket-IP bucket of ten admitted attempts per sixty seconds, including auth denials.
+Empty-body rejection precedes guards. Serialize login/renewal through the shared user-first lock order; a later fresh login is valid.
+
+### Session retention
+
 Retain invalid sessions for seven days after the earliest idle expiry, absolute expiry or revocation.
 Cleanup is bounded and rechecks eligibility; deletion of old rows does not enforce live session validity.
 
@@ -112,10 +123,7 @@ Nest routes remain /auth/... with no global prefix. Verify trusted proxy/Host fo
 Safe methods do not perform user-requested state changes; authenticated reads may perform explicit idle renewal.
 Assembled HTTP tests use the same bootstrap protections as the application.
 
-Register/login require application/json objects with only email/password strings.
-Reject unknown fields, bodies over 16 KiB and non-identity content encoding.
-Logout accepts an empty body or empty JSON object when implemented.
-Auth responses use Cache-Control: no-store.
+Register/login require application/json objects with only email/password strings. Reject unknown fields, bodies over 16 KiB and non-identity content encoding. Current-session and account-wide logout accept an omitted body or empty JSON object. Auth responses use Cache-Control: no-store.
 
 Count admitted attempts after security/body parsing and before DTO validation, hashing or database work.
 Registration allows five per direct socket IP per 3,600 seconds; login allows ten per 60 seconds.
@@ -129,12 +137,7 @@ Local cookie: tenantflow_session_dev, HttpOnly, SameSite=Lax, Path=/, host-only,
 Max-Age is whole seconds rounded down from remaining min(idle, absolute) validity.
 Clearing uses the same name/path/domain scope.
 
-JSON responses use { code, message, data, meta? }, with stable numeric application codes distinct from HTTP status.
-POST /auth/register returns HTTP 202 with code 1002, the generic acceptance message and data: null.
-POST /auth/login returns HTTP 200, code 1001, message "OK" and a cookie when session issuance is implemented.
-GET /auth/me returns the same success envelope for a valid session.
-Login/me data contains only { user: { id, email, status, emailVerified } }, using stored display email and verification state.
-POST /auth/logout returns HTTP 204 without a body.
+JSON responses use { code, message, data, meta? }, with stable numeric application codes distinct from HTTP status. POST /auth/register returns HTTP 202 with code 1002, the generic acceptance message and data: null. POST /auth/login returns HTTP 200, code 1001, message "OK" and a cookie when session issuance is implemented. GET /auth/me returns the same success envelope for a valid session. Login/me data contains only { user: { id, email, status, emailVerified } }, using stored display email and verification state. POST /auth/logout returns HTTP 204 without a body. POST /auth/logout-all uses the same success shape and requires authentication.
 
 Errors use the same envelope with data: null and fixed safe messages. Optional meta.retryAfterSeconds accompanies 429.
 The shared convention owns numeric assignments; these semantic names describe each HTTP outcome:
@@ -158,12 +161,7 @@ Use canonical base64url encoding of 32 random bytes; preserve the exact 43-chara
 Admit ten attempts per socket IP per minute before DTO validation, using an independent route bucket.
 Existing CSRF, media/body limits, no-store and safe response conventions apply.
 
-Lock the user before its token and sample database time after both locks.
-Accept only an unconsumed token with created_at <= database time < expires_at whose email snapshot matches the current account.
-Only pending, unverified, non-deleted accounts can activate. Consumption, activation and revocation of all prior sessions
-commit atomically; failure rolls everything back. Success is HTTP 200/code 1001 with data: null and no session issuance.
-The user signs in again. Invalid, expired, consumed or ineligible proof returns the same HTTP 400/code 2001.
-Token issuance and email delivery are separate from this confirmation boundary.
+Lock the user before its token and sample database time after both locks. Accept only an unconsumed token with created_at <= database time < expires_at whose email snapshot matches the current account. Only pending, unverified, non-deleted accounts can activate. Consumption, activation and revocation of all prior sessions commit atomically; failure rolls everything back. Success is HTTP 200/code 1001 with data: null and no session issuance. The user signs in again. Invalid, expired, consumed or ineligible proof returns the same HTTP 400/code 2001. Token issuance and email delivery are separate from this confirmation boundary.
 
 EmailVerificationToken / email_verification_token stores application UUID id, user_id, canonical email snapshot,
 unique lowercase hexadecimal token_digest, created_at, expires_at and nullable consumed_at.
@@ -294,7 +292,4 @@ Services maintain update/activity/revocation/password-change timestamps explicit
 Serialize exposed instants as UTC ISO 8601 and use one consistent database time per lifecycle operation.
 Database creation defaults do not maintain later updates. Never use now()-dependent CHECK constraints for validity.
 
-Runtime and CLI register the same explicit entities and migrations.
-Keep synchronize and migrationsRun false; review SQL and verify migrations in isolation before applying to retained data.
-See the [migration guide](../../backend/src/database/migrations/README.md) and
-[PostgreSQL constraints](https://www.postgresql.org/docs/17/ddl-constraints.html).
+Runtime and CLI register the same explicit entities and migrations. Keep synchronize and migrationsRun false; review SQL and verify migrations in isolation before applying to retained data. See the [migration guide](../../backend/src/database/migrations/README.md) and [PostgreSQL constraints](https://www.postgresql.org/docs/17/ddl-constraints.html).

@@ -34,9 +34,11 @@ Choose a document by the question you need answered.
 
 - [Release scope](planning/releases/1.0.0/VERSION-PLANNING.md): release intent, not implementation evidence.
 
-## Follow the current PR
+## Identity feature status
 
-- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance; publication remains a developer action.
+- [Sign out everywhere](planning/VALIDATION.md#sign-out-everywhere): implementation and automated acceptance complete; live multi-browser acceptance remains separate.
+
+- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance, merged in PR #16.
 
 - [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #15.
 
@@ -53,7 +55,7 @@ Choose a document by the question you need answered.
 Each document should answer one reader question and link to the owner of other details.
 Keep current explanations, not chronological work logs or accumulating proposed-case lists.
 General implementation discussion and reviews belong in the chat; executable cases belong in tests.
-The explicitly requested branch plans above are maintained for their PRs and retained as completed snapshots at closeout.
+The remaining branch plans above are retained as completed snapshots. Sign-out-everywhere behavior and evidence live in the permanent contract and coverage summary.
 
 Limits: 300 lines per document, 120 words per line and 200 words per statement.
 A statement is a prose paragraph, list item or table entry.

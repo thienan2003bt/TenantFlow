@@ -36,7 +36,7 @@ Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables
 | /auth/verify-email | Captures/scrubs initial and replacement fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
 | /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
 | /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
-| /account | Restores identity through GET /auth/me; supports logout and authenticated password change. |
+| /account | Restores identity through GET /auth/me; supports current-session logout, sign out everywhere and authenticated password change. |
 
 Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
 The frontend preserves passwords exactly; backend validation and blocklist checks remain authoritative.
@@ -63,6 +63,18 @@ The form and logout share pending/cooldown admission; ambiguous failures are nev
 Changed-password notices use the existing stored-recipient delivery service after commit. Mailpit remains Compose-managed.
 The automated flow passes. Live password change and fresh login passed as developer-reported on 24 December 2026.
 The temporary acceptance frontend was stopped; live changed-password notice delivery was not independently observed.
+
+## Sign out everywhere
+
+The account action sends {} to POST /auth/logout-all, using the browser-managed cookie. It includes the current browser.
+Success removes the account/password form, displays a success notice and offers sign-in. The password stays unchanged.
+A 401 removes stale identity without claiming global success. Network/500/503 failures preserve local identity for an explicit retry.
+Check again displays the latest GET /auth/me result, replacing prior action feedback after successful or failed restoration.
+All three account actions share pending/cooldown handling; duplicate submissions and automatic retries are suppressed.
+DOM/fetch regression tests cover transport, errors, cancellation and shared admission. Live multi-browser acceptance has not been run for this slice.
+For manual acceptance, log the same synthetic account into two separate browser profiles, invoke Sign out everywhere in one,
+then refresh /account in both: expect sign-in. Log in again with the unchanged password: expect restored account access.
+Use existing Compose services and preserve retained data; the action sends no mail and needs no additional Mailpit process.
 
 ## Request flow and structure
 
