@@ -82,6 +82,15 @@ Separate live browser edge cases were not reported. Manual reset-token retention
 The cleanup script constructs PasswordResetTokenRetentionService and supplies one transaction; each invocation deletes at most 100 rows
 seven days after their earliest expiry, consumption or invalidation. Existing proof rejection works independently of cleanup.
 
+## Authenticated password change
+
+POST /auth/password/change uses SessionGuard and current-password proof, with hashing outside row locks.
+PasswordChangeService rechecks user, credential and requesting session after locks, then replaces the password,
+invalidates unused reset links and revokes every session in one transaction. Success clears the cookie and requires fresh login.
+Wrong current proof preserves authentication; authorization lost during password work returns 401 and clears the stale cookie.
+The existing dispatcher/mail service schedules the proof-free notice after commit. The frontend form is pending checkpoint 2.
+See the [contract](requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [branch plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
+
 ## Reading order
 
 Use the [backend guide](../backend/README.md) to run or test the application.

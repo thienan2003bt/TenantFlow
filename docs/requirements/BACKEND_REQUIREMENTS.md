@@ -1,44 +1,28 @@
 # Backend requirements
 
-This document defines the accepted backend contract, not a list of completed features.
-The [backend guide](../../backend/README.md) owns commands and the
-[coverage summary](../planning/VALIDATION.md) owns verification evidence.
+This document defines the accepted backend contract, not a list of completed features. The [backend guide](../../backend/README.md) owns commands and the [coverage summary](../planning/VALIDATION.md) owns verification evidence.
 
 ## System boundaries
 
-Use application-owned identity, Nest/Express, TypeORM repositories/Data Mapper and PostgreSQL.
-[ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns the stack decision.
-The application-owned Next.js frontend uses Nest authentication and HttpOnly sessions; Stack Auth has been removed.
+Use application-owned identity, Nest/Express, TypeORM repositories/Data Mapper and PostgreSQL. [ADR 0001](../architecture/decisions/0001-BACKEND-STACK-AND-SESSION-AUTH.md) owns the stack decision. The application-owned Next.js frontend uses Nest authentication and HttpOnly sessions; Stack Auth has been removed.
 
-The [SRS](TenantFlow-SRS.md#24-canonical-release-boundaries) owns product scope and tenant rules.
-Global identity does not grant tenant access. Every tenant-owned read/write must check membership and permission,
-including child resources, joins, assignments and file access.
+The [SRS](TenantFlow-SRS.md#24-canonical-release-boundaries) owns product scope and tenant rules. Global identity does not grant tenant access. Every tenant-owned read/write must check membership and permission, including child resources, joins, assignments and file access.
 
-Root schemas.ts and enum.ts are design references, not a requirement to create every modeled table.
-Provisional field lengths and provider models do not become constraints without a consuming requirement.
-Use explicit UUIDs, foreign keys, tenant-aware uniqueness, soft deletion and retained history.
+Root schemas.ts and enum.ts are design references, not a requirement to create every modeled table. Provisional field lengths and provider models do not become constraints without a consuming requirement. Use explicit UUIDs, foreign keys, tenant-aware uniqueness, soft deletion and retained history.
 
 ## API and integration boundaries
 
-Validate input at the boundary and enforce durable invariants in services and the database.
-Return explicit JSON envelopes using the [shared response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses).
-Never serialize secrets, hashes, unrestricted entities or internal relationships.
-Use HTTPS in production and keep credentials out of logs and browser-public configuration.
+Validate input at the boundary and enforce durable invariants in services and the database. Return explicit JSON envelopes using the [shared response convention](../architecture/BACKEND_CONVENTIONS.md#inputs-and-responses). Never serialize secrets, hashes, unrestricted entities or internal relationships. Use HTTPS in production and keep credentials out of logs and browser-public configuration.
 
-Lists require bounded pagination and tenant-aware queries.
-Audit records retain actor, tenant, target, action and time without credential contents.
-External clients require timeouts; state-changing retries require idempotency.
+Lists require bounded pagination and tenant-aware queries. Audit records retain actor, tenant, target, action and time without credential contents. External clients require timeouts; state-changing retries require idempotency.
 
-Provider webhooks require signature verification and delivery deduplication.
-Payments use the SRS test-mode provider design; never handle raw card data.
-File ownership/metadata belongs in PostgreSQL and binaries behind an authorized storage boundary.
-Queues, cache and live delivery are implementation choices, not prerequisites for basic domain behavior.
+Provider webhooks require signature verification and delivery deduplication. Payments use the SRS test-mode provider design; never handle raw card data. File ownership/metadata belongs in PostgreSQL and binaries behind an authorized storage boundary. Queues, cache and live delivery are implementation choices, not prerequisites for basic domain behavior.
 Hosting is not selected. Preserve the development PostgreSQL volume.
 
 ## Accepted initial session-auth contract
 
 The first slice is registration, login, caller read and current-session logout.
-Email verification and password reset follow the contracts below. Authenticated password change and public logout-all remain separate increments.
+Email verification, password reset and authenticated password change follow the contracts below; public logout-all remains a later increment.
 The password policy below reflects the developer's accepted 24 November 2026 revision.
 These project rules are not a standards-compliance claim.
 
@@ -248,6 +232,23 @@ Exactly sixty seconds permits issuance. Commit before SMTP; uncertain delivery f
 Use stored recipient and server-owned FRONTEND_PASSWORD_RESET_URL, HTTPS or explicit loopback HTTP, without base query/fragment.
 Append proof only as #token=... . GET navigation never changes a password. The request has its own ten-attempt/minute socket-IP bucket.
 Existing strict JSON, CSRF, no-store, safe errors and readable Retry-After apply. Real inbox delivery is not promised by acceptance.
+
+### Authenticated password change
+
+POST /auth/password/change accepts only currentPassword/newPassword and requires a session for a non-deleted active/pending local account.
+Preserve exact passwords and shared structural bounds. Blocklist only the replacement and reject equality with the current password.
+Verify the current hash and hash its replacement outside locks. In READ COMMITTED, lock user, credential and requesting session in that order.
+Sample database time after locks; reject revoked, future-created or expired authentication, including expiry equality. Recheck the verified hash and credential creation/change timestamps.
+Atomically replace password/passwordChangedAt, invalidate every unused reset token and revoke all sessions. Preserve account/email/verification state and credential creation time; rollback restores all writes.
+
+Success is 200/code 1001/data null, "Password changed. Sign in to continue." Clear the cookie after commit and require ordinary login.
+Invalid input/current proof is 400/code 2001, "Invalid password change input or current password." Preserve valid authentication; genuine authentication loss is 401/code 2003 and clears its cookie.
+Operational failures preserve the cookie and use safe 500/503 mapping. The guard may renew a session before a later validation failure.
+Reuse JSON/CSRF/no-store protections and an independent socket-IP bucket of ten attempts per sixty seconds, counting invalid DTOs.
+
+After commit, admit the existing proof-free notice through the bounded dispatcher. Notification failure cannot undo or falsely fail committed replacement.
+Accept user/session identity only from the resolved caller. Never expose passwords/hashes/cookies/proof in JSON, logs or browser persistence. Reuse existing entities without migrations.
+Frontend account settings remain a separate checkpoint in the [branch plan](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
 
 ### Minimal auth persistence mapping
 

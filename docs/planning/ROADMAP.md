@@ -21,18 +21,22 @@ Email-verification checkpoints 1–5 are complete for local implementation/accep
 and both compiled retention commands passed.
 Scheduling, tenant-owned business APIs and production readiness are separate work.
 
-The current identity slice is [password reset](../v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md).
+The completed [password reset](../v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md) slice merged in [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15).
 Its five checkpoints cover constrained input/persistence, transactional confirmation, public request/local delivery,
 frontend recovery and retention/closeout. Checkpoints 1–2 are complete for the local confirmation foundation and automated acceptance.
 Confirmation atomically replaces the password, retires sibling proof and revokes every session while preserving account state.
 Checkpoint 3 request admission, bounded background issuance and local mail delivery pass automated checks.
 Checkpoint 3 real Mailpit acceptance passed as developer-reported on 12 December 2026.
+
 Checkpoint 4 frontend recovery is implemented; 192 frontend tests and the production build pass.
 Core frontend/Mailpit/reset/fresh-login acceptance passed as developer-reported on 12 December 2026.
 Checkpoint 5 manual reset-token retention is implemented and validated: 515 unit, 139 HTTP and 224 PostgreSQL cases pass.
-The maintenance command deletes at most 100 rows seven days after their first invalidating event. Local branch review is complete with its confirmed issue fixed; publication remains open.
+The maintenance command deletes at most 100 rows seven days after their first invalidating event. Local branch review is complete with its confirmed issue fixed.
 Implement first and validate afterward; TDD is not part of this branch plan.
-Authenticated password change follows as a separate identity slice before tenant-owned business APIs.
+
+The next identity slice is [authenticated password change](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md), before tenant-owned business APIs.
+Its backend API is implemented with passing offline checks: 534 unit and 168 HTTP cases, plus tooling/build checks.
+Checkpoint 1 PostgreSQL cases are prepared; execution is pending. The frontend account flow and review remain open.
 
 ## Delivery sequence
 

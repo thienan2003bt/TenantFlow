@@ -5,7 +5,7 @@ Status: checkpoints 1–4 are complete for local implementation and reported cor
 Current backend checks pass: 515 unit, 139 HTTP and 224 PostgreSQL cases, plus compiled retention smoke checks.
 The developer reported passing real Mailpit reset acceptance on 12 December 2026. This is separate from agent-observed automated evidence.
 Checkpoint 4 frontend implementation and automated checks pass; the developer reported passing frontend/Mailpit/reset/fresh-login acceptance on 12 December 2026.
-Checkpoint 5 retention implementation, validation and local branch review are complete; PR publication remains open.
+All five checkpoints and local branch review are complete. [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15) merged into dev on 12 December 2026 (UTC).
 Baseline: clean `dev` at `3af82dc`, after merged email verification PR #14.
 
 ## Purpose and ownership
@@ -164,14 +164,14 @@ backend tests cover replay/session denial and pending-account preservation. Sepa
 - [x] After implementation, validate rollback/concurrency, compiled cleanup success/safe failure and offline regressions.
 - [x] Update requirements, backend operation guide and coverage summary with observed versus developer-reported evidence.
 - [x] Review against dev and resolve the confirmed reset-page link-navigation defect; offline checks pass.
-- [ ] Publish against dev, record the PR link and retain the completed plan snapshot.
+- [x] Publish against dev and retain this completed snapshot: [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15), merged.
 
 Validity never depends on cleanup. Keep retained development data/volumes and applied migration history intact.
 No scheduler or HTTP cleanup route is included. Publication/review/merge are developer actions.
 
 ## Current next action and sources
 
-Publish the reviewed password-reset branch against dev and record the PR link. Local review fixes remain unstaged for developer inspection.
+Password reset is merged, including the reset-page navigation repair at 2ece5e3. Continue with the [authenticated password-change plan](AUTH_PASSWORD_CHANGE_PR_PLAN.md).
 The manual auth:password-reset:cleanup command invokes the compiled retention service in one bounded transaction.
 Use Compose-managed PostgreSQL/Mailpit through the backend guide; keep implementation first and validate afterward.
 The automated request-to-confirm lifecycle uses real isolated PostgreSQL and doubled SMTP.

@@ -8,6 +8,7 @@ export const VERIFICATION_REQUEST_ACCEPTED_MESSAGE: string = "Verification reque
 export const PASSWORD_RESET_MESSAGE: string = "Password reset. Sign in to continue.";
 export const PASSWORD_RESET_REQUEST_MESSAGE: string =
   "If the account is eligible, password reset instructions will be sent.";
+export const PASSWORD_CHANGED_MESSAGE: string = "Password changed. Sign in to continue.";
 
 export class AuthUserResponse implements AuthUser {
   @ApiProperty({ format: "uuid" })
@@ -99,5 +100,16 @@ export class PasswordResetRequestResponse
     enum: [null],
     example: null,
   })
+  data!: null;
+}
+
+export class PasswordChangedResponse extends ApiResponseBase implements ApiResponseEnvelope<null, ApiCode.OK> {
+  @ApiProperty({ enum: [ApiCode.OK], example: ApiCode.OK })
+  declare code: ApiCode.OK;
+
+  @ApiProperty({ example: PASSWORD_CHANGED_MESSAGE })
+  declare message: string;
+
+  @ApiProperty({ type: Object, nullable: true, enum: [null], example: null })
   data!: null;
 }

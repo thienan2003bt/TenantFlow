@@ -36,7 +36,9 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): current branch scope, request flow and implementation-first checkpoints.
+- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): current identity slice; backend API/offline checks implemented, PostgreSQL verification and frontend pending.
+
+- [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #15.
 
 - [Email verification plan](v0.1.0/AUTH_EMAIL_VERIFICATION_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #14.
 

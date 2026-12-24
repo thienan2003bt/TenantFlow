@@ -1,3 +1,4 @@
+import { PasswordChangeService } from "../../../src/auth/password-change-service.js";
 import { AuthWorkDispatcherService } from "../../../src/auth/auth-work-dispatcher.service.js";
 import { PasswordResetMailService } from "../../../src/auth/password-reset-mail.service.js";
 import { PasswordResetService } from "../../../src/auth/password-reset.service.js";
@@ -64,6 +65,7 @@ export interface AuthDatabase {
   readonly service: AuthService;
   readonly verification: EmailVerificationService;
   readonly reset: PasswordResetService;
+  readonly change: PasswordChangeService;
   readonly dispatcher: AuthWorkDispatcherService;
   readonly resetMail: PasswordResetMailService;
   readonly passwords: PasswordService;
@@ -81,6 +83,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
   let service: AuthService;
   let verification: EmailVerificationService;
   let reset: PasswordResetService;
+  let change: PasswordChangeService;
   let dispatcher: AuthWorkDispatcherService;
   let resetMail: PasswordResetMailService;
   let authModule: TestingModule;
@@ -116,6 +119,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       providers: [
         AuthService,
         PasswordResetService,
+        PasswordChangeService,
         AuthWorkDispatcherService,
         PasswordResetMailService,
         EmailVerificationService,
@@ -132,6 +136,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     service = authModule.get(AuthService);
     verification = authModule.get(EmailVerificationService);
     reset = authModule.get(PasswordResetService);
+    change = authModule.get(PasswordChangeService);
     dispatcher = authModule.get(AuthWorkDispatcherService);
     resetMail = authModule.get(PasswordResetMailService);
   });
@@ -168,6 +173,7 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
       providers: [
         { provide: EmailVerificationService, useValue: verification },
         { provide: PasswordResetService, useValue: reset },
+        { provide: PasswordChangeService, useValue: change },
         {
           provide: AuthWorkDispatcherService,
           useValue: { enqueue: (work: () => Promise<void>): boolean => dispatcher.enqueue(work) },
@@ -236,6 +242,9 @@ export function useAuthDatabase(verifyMigrations: boolean = false): AuthDatabase
     },
     get verification(): EmailVerificationService {
       return verification;
+    },
+    get change(): PasswordChangeService {
+      return change;
     },
     get reset(): PasswordResetService {
       return reset;

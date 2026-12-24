@@ -11,6 +11,7 @@ import {
 import {
   EmailVerifiedResponse,
   LoginAcceptedResponse,
+  PasswordChangedResponse,
   PasswordResetRequestResponse,
   PasswordResetResponse,
   RegistrationAcceptedResponse,
@@ -23,7 +24,7 @@ export interface AuthEndpointPolicy {
   summary: string;
   description: string;
   successDescription: string;
-  requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset" | "email";
+  requestBody: "credentials" | "token" | "empty" | "none" | "passwordReset" | "email" | "passwordChange";
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
@@ -40,7 +41,8 @@ export type AuthOperation =
   | "verifyEmail"
   | "requestVerification"
   | "confirmPasswordReset"
-  | "requestPasswordReset";
+  | "requestPasswordReset"
+  | "changePassword";
 
 export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
   register: {
@@ -177,6 +179,28 @@ export const AUTH_ENDPOINTS: Record<AuthOperation, AuthEndpointPolicy> = {
     },
     errors: [400, 403, 413, 415, 429, 500, 503],
   },
+  changePassword: {
+    unauthorizedResponse: AUTH_REQUIRED_RESPONSE,
+    requestBody: "passwordChange",
+    cookie: "clear",
+    path: "/auth/password/change",
+    status: HttpStatus.OK,
+    summary: "Change the authenticated account password",
+    description: `Requires the current password and a valid session.
+      Replaces the password, invalidates outstanding reset links and revokes every session atomically.
+      Preserves account status and verification.
+      Requires fresh login afterward.`,
+    successDescription: "Password changed; session cookie cleared.",
+    response: PasswordChangedResponse,
+    invalidInputMessage: "Invalid password change input or current password.",
+    rateLimitMessage: "Too many password change attempts.",
+    rateLimit: {
+      key: "auth:password:change",
+      limit: 10,
+      windowMs: 60_000,
+    },
+    errors: [400, 401, 403, 413, 415, 429, 500, 503],
+  },
 };
 
 export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undefined {
@@ -186,6 +210,8 @@ export function findAuthEndpointPolicy(path: string): AuthEndpointPolicy | undef
 
 /** Composes the selected endpoint's admission and response documentation. */
 export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassDecorator {
+  const AUTHENTICATED_COOKIE_OPERATIONS: string[] = ["me", "requestVerification", "changePassword"];
+
   const policy: AuthEndpointPolicy = AUTH_ENDPOINTS[operation];
   const decorators: AuthEndpointDecorator[] = [
     HttpCode(policy.status),
@@ -196,7 +222,7 @@ export function AuthEndpoint(operation: AuthOperation): MethodDecorator & ClassD
     ...policy.errors.map((status) => buildAuthErrorDocumentation(policy, status)),
   ];
 
-  if (["me", "requestVerification"].includes(operation) === true) {
+  if (AUTHENTICATED_COOKIE_OPERATIONS.includes(operation) === true) {
     decorators.push(ApiCookieAuth("session"));
   }
 

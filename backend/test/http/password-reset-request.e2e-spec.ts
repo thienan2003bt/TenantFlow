@@ -1,3 +1,4 @@
+import { PasswordChangeService } from "../../src/auth/password-change-service.js";
 import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Test, type TestingModule } from "@nestjs/testing";
@@ -27,6 +28,7 @@ describe("Public password reset admission with real dispatcher and doubled worke
       imports: [ValidationModule],
       controllers: [AuthController],
       providers: [
+        { provide: PasswordChangeService, useValue: { change: vi.fn().mockResolvedValue(undefined) } },
         AuthWorkDispatcherService,
         SessionCookieService,
         { provide: AuthService, useValue: {} },

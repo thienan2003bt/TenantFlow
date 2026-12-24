@@ -5,7 +5,7 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 12 December 2026 the agent observed passing typecheck, lint, formatting, 515 unit tests, 139 HTTP checks,
+On 24 December 2026 the agent observed passing typecheck, lint, formatting, 534 unit tests, 168 HTTP checks,
 seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
@@ -58,6 +58,16 @@ the developer reported checking the delivered button email in Mailpit. Fresh sta
 The configured frontend destination page is implemented; the developer reported passing real frontend/Nest/Mailpit acceptance.
 This establishes local layout, not compatibility with every email client or a real browser/API/mailbox lifecycle.
 The original AddEmailVerification migration remains unchanged. No retained database migration was executed in this batch.
+
+## Authenticated password change
+
+The implemented API has 19 service unit and 29 AuthModule HTTP regression cases, added after feature implementation.
+They cover exact input/blocklist boundaries, wrong-current proof, lookup/password-work/transaction failures, safe notices,
+real module injection, commit-wait cookie clearing, strict DTOs, safe 400/401/500/503 mapping, throttle/CSRF/media admission and OpenAPI.
+Controller repairs correct the service injection token and clear the requesting cookie after committed replacement.
+Service repairs bind the reset-invalidation timestamp correctly, preserve unexpected lookup errors and select READ COMMITTED explicitly.
+The PostgreSQL lifecycle/race suites are prepared but not yet run; no SQL, locking or rollback result is claimed for password change yet.
+Frontend account settings, real browser/Mailpit acceptance and hosted CI remain unverified for this feature.
 
 ## Reset-token retention
 
