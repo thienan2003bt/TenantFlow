@@ -104,7 +104,7 @@ The manual two-profile procedure is in the [frontend guide](../../frontend/READM
 
 ## Basic profile read
 
-GET and PATCH are implemented; frontend profile editing remains planned. GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
+GET/PATCH and frontend profile editing are implemented; live profile browser acceptance remains pending. GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
 They cover initial empty profiles, private field projection, active/pending eligibility, stale authentication, deadline checks, safe 401/500/503 responses,
 real module/guard/controller wiring, cookie preservation/clearing, independent thirty-attempt admission, early no-store and nested OpenAPI schemas.
 Auth and profile now share runtime response/rate decorators and Swagger success/error builders; existing auth HTTP contracts pass unchanged.
@@ -123,7 +123,18 @@ All twenty-four new PostgreSQL cases pass for conditional inserts/updates, isola
 clock regression, revision exhaustion, overlapping first/existing saves and authorization loss during lock waits or after the HTTP guard.
 The authorized full run passed 337 cases across 25 suites and all three compiled cleanup checks; the disposable container/storage were removed.
 No new migration is needed; the existing schema already has the required revision and profile columns.
-No retained database or mailbox was accessed; live browser PATCH acceptance, hosted CI and Docker image builds remain unverified.
+The disposable SQL run accessed no retained database/mailbox. Live browser profile acceptance, hosted CI and Docker image builds remain unverified.
+
+Frontend checkpoint 3 adds 111 normalization/client/account cases after implementation. All 384 frontend cases across 20 suites pass,
+along with route types, TypeScript, zero-warning ESLint, formatting, optimized production build and compiled route/standalone smoke checks.
+Cases cover optional clears, canonical no-ops, Unicode bounds, private projection, revision/timestamp validation, conflict recovery,
+uncertain saves, draft preservation, shared input/admission/cooldown locking, authentication loss and abort/late-response isolation.
+The staged frontend review defects were repaired; current-session logout also clears stale account/profile state after a 401.
+This is DOM/fetch evidence, not actual browser cookie/CORS/CSRF or layout acceptance. Backend/SQL code was unchanged and not rerun.
+
+With explicit permission, a public local UI account was registered through the running API: registration 202, login/me 200 and logout 204.
+The account remains pending verification; its credentials and current-database scope are in the [frontend guide](../../frontend/README.md#local-ui-test-account).
+Only the temporary HTTP test session was closed. No browser profile save or mailbox acceptance was performed.
 
 ## Reset-token retention
 
@@ -138,7 +149,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 273 frontend Vitest cases across 17 suites,
+The Next.js 16.5/React 19.3 account app passes all 384 frontend Vitest cases across 20 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.

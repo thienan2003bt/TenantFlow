@@ -1,9 +1,8 @@
 # Basic user profile specification
 
 Branch: feat/user-profile. Target: dev. Baseline: a04dd23, merged sign-out-everywhere PR #17.
-Status: backend checkpoints 1–2 are complete with passing offline and disposable PostgreSQL checks. The existing schema supports GET/PATCH without another migration. Frontend checkpoint 3 remains unimplemented.
-The developer implemented the initial GET slice; review repairs, migration and regression cases followed. The agent implemented PATCH on request, then added tests; no TDD.
-Frontend design and detailed file-by-file code guidance belong to checkpoint 3, after the API is verified.
+Status: checkpoints 1–3 implementation and automated verification are complete. Checkpoint 4 branch review, live profile browser acceptance and closeout remain. The existing schema supports GET/PATCH without another migration.
+Backend and frontend use implementation-first work followed by regression coverage; no TDD. The /account editor consumes the verified GET/PATCH contract.
 The agent does not create branches, stage, commit or publish.
 
 ## Purpose and scope
@@ -124,33 +123,38 @@ Profile policy integration must preserve the existing auth routes and their body
 | --- | --- | --- |
 | 1. Backend implementation — complete | Routes, DTOs, service, entity, forward migration, module wiring, shared transport/error support and OpenAPI. | The contract works through the real application; static/build checks pass; migration SQL is reviewable. |
 | 2. Backend verification — complete | Add post-implementation unit/HTTP/PostgreSQL cases, repair confirmed defects and update evidence. | Offline gate passes; migration/SQL/rollback/race evidence is recorded separately after an authorized disposable run. |
-| 3. Frontend — later | Design the /account profile editor and provide detailed file-by-file code blocks; add UI/client regression coverage. | Load/edit/save/clear/conflict/recovery states work without disturbing password change or logout controls. |
+| 3. Frontend — automated verification complete | /account editor, typed profile client, normalization and post-implementation regressions. | All 384 frontend tests and the full static/build gate pass; live browser profile acceptance belongs to closeout. |
 | 4. Review and closeout | Review the branch, repair confirmed findings, update permanent docs and perform reported manual acceptance. | Actual results/limits recorded, v0.1.0 exit scope reassessed; publication remains developer-owned. |
 
 Checkpoint 1 implements both operations, revision conflicts, strict partial input, shared write transport and Swagger definitions.
 GET never inserts a profile; PATCH keeps omitted fields, handles explicit clears and returns committed results without ending sessions.
 Offline checks and all 337 PostgreSQL cases pass, including 24 new update/rollback/race cases. The [coverage summary](../planning/VALIDATION.md#basic-profile-read) owns evidence and limits.
-The frontend is checkpoint 3 and remains separate from this backend assignment.
+Checkpoint 3 adds 111 helper/client/account regressions. Live profile/browser acceptance remains distinct from DOM/fetch tests.
 Backend completion must demonstrate own-account isolation, active/pending eligibility, initial empty reads, partial updates,
 explicit clearing, strict Unicode/type limits, no-op behavior, revision conflicts and fresh state after lock waits.
 Concurrent first saves and edits using the same revision cannot both overwrite each other; revocation before the write's
 recheck prevents mutation. Failed persistence must preserve fields/revision/account state and valid cookies.
 HTTP evidence must exercise real module wiring, credentialed PATCH preflight, CSRF, 16 KiB/media admission, 401/409 mapping,
-no-store, readable Retry-After and generated OpenAPI. Prepare tests after implementation; do not claim these checks already pass.
+no-store, readable Retry-After and generated OpenAPI. Those backend checks pass; the coverage summary distinguishes SQL, doubled HTTP and live acceptance.
 Database suites and browser acceptance require [permission for each agent run](../../AGENTS.md#developer-run-database-and-browser-acceptance).
 
 ## Profile expansion after v0.1.0
 
 The current PATCH accepts only firstName, lastName and bio. Additional fields are deferred with the user's agreement to the [account-enhancement roadmap](../planning/ROADMAP.md#account-enhancements-after-v010).
+The future privacy field is named visibility and describes who can view profile data; it is distinct from account eligibility on User.status.
+The current API has no visibility field or audience selection. Profiles remain private; later work defines audiences and read authorization before adding the control.
 Do not add unused nullable columns or change the existing applied migration. A later implementation introduces its own forward migration and API/privacy rules.
 
-## Frontend direction reserved for checkpoint 3
+## Frontend direction for checkpoint 3
 
-Keep the account screen and add a Profile section before security actions. Show names and a multiline bio, with Save changes
-and Cancel; use the account email as a display fallback when names are empty. Profile saving shares account mutation admission.
+Keep /account and place Profile before session/password actions. An explicit Edit profile action loads the saved profile.
+Show names side by side on larger screens and stacked on mobile, followed by a multiline bio, Save changes and Cancel.
+Use saved names as the display name, falling back to account email. Keep revision metadata internal to the client.
+GET and PATCH share the account request lock, cancellation and cooldown; send only changed fields with the loaded expectedRevision.
 Loading, saving, success, validation, unavailable/network, authentication-loss and stale-revision states need explicit UI behavior.
-A conflict preserves the draft and offers an explicit reload; it never overwrites newer server state automatically.
-Final layout and implementation code are deferred until checkpoint 3, using the verified backend contract.
+Conflicts and uncertain saves preserve the draft and pause saving until an explicit reload; no automatic mutation retry.
+Reload clearly warns that it replaces local edits. Authentication loss clears the editor with the account state.
+There is no visibility selector while the API supports only firstName, lastName and bio.
 
 ## Technical basis
 
@@ -159,4 +163,4 @@ Final layout and implementation code are deferred until checkpoint 3, using the 
 - [TypeORM update-lock discussion](https://github.com/typeorm/typeorm/issues/2848): historical warning to verify actual conditional-update behavior, not evidence of a current regression.
 
 Both backend operations are implemented; use the coverage summary for actual database/browser verification.
-The frontend remains planned. Checked against the installed Nest 12/TypeORM 1.1 interfaces.
+The frontend editor and regression coverage are implemented; live profile browser acceptance remains pending. Checked against installed Nest 12/TypeORM 1.1 and Next 16.5/React 19.3 interfaces.

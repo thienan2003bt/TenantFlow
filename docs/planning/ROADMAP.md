@@ -47,7 +47,7 @@ The authorized disposable run passed 283 PostgreSQL cases, including 28 for this
 Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
 The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
 Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
-The current schema needs no additional migration for PATCH. Frontend profile work is the next checkpoint after backend verification. Final v0.1.0 acceptance remains; tenant management starts in v0.2.0.
+The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Branch review, live profile browser acceptance and final v0.1.0 closeout remain; tenant management starts in v0.2.0.
 
 ## Delivery sequence
 
@@ -90,7 +90,7 @@ The basic profile editor continues with firstName, lastName and bio in v0.1.0. N
 | phoneNumber and address | Define optional contact/address formats, editing and visibility; keep private by default. |
 | avatarUrl | Connect an authorized avatar/attachment flow, storage ownership and removal; define URL/access rules with file work. |
 | gender | Establish a product use; optional, user-selected and nullable, with no default assumption. |
-| status | Decide whether this means visibility or availability; do not duplicate the account eligibility status on User. |
+| visibility | Controls who can view profile information; remains private until audiences and read authorization are specified. Keep User.status for account eligibility. |
 | timeZone and locale | Add with date, notification or localization workflows that use them. |
 
 Each implemented expansion gets a new forward migration, a deliberate API contract, validation and privacy/UI coverage.

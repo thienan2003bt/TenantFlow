@@ -1,5 +1,6 @@
+import { mapProfileDraft, normalizeProfileDraft } from "../profile-field";
 import { isPasswordResetToken } from "./password-reset-token";
-import type { AuthClient, AuthFailure, AuthUser, FailureReason, Outcome } from "./types";
+import type { AuthClient, AuthFailure, AuthUser, FailureReason, Outcome, ProfileFields, UserProfile } from "./types";
 import { isVerificationToken } from "./verification-token";
 
 type JsonObject = Record<string, unknown>;
@@ -7,6 +8,7 @@ interface ExpectedResponse {
   status: number;
   code: number;
   caller?: boolean;
+  profile?: boolean;
   invalidLink?: boolean;
 }
 const unexpected: AuthFailure = { ok: false, reason: "unexpected" };
@@ -64,10 +66,86 @@ function readUser(data: unknown): AuthUser | null {
   return { id: user.id, email: user.email, status, emailVerified: user.emailVerified };
 }
 
+function readProfile(data: unknown): UserProfile | null {
+  if (isObject(data) === false || isObject(data.profile) === false) {
+    return null;
+  }
+
+  const value: JsonObject = data.profile;
+  if (
+    (value.firstName !== null && typeof value.firstName !== "string") ||
+    (value.lastName !== null && typeof value.lastName !== "string") ||
+    (value.bio !== null && typeof value.bio !== "string") ||
+    typeof value.revision !== "number" ||
+    Number.isSafeInteger(value.revision) === false ||
+    value.revision < 0 ||
+    value.revision > 2147483647
+  ) {
+    return null;
+  }
+
+  const fields: ProfileFields = {
+    firstName: value.firstName,
+    lastName: value.lastName,
+    bio: value.bio,
+  };
+
+  const normalized: ReturnType<typeof normalizeProfileDraft> = normalizeProfileDraft(mapProfileDraft(fields));
+  if (
+    normalized.ok === false ||
+    normalized.fields.firstName !== fields.firstName ||
+    normalized.fields.lastName !== fields.lastName ||
+    normalized.fields.bio !== fields.bio
+  ) {
+    return null;
+  }
+
+  if (value.revision === 0) {
+    return fields.firstName === null &&
+      fields.lastName === null &&
+      fields.bio === null &&
+      value.createdAt === null &&
+      value.updatedAt === null
+      ? {
+          ...fields,
+          revision: 0,
+          createdAt: null,
+          updatedAt: null,
+        }
+      : null;
+  }
+  if (typeof value.createdAt !== "string" || typeof value.updatedAt !== "string") {
+    return null;
+  }
+
+  const created: number = Date.parse(value.createdAt);
+  const updated: number = Date.parse(value.updatedAt);
+  if (
+    !Number.isFinite(created) ||
+    !Number.isFinite(updated) ||
+    created > updated ||
+    new Date(created).toISOString() !== value.createdAt ||
+    new Date(updated).toISOString() !== value.updatedAt
+  ) {
+    return null;
+  }
+
+  return {
+    ...fields,
+    revision: value.revision,
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+  };
+}
+
 function failure(response: Response, body: JsonObject, expected: ExpectedResponse): AuthFailure {
   if (body.data !== null) {
     return unexpected;
   }
+  if (expected.profile && response.status === 409 && body.code === 2009) {
+    return { ok: false, reason: "revision-conflict" };
+  }
+
   if (response.status === 429 && body.code === 2008) {
     const raw: string | null = response.headers.get("Retry-After");
     const seconds: number = Number(raw);
@@ -100,25 +178,35 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
 
   async function send(
     path: string,
-    method: "GET" | "POST",
-    expected: ExpectedResponse & { caller: true },
+    method: "GET" | "POST" | "PATCH",
+    expected: ExpectedResponse & { profile: true; caller?: false },
+    data?: unknown,
+    signal?: AbortSignal,
+  ): Promise<Outcome<{ profile: UserProfile }>>;
+
+  async function send(
+    path: string,
+    method: "GET" | "POST" | "PATCH",
+    expected: ExpectedResponse & { caller: true; profile?: false },
     data?: unknown,
     signal?: AbortSignal,
   ): Promise<Outcome<{ user: AuthUser }>>;
+
   async function send(
     path: string,
-    method: "GET" | "POST",
-    expected: ExpectedResponse & { caller?: false },
+    method: "GET" | "POST" | "PATCH",
+    expected: ExpectedResponse & { caller?: false; profile?: false },
     data?: unknown,
     signal?: AbortSignal,
   ): Promise<Outcome>;
+
   async function send(
     path: string,
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PATCH",
     expected: ExpectedResponse,
     data?: unknown,
     signal?: AbortSignal,
-  ): Promise<Outcome<null | { user: AuthUser }>> {
+  ): Promise<Outcome<null | { user: AuthUser } | { profile: UserProfile }>> {
     let response: Response;
     try {
       response = await fetcher(`${origin}${path}`, {
@@ -128,27 +216,31 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
         referrerPolicy: "no-referrer",
         redirect: "error",
         signal,
-        ...(method === "POST"
+        ...(method !== "GET"
           ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data ?? {}) }
           : {}),
       });
     } catch {
       return { ok: false, reason: "network" };
     }
+
     if (
-      !response.headers
+      response.headers
         .get("Cache-Control")
         ?.split(",")
-        .some((value) => value.trim().toLowerCase() === "no-store")
+        .some((value) => value.trim().toLowerCase() === "no-store") !== true
     ) {
       return unexpected;
     }
+
     if (expected.status === 204 && response.status === 204) {
       return { ok: true, data: null };
     }
+
     if (response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
       return unexpected;
     }
+
     let body: unknown;
     try {
       body = await response.json();
@@ -158,8 +250,14 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
     if (!isObject(body) || typeof body.code !== "number" || !Number.isInteger(body.code)) {
       return unexpected;
     }
+
     if (response.status !== expected.status || body.code !== expected.code) {
       return failure(response, body, expected);
+    }
+
+    if (expected.profile) {
+      const profile: UserProfile | null = readProfile(body.data);
+      return profile === null ? unexpected : { ok: true, data: { profile } };
     }
     if (expected.caller) {
       const user: AuthUser | null = readUser(body.data);
@@ -209,6 +307,22 @@ export function createAuthClient(apiOrigin: string, fetcher: typeof fetch = fetc
         { currentPassword: input.currentPassword, newPassword: input.newPassword },
         signal,
       );
+    },
+    /** PROFILE MODULE */
+    getProfile: (signal) => {
+      return send("/profile", "GET", { status: 200, code: 1001, profile: true }, undefined, signal);
+    },
+    updateProfile: (input, signal) => {
+      const patch: Record<string, unknown> = {
+        expectedRevision: input.expectedRevision,
+      };
+      for (const field of ["firstName", "lastName", "bio"] as const) {
+        if (Object.hasOwn(input, field) === true) {
+          patch[field] = input[field];
+        }
+      }
+
+      return send("/profile", "PATCH", { status: 200, code: 1001, profile: true }, patch, signal);
     },
   };
 }

@@ -17,7 +17,8 @@ export type FailureReason =
   | "rate-limited"
   | "unavailable"
   | "network"
-  | "unexpected";
+  | "unexpected"
+  | "revision-conflict";
 export type AuthFailure = { ok: false; reason: FailureReason; retryAfterSeconds?: number };
 export type Outcome<T = null> = { ok: true; data: T } | AuthFailure;
 export interface PasswordResetInput {
@@ -35,6 +36,7 @@ export interface ChangePasswordInput {
 }
 
 export interface AuthClient {
+  /** AUTH MODULE */
   register(input: Credentials, signal?: AbortSignal): Promise<Outcome>;
   login(input: Credentials, signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
   me(signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
@@ -45,4 +47,30 @@ export interface AuthClient {
   requestPasswordReset(email: string, signal?: AbortSignal): Promise<Outcome>;
   confirmPasswordReset(input: PasswordResetInput, signal?: AbortSignal): Promise<Outcome>;
   changePassword(input: ChangePasswordInput, signal?: AbortSignal): Promise<Outcome>;
+  /** PROFILE MODULE */
+  getProfile(signal?: AbortSignal): Promise<Outcome<{ profile: UserProfile }>>;
+  updateProfile(input: ProfilePatch, signal?: AbortSignal): Promise<Outcome<{ profile: UserProfile }>>;
+}
+
+export interface ProfileFields {
+  firstName: string | null;
+  lastName: string | null;
+  bio: string | null;
+}
+
+export interface UserProfile extends ProfileFields {
+  revision: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export type ProfileDraft = {
+  [Field in keyof ProfileFields]: string;
+};
+
+export interface ProfilePatch {
+  expectedRevision: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  bio?: string | null;
 }
