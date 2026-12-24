@@ -93,6 +93,26 @@ export class AuthController {
     this.sessionCookie.clear(response);
   }
 
+  @Post("logout-all")
+  @AuthEndpoint("logoutAll")
+  @UseGuards(SessionGuard)
+  async logoutAll(@Req() request: SessionRequest, @Res({ passthrough: true }) response: unknown): Promise<void> {
+    const caller: AuthenticatedCaller | undefined = request.caller;
+    if (caller === undefined) {
+      this.sessionCookie.clear(response);
+      throw new UnauthorizedException();
+    }
+    try {
+      await this.authService.logoutAll(caller);
+    } catch (error: unknown) {
+      if (error instanceof UnauthorizedException) {
+        this.sessionCookie.clear(response);
+      }
+      throw error;
+    }
+    this.sessionCookie.clear(response);
+  }
+
   @Post("email-verification/confirm")
   @AuthEndpoint("verifyEmail")
   async verifyEmail(@Body() input: VerifyEmailDto): Promise<EmailVerifiedResponse> {

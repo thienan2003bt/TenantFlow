@@ -1,9 +1,9 @@
 # PR plan: authenticated password change
 
 Branch: `feat/auth-password-change`. Target: `dev`. Created: 24 December 2026.
-Status: checkpoints 1–3 are complete for local implementation, automated verification and developer-reported core acceptance. Publication remains a developer action.
+Status: checkpoints 1–3 are complete for local implementation, automated verification and developer-reported core acceptance. Merged in [PR #16](https://github.com/thienan2003bt/TenantFlow/pull/16).
 Predecessor: [password reset](AUTH_PASSWORD_RESET_PR_PLAN.md), merged in [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15).
-The current batch remains unstaged and uncommitted for developer review; the agent performs no Git publication.
+The developer published and merged this slice; the agent performed no Git publication.
 
 ## Purpose and ownership
 
@@ -111,10 +111,10 @@ Old-session rejection and notice behavior have PostgreSQL coverage with SMTP dou
 - [x] Update canonical requirements, operation guides and coverage summary to match implemented behavior and observed evidence.
 - [x] Pass applicable backend/frontend checks and record explicit database/browser/CI limits.
 - [x] Prepare copyable PR title/body and a severity-grouped review comment for developer review.
-- [ ] The developer publishes/merges and records the PR link here.
+- [x] Developer publication/merge recorded in PR #16.
 
 Done when the API and frontend work together, regression evidence supports the contract and review findings are resolved.
-Tenant APIs follow only after this identity slice closes; public logout-all and durable mail infrastructure remain separate work.
+The next identity slice is [sign out everywhere](AUTH_LOGOUT_ALL_PR_PLAN.md); basic profile management remains before v0.1.0 closeout. Durable mail infrastructure is separate work.
 
 ## Sources and limits
 

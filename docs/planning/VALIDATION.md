@@ -5,13 +5,13 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 24 December 2026 the agent observed passing typecheck, lint, formatting, 534 unit tests, 168 HTTP checks,
+On 24 December 2026 the agent observed passing typecheck, lint, formatting, 555 unit tests, 188 HTTP checks,
 seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
-With explicit permission, the agent observed all 255 PostgreSQL tests passing across 20 suites on 24 December 2026.
+With explicit permission, the agent observed all 283 PostgreSQL tests passing across 22 suites on 24 December 2026.
 The verified PostgreSQL run applies/reverses all six registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
@@ -84,6 +84,19 @@ not agent-observed submission. The task-owned frontend process was stopped and i
 A real changed-password notice was not independently observed; notice behavior has automated PostgreSQL coverage with SMTP doubled.
 Hosted CI and Docker image builds remain unverified.
 
+## Sign out everywhere
+
+POST /auth/logout-all and the account action are implemented. Twenty-one service unit and twenty AuthModule HTTP cases cover
+fresh locked authorization, strict empty input, safe errors, commit-before-cookie clearing, independent throttling, CSRF/media and OpenAPI.
+All 28 isolated PostgreSQL cases passed on 24 December 2026: own-session revocation, other-account/credential/proof preservation,
+active/pending accounts, exact expiry, stale guard authorization, rollback and future-created sibling timestamps.
+Real row-lock barriers verify fresh account/session state, login and renewal in both orders, and overlapping global revocation.
+A fresh login after revocation remains valid. The authorized run also passed all three compiled cleanup checks and removed its container/storage.
+Twenty frontend client/account cases cover safe transport, success/401 state, operational failures, cross-action admission, cooldown and cancellation.
+The full backend/frontend gates passed. New database cases use real SQL/locks and controlled clocks/failures; SMTP is doubled.
+No retained database or mailbox was accessed for this feature. Live multi-browser sign-out acceptance, hosted CI and Docker image builds were not run.
+The manual two-profile procedure is in the [frontend guide](../../frontend/README.md#sign-out-everywhere).
+
 ## Reset-token retention
 
 Twenty PostgreSQL cases cover exact seven-day expiry/consumption/invalidation boundaries, earliest-event selection, preservation
@@ -97,7 +110,7 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 245 frontend Vitest cases across 15 suites,
+On 24 December 2026 the agent observed the Next.js 16.5/React 19.3 account app pass all 265 frontend Vitest cases across 17 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.

@@ -36,7 +36,9 @@ Choose a document by the question you need answered.
 
 ## Follow the current PR
 
-- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance; publication remains a developer action.
+- [Sign out everywhere plan](v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md): current three-checkpoint implementation and verification.
+
+- [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance, merged in PR #16.
 
 - [Password reset plan](v0.1.0/AUTH_PASSWORD_RESET_PR_PLAN.md): completed local implementation/acceptance snapshot, merged in PR #15.
 

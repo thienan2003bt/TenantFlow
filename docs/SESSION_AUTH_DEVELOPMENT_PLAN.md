@@ -32,7 +32,7 @@ The accepted behavior is defined in the
 Shared HTTP setup applies CORS, native CSRF and body checks.
 One RateLimitGuard reads route-specific count/window metadata before the global pipe constructs a credential DTO.
 RegisterDto and LoginDto inherit shared input validation; their OpenAPI descriptions retain the blocklist distinction.
-AuthService coordinates registration, login, logout and internal eligibility changes with shared injected dependencies.
+AuthService coordinates registration, login, current/account-wide logout and internal eligibility changes with shared injected dependencies.
 SessionService owns creation, resolution, revocation and bounded retention cleanup through the supplied transaction manager.
 The developer-invoked cleanup script uses the shared DataSource; its command lives in the backend guide.
 getDatabaseTimestamp samples PostgreSQL time through the transaction manager.
@@ -94,6 +94,16 @@ clears sensitive fields and caller state appropriately, and shares admission/coo
 Backend/frontend checks and disposable PostgreSQL pass. Live change/fresh-login acceptance is developer-reported passed;
 real changed-password notice delivery was not independently observed, and the task-owned frontend has been stopped.
 See the [contract](requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [branch plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
+
+## Sign out everywhere
+
+POST /auth/logout-all passes shared empty-body/transport admission, RateLimitGuard and SessionGuard to AuthService.logoutAll.
+Its READ COMMITTED transaction locks user then requesting session, samples database time after waits and rechecks current authorization.
+SessionService.revokeAllForUser writes through that manager. Commit precedes cookie clearing and empty 204; stale authorization is 401.
+Login and renewal share the user-first lock order. A login after revocation can create a fresh session; existing sessions cannot revive.
+The account action shares request/cooldown controls with current logout and password change and clears identity only on success or 401.
+See the [accepted contract](requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere), [plan](v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md)
+and [coverage summary](planning/VALIDATION.md) for behavior and actual verification limits.
 
 ## Reading order
 

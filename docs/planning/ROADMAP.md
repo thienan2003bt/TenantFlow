@@ -39,14 +39,20 @@ Its backend API is implemented with passing offline checks: 534 unit and 168 HTT
 Checkpoint 1 passed 255 PostgreSQL cases across 20 suites and all compiled cleanup checks; the disposable target was removed.
 The account form and main-baseline local review are complete; 245 frontend tests and production build pass without warnings.
 Core live password change and fresh login passed as developer-reported on 24 December 2026; the temporary frontend was stopped.
-Live changed-password notice delivery was not independently observed. Developer publication remains open.
+Live changed-password notice delivery was not independently observed. Password change merged in [PR #16](https://github.com/thienan2003bt/TenantFlow/pull/16).
+
+The current slice is [sign out everywhere](../v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md): an authenticated, empty-body endpoint and account action revoke all current sessions.
+Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 265 cases and its production build.
+The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
+Live multi-browser acceptance and developer publication remain unverified. Fresh login remains possible after revocation.
+Basic profile management and final v0.1.0 acceptance remain. Tenant management starts in v0.2.0.
 
 ## Delivery sequence
 
 1. Foundation: application setup, configuration, PostgreSQL and reviewed migrations.
 
 2. Identity: registration, login, session resolution, caller read, logout, email verification/account activation,
-   password reset and authenticated password change.
+   password reset, authenticated password change, sign out everywhere and basic profile management.
 
 3. Tenant model: organizations and membership with server-enforced isolation.
 

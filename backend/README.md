@@ -1,6 +1,6 @@
 # TenantFlow backend
 
-This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation. It exposes health, registration, login, caller, logout, email verification and password-reset request/confirmation routes. Login issues persisted opaque sessions; caller reads renew idle expiry. Logout revokes the current session. The health endpoint reports process liveness, not database readiness.
+This NestJS application uses PostgreSQL, TypeORM, Argon2id and global DTO validation. It exposes health, registration, login, caller, logout, email verification and password-reset request/confirmation routes. Login issues persisted opaque sessions; caller reads renew idle expiry. Current-session logout and sign out everywhere revoke persisted sessions; authenticated password change also retires reset proof. The health endpoint reports process liveness, not database readiness.
 
 ## Local configuration and commands
 
@@ -129,6 +129,10 @@ A proof-free notice uses the stored email after commit; dispatcher/SMTP failure 
 The API and frontend account form are implemented with automated coverage. No migration or new cleanup command is needed.
 See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [coverage summary](../docs/planning/VALIDATION.md).
 
+## Sign out everywhere
+
+POST /auth/logout-all requires a current session and accepts no body or {}. Never supply a user/session ID or email. It atomically revokes all current account sessions, including this browser, then clears the cookie and returns an empty 204. Other devices receive 401 on their next authenticated request. Fresh login with the unchanged password remains possible. Replay/expired/revoked/ineligible authentication returns 401/code 2003 and clears the stale cookie; current-session logout stays idempotent 204. Safe 500/503 failures preserve otherwise valid cookies. The route has its own ten-attempt/minute socket-IP bucket and shared CSRF/no-store protections. Use the account-page Sign out everywhere button. See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) and [plan](../docs/v0.1.0/AUTH_LOGOUT_ALL_PR_PLAN.md).
+
 ## Swagger UI
 
 With NODE_ENV=development, start the API and open http://localhost:14400/docs.
@@ -197,13 +201,7 @@ HttpOnly visibility, cookie reuse and logout. Inspect Network/Application for co
 The sequence does not wait for expiry; deterministic database fixtures cover lifecycle deadlines and races.
 Refreshing the page generates a new test identity; repeated sequences share the current API's attempt windows.
 
-For your existing local API instead, run node scripts/auth-browser-check.mjs and open http://localhost:3000.
-That default targets port 14400 and writes test accounts/sessions to the API's configured database.
-The page exposes registerAuth, loginAuth, readCaller, logoutAuth and browserCredentials for its console.
-Its HTML, CSS and browser JavaScript live in scripts/auth-browser-check/. The Node entry point serves only those fixed assets.
-Keep client assets out of the server script; their formatting and browser-global lint checks run with the backend checks.
-Run the real Next.js frontend separately from this check page. Stop owned servers afterward; preserve PostgreSQL volumes.
-See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
+For your existing local API instead, run node scripts/auth-browser-check.mjs and open http://localhost:3000. That default targets port 14400 and writes test accounts/sessions to the API's configured database. The page exposes registerAuth, loginAuth, readCaller, logoutAuth and browserCredentials for its console. Its HTML, CSS and browser JavaScript live in scripts/auth-browser-check/. The Node entry point serves only those fixed assets. Keep client assets out of the server script; their formatting and browser-global lint checks run with the backend checks. Run the real Next.js frontend separately from this check page. Stop owned servers afterward; preserve PostgreSQL volumes. See [secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts).
 
 ## Retention cleanup
 
@@ -293,8 +291,4 @@ Local cookies use tenantflow_session_dev; production uses __Host-tenantflow_sess
 SameSite=Lax, Path=/ and have no Domain. SessionGuard clears invalid credentials and preserves cookies on operational failure.
 The [accepted auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract) owns the detailed rules.
 
-AuthController and auth-endpoint.ts select route admission, safe envelopes and composed OpenAPI documentation.
-http/api-response.ts owns stable numeric codes; the global filter never returns internal causes or secrets.
-Shared caller/error helpers keep runtime and documentation aligned. Unit tests are colocated; HTTP/database suites live under test/.
-Runtime and migration CLI share explicit registrations with synchronize/migrationsRun false.
-Build through Nest for alias rewriting; preserve the ordered tsconfig paths mapping for @enums/environment.enum.ts.
+AuthController and auth-endpoint.ts select route admission, safe envelopes and composed OpenAPI documentation. http/api-response.ts owns stable numeric codes; the global filter never returns internal causes or secrets. Shared caller/error helpers keep runtime and documentation aligned. Unit tests are colocated; HTTP/database suites live under test/. Runtime and migration CLI share explicit registrations with synchronize/migrationsRun false. Build through Nest for alias rewriting; preserve the ordered tsconfig paths mapping for @enums/environment.enum.ts.

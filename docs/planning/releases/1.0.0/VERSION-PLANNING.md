@@ -4,7 +4,7 @@
 
 TenantFlow 1.0.0 aims to deliver a production-ready multi-tenant SaaS platform for customer management, project management, task tracking, tenant administration, subscription billing, and collaboration.
 
-**Restart status (2026-10-17):** Backend work is requirements-only for NestJS. Release boundaries follow the [canonical SRS scope](../../../requirements/TenantFlow-SRS.md#24-canonical-release-boundaries). The original dates are preserved once in the [historical schedule](#historical-schedule); no replacement dates are committed. Checkboxes distinguish repository artifacts from verified behavior. Use the [implementation roadmap](../../ROADMAP.md) for current sequencing and [backend requirements](../../../requirements/BACKEND_REQUIREMENTS.md) for open technical decisions.
+**Planning context:** The 2026-10-17 restart baseline is historical. Nest authentication and the account UI are now implemented; current evidence is in the [coverage summary](../../VALIDATION.md). Release boundaries follow the [canonical SRS scope](../../../requirements/TenantFlow-SRS.md#24-canonical-release-boundaries). The original dates are preserved once in the [historical schedule](#historical-schedule); no replacement dates are committed. Checkboxes distinguish repository artifacts from verified behavior. Use the [implementation roadmap](../../ROADMAP.md) for current sequencing and [backend requirements](../../../requirements/BACKEND_REQUIREMENTS.md) for open technical decisions.
 
 ---
 
@@ -44,17 +44,17 @@ Identity and access management.
 
 ## Deliverables
 
-- [ ] User registration
-- [ ] User login
-- [ ] Password hashing
-- [ ] Refresh tokens
-- [ ] Email verification
-- [ ] Password reset
-- [ ] Password change
-- [ ] Logout and session revocation
-- [ ] User profile management
+- [x] User registration
+- [x] User login
+- [x] Password hashing
+- [x] Opaque-session idle renewal with an absolute cap (no separate refresh-token flow)
+- [x] Email verification
+- [x] Password reset
+- [x] Authenticated password change
+- [x] Current-session logout and user-initiated account-wide revocation (automated acceptance passed; live multi-browser check remains separate)
+- [ ] Basic user profile management
 
-Required verification/reset delivery belongs to this account lifecycle, whether handled by the identity provider or application. Password change, logout and session revocation remain MVP requirements. MFA and additional SSO/OAuth integrations stay in the [future backlog](FUTURE-ROADMAP.md#identity-enhancements), consistent with the SRS; factor types in the model are extension points.
+Required verification/reset delivery belongs to this application-owned account lifecycle. Password change, logout and session revocation remain MVP requirements. MFA and additional SSO/OAuth integrations stay in the [future backlog](FUTURE-ROADMAP.md#identity-enhancements), consistent with the SRS; factor types in the model are extension points.
 
 ## Exit Criteria
 
