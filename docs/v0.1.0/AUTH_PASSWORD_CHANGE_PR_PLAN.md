@@ -1,9 +1,9 @@
 # PR plan: authenticated password change
 
 Branch: `feat/auth-password-change`. Target: `dev`. Created: 24 December 2026.
-Status: backend API, repairs and offline verification are complete; disposable PostgreSQL verification is prepared and pending. Frontend and closeout remain open.
+Status: checkpoint 1 is verified; checkpoint 2 code/automated checks and checkpoint 3 local review are complete. Final live password-change acceptance and developer publication remain open.
 Predecessor: [password reset](AUTH_PASSWORD_RESET_PR_PLAN.md), merged in [PR #15](https://github.com/thienan2003bt/TenantFlow/pull/15).
-The developer created feat/auth-password-change from merged dev; changes remain unpublished.
+The current batch remains unstaged and uncommitted for developer review; the agent performs no Git publication.
 
 ## Purpose and ownership
 
@@ -13,7 +13,7 @@ The [SRS](../requirements/TenantFlow-SRS.md#24-canonical-release-boundaries) own
 Existing [backend requirements](../requirements/BACKEND_REQUIREMENTS.md) own shared password/session rules.
 The API below is implemented. The [accepted contract](../requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) owns its rules; the coverage summary owns observed evidence.
 
-The developer implements feature code; the agent maintains documentation and adds tests after implementation.
+The developer implemented the initial API/form; the agent completed the requested frontend, regression tests, repairs and documentation.
 Use implementation first, then tests and verification. No TDD is required.
 Keep file-by-file code instruction batches in chat. Maintain this requested plan as a checkpoint summary, not a task diary.
 Database/browser acceptance needs explicit authorization for each agent run; Git/publication remain developer actions.
@@ -80,33 +80,37 @@ Leave reset/verification token consumption and their existing retention jobs unc
 - [x] Implement current-password verification and transactional replacement with fresh session/credential checks.
 - [x] Register the service; reuse postcommit notices and clear cookies only for success or actual authentication loss.
 - [x] After implementation, add unit/HTTP coverage and adapt existing controller/module test doubles.
-- [ ] Verify atomic rollback, lock waits, expiry boundaries and logout/reset/login/two-change races against disposable PostgreSQL.
+- [x] Verify atomic rollback, lock waits, expiry boundaries and logout/reset/login/two-change races against disposable PostgreSQL.
 - [x] Run backend offline checks; record actual database results separately from unexecuted commands.
 
 Done when correct current proof changes the password once, all old sessions/reset links fail, and fresh login succeeds.
 Wrong current proof and failed persistence must preserve the old password and valid sessions/reset links.
 Concurrent requests cannot reuse stale password verification or a session revoked during password work.
 Offline verification passed on 24 December 2026: 534 unit, 168 HTTP, 39 tooling and seven hook checks, plus typecheck/lint/format/build/assets.
-PostgreSQL lifecycle, rollback and concurrency suites are prepared but not yet run. Checkpoint 1 remains open until that evidence exists.
+On 24 December 2026 the authorized disposable PostgreSQL 17 run passed 255 tests across 20 suites, including 31 password-change cases.
+All three compiled cleanup success/safe-failure checks passed; the harness removed its container and temporary storage.
 
 ### 2. Frontend account flow and local acceptance
 
-- [ ] Add a password-change form within the existing account page, a typed API method and current/new/repeated-password fields.
-- [ ] Preserve exact passwords and code-point limits; send only currentPassword/newPassword on explicit submission.
-- [ ] Distinguish recoverable 400/429/503 errors from 401; prevent duplicate submits and clear sensitive field state.
-- [ ] On success, clear local caller state and direct to login with a safe success message; require fresh login.
-- [ ] After implementation, add frontend regression coverage and pass frontend checks/build.
+- [x] Add a password-change form within the existing account page, a typed API method and current/new/repeated-password fields.
+- [x] Preserve exact passwords and code-point limits; send only currentPassword/newPassword on explicit submission.
+- [x] Distinguish recoverable 400/429/503 errors from 401; prevent duplicate submits and clear sensitive field state.
+- [x] On success, clear local caller state and direct to login with a safe success message; require fresh login.
+- [x] After implementation, add frontend regression coverage and pass frontend checks/build.
 - [ ] Confirm signed-in change, old-session rejection, fresh login and the notice through Compose-managed Mailpit.
 
 Use existing Compose postgres/mailpit services; do not add a separate parallel Mailpit process.
-Core browser/mailbox results remain developer-reported unless a specific agent acceptance run is authorized.
+All 225 frontend cases across 14 suites and type/lint/format/build/route checks pass without warnings.
+Authorized live registration, login, account restoration/form rendering and synthetic verification-mail delivery passed.
+Password replacement, fresh login and changed-password mail still require the browser tool's manual credential-entry handoff.
 
 ### 3. Review and closeout
 
-- [ ] Review the complete branch against dev and repair confirmed findings, with regression tests afterward.
-- [ ] Update canonical requirements, operation guides and coverage summary to match implemented behavior and observed evidence.
-- [ ] Pass applicable backend/frontend checks and record explicit database/browser/CI limits.
-- [ ] Prepare copyable PR title/body; the developer publishes/merges and records the PR link here.
+- [x] Review the complete branch against dev and repair confirmed findings, with regression tests afterward.
+- [x] Update canonical requirements, operation guides and coverage summary to match implemented behavior and observed evidence.
+- [x] Pass applicable backend/frontend checks and record explicit database/browser/CI limits.
+- [x] Prepare copyable PR title/body and a severity-grouped review comment for developer review.
+- [ ] The developer completes live acceptance, publishes/merges and records the PR link here.
 
 Done when the API and frontend work together, regression evidence supports the contract and review findings are resolved.
 Tenant APIs follow only after this identity slice closes; public logout-all and durable mail infrastructure remain separate work.
@@ -119,4 +123,5 @@ Tenant APIs follow only after this identity slice closes; public logout-all and 
 - [TypeORM transactions](https://typeorm.io/docs/transactions/): isolation argument and exclusive use of the supplied transaction manager.
 
 Planning verified against the current auth source and installed Nest 12 / TypeORM 1.1 interfaces.
-The backend API and offline tests are implemented. No password-change frontend, real browser/Mailpit acceptance or hosted CI result is claimed.
+The backend and frontend are implemented and pass automated checks. Local review against dev plus pending edits resolved scoped feedback and stale-success defects.
+Final live replacement/fresh-login/notice acceptance awaits manual input; hosted CI and Docker image builds are unverified.

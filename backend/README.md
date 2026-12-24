@@ -126,7 +126,7 @@ The browser cookie is cleared after commit; sign in normally with the replacemen
 Wrong current proof returns safe 400 and keeps valid authentication. Actual authentication loss returns 401/code 2003 and clears the cookie.
 The route has its own ten-attempt/minute socket-IP bucket, shared CSRF/JSON protections and no-store responses.
 A proof-free notice uses the stored email after commit; dispatcher/SMTP failure cannot undo the password change.
-The backend API is implemented; its frontend account form remains checkpoint 2. No migration or new cleanup command is needed.
+The API and frontend account form are implemented with automated coverage. No migration or new cleanup command is needed.
 See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [coverage summary](../docs/planning/VALIDATION.md).
 
 ## Swagger UI

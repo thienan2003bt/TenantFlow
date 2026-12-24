@@ -88,7 +88,9 @@ POST /auth/password/change uses SessionGuard and current-password proof, with ha
 PasswordChangeService rechecks user, credential and requesting session after locks, then replaces the password,
 invalidates unused reset links and revokes every session in one transaction. Success clears the cookie and requires fresh login.
 Wrong current proof preserves authentication; authorization lost during password work returns 401 and clears the stale cookie.
-The existing dispatcher/mail service schedules the proof-free notice after commit. The frontend form is pending checkpoint 2.
+The existing dispatcher/mail service schedules the proof-free notice after commit. The account form submits only current/new passwords,
+clears sensitive fields and caller state appropriately, and shares admission/cooldown handling with logout.
+Backend/frontend checks and disposable PostgreSQL pass; final live change/fresh-login/notice acceptance awaits manual input.
 See the [contract](requirements/BACKEND_REQUIREMENTS.md#authenticated-password-change) and [branch plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
 
 ## Reading order

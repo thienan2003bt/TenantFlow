@@ -25,6 +25,15 @@ export interface PasswordResetInput {
   password: string;
 }
 
+export interface PageProps {
+  apiOrigin: string;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthClient {
   register(input: Credentials, signal?: AbortSignal): Promise<Outcome>;
   login(input: Credentials, signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
@@ -34,7 +43,5 @@ export interface AuthClient {
   requestVerification(signal?: AbortSignal): Promise<Outcome>;
   requestPasswordReset(email: string, signal?: AbortSignal): Promise<Outcome>;
   confirmPasswordReset(input: PasswordResetInput, signal?: AbortSignal): Promise<Outcome>;
-}
-export interface PageProps {
-  apiOrigin: string;
+  changePassword(input: ChangePasswordInput, signal?: AbortSignal): Promise<Outcome>;
 }

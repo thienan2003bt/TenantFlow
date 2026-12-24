@@ -34,9 +34,11 @@ Checkpoint 5 manual reset-token retention is implemented and validated: 515 unit
 The maintenance command deletes at most 100 rows seven days after their first invalidating event. Local branch review is complete with its confirmed issue fixed.
 Implement first and validate afterward; TDD is not part of this branch plan.
 
-The next identity slice is [authenticated password change](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md), before tenant-owned business APIs.
+The current identity slice is [authenticated password change](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md), before tenant-owned business APIs.
 Its backend API is implemented with passing offline checks: 534 unit and 168 HTTP cases, plus tooling/build checks.
-Checkpoint 1 PostgreSQL cases are prepared; execution is pending. The frontend account flow and review remain open.
+Checkpoint 1 passed 255 PostgreSQL cases across 20 suites and all compiled cleanup checks; the disposable target was removed.
+The account form and local review are complete; 225 frontend tests and production build pass without warnings.
+Final live password-change/fresh-login/notice acceptance requires manual credential entry. Developer publication remains open.
 
 ## Delivery sequence
 

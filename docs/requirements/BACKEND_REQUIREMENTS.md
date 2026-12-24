@@ -248,7 +248,7 @@ Reuse JSON/CSRF/no-store protections and an independent socket-IP bucket of ten 
 
 After commit, admit the existing proof-free notice through the bounded dispatcher. Notification failure cannot undo or falsely fail committed replacement.
 Accept user/session identity only from the resolved caller. Never expose passwords/hashes/cookies/proof in JSON, logs or browser persistence. Reuse existing entities without migrations.
-Frontend account settings remain a separate checkpoint in the [branch plan](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md).
+The frontend account form sends only current/new passwords after local confirmation matching; success/401 clear caller state, while 400 preserves it. See the [branch plan](../v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md) for acceptance status.
 
 ### Minimal auth persistence mapping
 

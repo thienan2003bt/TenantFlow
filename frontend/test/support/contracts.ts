@@ -36,6 +36,10 @@ export interface PasswordResetModule {
   capturePasswordResetToken(browser: PasswordResetBrowser): string | null;
   hasValidResetPasswordLength(password: string): boolean;
 }
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
 export interface AuthClient {
   register(input: Credentials, signal?: AbortSignal): Promise<Outcome>;
   login(input: Credentials, signal?: AbortSignal): Promise<Outcome<{ user: AuthUser }>>;
@@ -45,6 +49,7 @@ export interface AuthClient {
   requestVerification(signal?: AbortSignal): Promise<Outcome>;
   requestPasswordReset(email: string, signal?: AbortSignal): Promise<Outcome>;
   confirmPasswordReset(input: PasswordResetInput, signal?: AbortSignal): Promise<Outcome>;
+  changePassword(input: ChangePasswordInput, signal?: AbortSignal): Promise<Outcome>;
 }
 export interface ClientModule {
   createAuthClient(apiOrigin: string, fetcher?: typeof fetch): AuthClient;
