@@ -39,15 +39,21 @@ Its backend API is implemented with passing offline checks: 534 unit and 168 HTT
 Checkpoint 1 passed 255 PostgreSQL cases across 20 suites and all compiled cleanup checks; the disposable target was removed.
 The account form and main-baseline local review are complete; 245 frontend tests and production build pass without warnings.
 Core live password change and fresh login passed as developer-reported on 24 December 2026; the temporary frontend was stopped.
-Live changed-password notice delivery was not independently observed. Password change merged in [PR #16](https://github.com/thienan2003bt/TenantFlow/pull/16).
+Real changed-password notices were subsequently observed in Mailpit during local release acceptance. Password change merged in [PR #16](https://github.com/thienan2003bt/TenantFlow/pull/16).
 
 The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) is implemented: an authenticated, empty-body endpoint and account action revoke all current sessions.
 Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
-Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
+Local independent-browser sign-out acceptance passed; see the release results below. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
 The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
 Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
-The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and final v0.1.0 release acceptance remain; tenant management starts in v0.2.0.
+The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and local v0.1.0 acceptance now pass; tenant management starts in v0.2.0.
+
+## v0.1.0 acceptance and release boundary
+
+All identity feature deliverables and [local acceptance](../v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) are complete.
+The [local results](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md) cover registration/verification, profile persistence/conflicts, independent-browser logout, real API password replacement and final browser login/Mailpit notices. The secure-authentication-flow exit criterion is complete locally.
+Hosted CI, Docker image builds and release publication remain separate; production deployment is unverified. The next feature milestone is v0.2.0 tenant creation and membership.
 
 ## Delivery sequence
 

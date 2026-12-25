@@ -51,14 +51,14 @@ Identity and access management.
 - [x] Email verification
 - [x] Password reset
 - [x] Authenticated password change
-- [x] Current-session logout and user-initiated account-wide revocation (automated acceptance passed; live multi-browser check remains separate)
+- [x] Current-session logout and user-initiated account-wide revocation (automated and local independent-browser acceptance passed)
 - [x] Basic user profile management: local GET/PATCH/editor implementation and branch review complete; see [verification limits](../../VALIDATION.md#basic-profile-read).
 
 Required verification/reset delivery belongs to this application-owned account lifecycle. Password change, logout and session revocation remain MVP requirements. MFA and additional SSO/OAuth integrations stay in the [future backlog](FUTURE-ROADMAP.md#identity-enhancements), consistent with the SRS; factor types in the model are extension points.
 
 ## Exit Criteria
 
-- [ ] Secure authentication flow completed
+- [x] Secure authentication flow completed for local v0.1.0 acceptance: see the [results and boundaries](../../../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md). Hosted CI, Docker image builds and production deployment remain unverified.
 
 ---
 

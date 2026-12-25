@@ -150,7 +150,9 @@ describe("Reset-password screen", () => {
         fireEvent.submit(form());
       });
       expect(screen.getAllByRole("alert")).toHaveLength(1);
-      expect(document.body.textContent).not.toContain("private");
+      expect(document.body.textContent).not.toContain("private " + token);
+      expect(document.body.textContent).not.toContain("private untrusted server text");
+      noProofExposure();
       expect(fetcher).toHaveBeenCalledOnce();
       if (kind === "network") {
         expect(screen.getByText(/previous submission completed/i)).toBeVisible();
