@@ -6,7 +6,8 @@ Deliver independent organizations with tenant settings, invitations, membership 
 tenant roles and server-enforced permissions. A global account or selected organization never grants tenant access.
 
 v0.1.0 local acceptance is complete; its [results](../../../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md)
-retain the hosted-CI, container-build and production limits. v0.2.0 is planned, not implemented.
+retain the hosted-CI, container-build and production limits. The first v0.2.0 backend foundation is implemented and verified offline;
+tenant HTTP operations and the remaining release deliverables are pending.
 No delivery dates or release-publication claims are introduced here.
 
 The [SRS](../../../requirements/TenantFlow-SRS.md) owns product requirements;
@@ -47,8 +48,8 @@ to implement the frontend or author the test suites. Give one immediate backend 
 Agent frontend implementation starts once its API contract and backend behavior are ready.
 
 The first feature has five [checkpoints](TENANT_CREATION_PLAN.md#checkpoints).
-Begin with [checkpoint 1](CHECKPOINT_1_BACKEND.md); it creates the feature/input/persistence foundation,
-without running migrations or pretending the API is usable.
+[Checkpoint 1](CHECKPOINT_1_BACKEND.md) is complete for the feature/input/entity foundation with 68 passing regressions.
+Next is checkpoint 2 atomic creation; no tenant HTTP operation or migration is implemented yet.
 
 ## Release completion
 

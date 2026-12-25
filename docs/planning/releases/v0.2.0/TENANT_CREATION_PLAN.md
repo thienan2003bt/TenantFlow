@@ -3,7 +3,9 @@
 ## Scope and status
 
 First v0.2.0 feature; branch feat/tenant-creation, created from local dev.
-Status: planning only. Checkpoint 1 is the next developer action; no tenant runtime or tests are implemented yet.
+Status: checkpoint 1 foundation complete. Module/entity registration and strict input/DTO validation are implemented.
+All 68 new parser/DTO regressions and the full backend offline gate pass; checkpoint 2 atomic creation is next.
+There are no tenant HTTP operations, creation transaction, migration or frontend yet.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -142,17 +144,18 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 
 ## Checkpoints
 
-All checkpoints below are pending. Each backend handoff is followed by agent review and focused verification.
+Checkpoint 1 is complete; checkpoints 2–5 remain pending. Each backend handoff receives agent review and focused verification.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
-| 1. Feature/input/schema foundation | Generate module/controller/service; implement strict name parser and DTO, two entities and shared entity registration. No active endpoints or migration run. | Review scope and schema/input definitions; add focused parser/DTO tests after implementation; run typecheck, lint, formatting and unit checks. See the [immediate guide](CHECKPOINT_1_BACKEND.md). |
+| 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. SQL constraints and migration behavior are unverified. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
 | 2. Atomic creation | Implement POST, transaction and fresh eligibility checks; add/review/register one forward migration; integrate 201, 2010, transport, rate policy and Swagger. | Add creation/service/assembled-HTTP/SQL cases; verify rollback, authorization races, cookie/error behavior and auth/profile regressions. Offline gate passes; developer executes disposable PostgreSQL checks. |
 | 3. Scoped reads | Implement paginated GET list and GET detail, strict path/query parsing and membership-scoped authorization with dynamic endpoint policies. | Add list/detail isolation, unavailable/removed tenant, pagination, lock-wait and HTTP/OpenAPI cases; run offline checks and prepare developer SQL verification. Backend is ready for frontend integration. |
 | 4. Frontend integration | Answer backend contract issues or implement agreed missing behavior. No frontend/test authorship required. | Implement organization list/create/workspace routes and typed client; add frontend regression cases and run full frontend/backend offline gates. |
 | 5. Acceptance and closeout | Run supplied SQL and real-browser acceptance, or explicitly authorize an agent run; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |
 
-Checkpoint 1 is complete when its input/schema foundation passes its stated checks; it is not a usable tenant feature.
+Checkpoint 1 is complete for its input/entity foundation; it is not a usable tenant feature.
+The [coverage summary](../../VALIDATION.md#current-evidence) owns observed checks and their limits.
 The branch is complete only after creation, scoped reads, frontend and required local acceptance have evidence.
 No checkpoint requires TDD. Tests follow implemented behavior and expose concrete failures for repair.
 

@@ -40,7 +40,7 @@ Choose a document by the question you need answered.
 
 - [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): first feature contract and five checkpoints.
 
-- [Backend checkpoint 1](planning/releases/v0.2.0/CHECKPOINT_1_BACKEND.md): developer-run scaffolding, strict input and entity foundation.
+- [Backend checkpoint 1](planning/releases/v0.2.0/CHECKPOINT_1_BACKEND.md): completed input/entity/module foundation, 68 regressions and verification limits.
 
 ## Identity feature status
 

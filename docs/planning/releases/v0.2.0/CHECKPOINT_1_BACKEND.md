@@ -1,8 +1,9 @@
 # Checkpoint 1 - Tenant feature, input and schema foundation
 
 Objective: create the backend feature and define valid creation input plus the two-table persistence model.
-You implement these files; the agent reviews them and adds focused tests afterward.
-This checkpoint introduces no usable endpoint and runs no database command.
+Status: complete for the backend foundation. Developer implementation, agent review and 68 parser/DTO regressions are complete.
+The full backend offline gate passes; see the [coverage summary](../../VALIDATION.md#current-evidence).
+This checkpoint introduces no usable endpoint, migration or database verification.
 
 Prerequisites: branch feat/tenant-creation, existing backend dependencies, and the inspected Node/Nest toolchain.
 Use the [feature contract](TENANT_CREATION_PLAN.md) for field and authorization decisions.
@@ -142,8 +143,6 @@ export class CreateTenantConstraint implements ValidatorConstraintInterface {
 export class CreateTenantDto {
   @ApiProperty({
     type: String,
-    minLength: 1,
-    maxLength: 100,
     example: "Acme Studio",
     description: "Single-line name, 1–100 Unicode code points after surrounding whitespace trimming.",
   })
@@ -202,8 +201,9 @@ Check: formatting/typecheck/lint/build succeed and the existing unit suite stays
 These checks do not prove foreign-key SQL or migration behavior; PostgreSQL verification follows the forward migration.
 Do not run test:db, migration commands or browser servers for this checkpoint.
 
-Hand back the changed files and any check output. The agent then reviews the foundation, adds parser/DTO regressions,
-repairs confirmed issues and gives checkpoint 2 instructions. Frontend work starts after the scoped API is ready.
+The foundation has been reviewed and its parser/DTO regressions pass through the real application validation pipe.
+Next is checkpoint 2: protected atomic creation, shared HTTP/error policy and one reviewed forward migration.
+Frontend work starts after the scoped API is ready.
 Do not stage or commit on the agent's behalf.
 
 Technical references and inspected versions are in the [feature plan](TENANT_CREATION_PLAN.md#technical-basis-and-limits).

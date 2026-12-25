@@ -5,8 +5,9 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 24 December 2026 the agent observed passing typecheck, lint, formatting, 638 unit tests, 233 HTTP checks,
-seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
+Tenant checkpoint 1 passes typecheck, lint, formatting, 706 unit tests, 233 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
+Its 68 new [parser/DTO regressions](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) cover canonical Unicode input and the actual application validation pipe; tenant routes, migration and SQL enforcement remain unverified.
+The earlier identity baseline passed 638 unit/233 HTTP cases and the same offline tooling/build checks on 24 December 2026.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
