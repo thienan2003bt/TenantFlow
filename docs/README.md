@@ -36,7 +36,7 @@ Choose a document by the question you need answered.
 
 ## Identity feature status
 
-- [v0.1.0 release acceptance](v0.1.0/RELEASE_ACCEPTANCE_SPEC.md): remaining integration requirements and release evidence after feature completion.
+- [v0.1.0 release acceptance](v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) and [local results](v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md): completed browser/Mailpit evidence and remaining password-reset/change manual steps.
 
 - [Basic profile specification](v0.1.0/USER_PROFILE_SPEC.md): GET/PATCH and /account editing with post-implementation regressions; local branch review is complete, with developer-reported editor recovery and explicit browser verification limits.
 

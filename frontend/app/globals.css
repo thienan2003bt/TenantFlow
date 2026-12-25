@@ -1,23 +1,13 @@
 @import "tailwindcss";
+@import "./palettes.css";
 
-:root {
-  color-scheme: light;
-  --ink: #123040;
-  --muted: #526b78;
-  --border: #d5e4e9;
-  --primary: #08758c;
-  --primary-hover: #075d70;
-  --accent: #b74b16;
-  --surface: #ffffff;
-  --soft: #eef7fa;
-}
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(ellipse at top left, #dff3f7, transparent 55%), #f4f7fa;
+  background: radial-gradient(ellipse at top left, var(--glow), transparent 55%), var(--canvas);
   color: var(--ink);
   font-family: "Segoe UI", Arial, Helvetica, sans-serif;
   line-height: 1.6;
@@ -44,7 +34,7 @@ button,
   border: 1px solid var(--primary);
   border-radius: 10px;
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
   padding: 11px 20px;
   font-weight: 600;
   text-decoration: none;
@@ -63,7 +53,7 @@ button:disabled {
 .secondary {
   background: var(--surface);
   color: var(--ink);
-  border-color: #6a8795;
+  border-color: var(--input-border);
 }
 .secondary:hover:not(:disabled) {
   background: var(--soft);
@@ -72,7 +62,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 .site-header,
@@ -104,11 +94,11 @@ textarea:focus-visible {
   display: grid;
   place-items: center;
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
   border-radius: 12px;
   font-size: 15px;
   letter-spacing: 1px;
-  box-shadow: 0 5px 14px #08758c24;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 nav {
   display: flex;
@@ -124,7 +114,7 @@ nav a {
   font-weight: 600;
 }
 nav a:hover {
-  background: #dff0f5;
+  background: var(--soft);
   text-decoration: none;
 }
 .page-shell {
@@ -138,18 +128,18 @@ nav a:hover {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 24px;
-  box-shadow: 0 18px 60px #1230400b;
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--shadow) 30%, transparent);
   min-height: 660px;
 }
 .auth-story {
   position: relative;
   padding: 48px 36px;
-  background: #103e50;
-  color: white;
+  background: var(--story);
+  color: var(--on-story);
   overflow: hidden;
 }
 .story-kicker {
-  color: #a7e7f2;
+  color: var(--story-kicker);
   text-transform: uppercase;
   font-size: 11px;
   font-weight: 700;
@@ -166,7 +156,7 @@ nav a:hover {
 }
 .story-description {
   position: relative;
-  color: #d0e6ee;
+  color: var(--story-muted);
   max-width: 32ch;
   margin: 0;
 }
@@ -176,23 +166,23 @@ nav a:hover {
   gap: 18px;
   padding: 28px 0 0;
   margin-top: 32px;
-  border-top: 1px solid #477080;
+  border-top: 1px solid var(--story-border);
 }
 .story-details p {
   margin: 0;
-  color: #d0e6ee;
+  color: var(--story-muted);
   font-size: 14px;
 }
 .story-details strong {
   display: block;
-  color: white;
+  color: var(--on-story);
   margin-bottom: 3px;
   font-weight: 600;
 }
 .story-orbit {
   width: 240px;
   height: 240px;
-  border: 1px solid #477080;
+  border: 1px solid var(--story-border);
   border-radius: 50%;
   position: absolute;
   bottom: -150px;
@@ -204,8 +194,8 @@ nav a:hover {
   position: absolute;
   width: 22px;
   height: 22px;
-  background: #f4a16c;
-  border: 5px solid #103e50;
+  background: var(--story-dot);
+  border: 5px solid var(--story);
   border-radius: 50%;
   top: 14px;
   left: 25px;
@@ -215,7 +205,7 @@ nav a:hover {
   padding: 48px 56px;
 }
 .eyebrow {
-  color: var(--accent);
+  color: var(--focus);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 1.8px;
@@ -258,7 +248,7 @@ input,
 .profile-editor textarea {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #6a8795;
+  border: 1px solid var(--input-border);
   border-radius: 9px;
   color: var(--ink);
   background: var(--surface);
@@ -266,7 +256,7 @@ input,
 }
 input:disabled,
 .profile-editor textarea:disabled {
-  background: #edf3f6;
+  background: var(--soft);
 }
 .field-hint {
   margin: 0;
@@ -283,14 +273,14 @@ input:disabled,
   overflow-wrap: anywhere;
 }
 .notice-success {
-  color: #185c43;
-  background: #edf8f1;
-  border-color: #c4e4d0;
+  color: var(--success-ink);
+  background: var(--success-bg);
+  border-color: var(--success-border);
 }
 .notice-error {
-  color: #8c3434;
-  background: #fff5f3;
-  border-color: #efccc5;
+  color: var(--error-ink);
+  background: var(--error-bg);
+  border-color: var(--error-border);
 }
 .auth-footer {
   color: var(--muted);
@@ -324,8 +314,8 @@ dd {
 }
 .badge {
   display: inline-block;
-  background: #e1f2f7;
-  color: #075d70;
+  background: var(--soft);
+  color: var(--primary-hover);
   padding: 4px 10px;
   border-radius: 20px;
   font-size: 12px;

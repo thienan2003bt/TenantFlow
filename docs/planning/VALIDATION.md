@@ -99,12 +99,12 @@ Check again now replaces old action feedback with the latest GET /auth/me result
 
 The full backend/frontend gates passed, including the post-implementation UI recovery regressions. Database cases use real SQL/locks and controlled clocks/failures; SMTP is doubled.
 Backend/SQL code and database cases were unchanged by the UI repair; the prior passing PostgreSQL result is retained without rerunning acceptance.
-No retained database or mailbox was accessed for this feature. Live multi-browser sign-out acceptance, hosted CI and Docker image builds were not run.
+Live independent-browser sign-out acceptance now passes in the [release results](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md); hosted CI and Docker image builds remain unverified.
 The manual two-profile procedure is in the [frontend guide](../../frontend/README.md#sign-out-everywhere).
 
 ## Basic profile read
 
-GET/PATCH and frontend profile editing are implemented; the developer confirmed editor recovery after migration. Extended browser scenarios remain unverified. GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
+GET/PATCH and frontend profile editing are implemented; live save/refresh/clear/two-tab conflict recovery passed during [release acceptance](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md). GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
 They cover initial empty profiles, private field projection, active/pending eligibility, stale authentication, deadline checks, safe 401/500/503 responses,
 real module/guard/controller wiring, cookie preservation/clearing, independent thirty-attempt admission, early no-store and nested OpenAPI schemas.
 Auth and profile now share runtime response/rate decorators and Swagger success/error builders; existing auth HTTP contracts pass unchanged.
@@ -123,7 +123,7 @@ All twenty-four new PostgreSQL cases pass for conditional inserts/updates, isola
 clock regression, revision exhaustion, overlapping first/existing saves and authorization loss during lock waits or after the HTTP guard.
 The authorized full run passed 337 cases across 25 suites and all three compiled cleanup checks; the disposable container/storage were removed.
 No new migration is needed; the existing schema already has the required revision and profile columns.
-The disposable SQL run accessed no retained database/mailbox. Live browser profile acceptance, hosted CI and Docker image builds remain unverified.
+The disposable SQL run accessed no retained database/mailbox. Current live profile evidence is in the release results; hosted CI and Docker image builds remain unverified.
 
 Frontend checkpoint 3 adds 111 normalization/client/account cases after implementation. All 384 frontend cases across 20 suites pass,
 along with route types, TypeScript, zero-warning ESLint, formatting, optimized production build and compiled route/standalone smoke checks.
@@ -135,7 +135,7 @@ This is DOM/fetch evidence, not actual browser cookie/CORS/CSRF or layout accept
 With explicit permission, the pending AddUserProfile1798129539873 migration was applied to tenantflow_dev, which had no user_profiles table.
 Real GET /profile changed from 500/code 3001 to 200/code 1001 with the empty profile/revision zero, no-store and credentialed-origin headers. All twelve focused profile HTTP regressions pass.
 The public UI account remains pending verification; login/me returned 200 and logout 204. Its credentials are in the [frontend guide](../../frontend/README.md#local-ui-test-account).
-Only temporary diagnostic sessions were closed; existing account data/volumes were preserved. The developer then confirmed Edit profile works; browser save/clear/conflict scenarios were not separately reported.
+The developer confirmed Edit profile recovery after migration; subsequent agent-observed save/clear/conflict browser checks pass. Retained account data and volumes were preserved.
 Checkpoint 4 reviewed dev a04dd23...101e0e0 plus pending docs: no new runtime defects confirmed. Backend/frontend offline gates pass; prior 337-case PostgreSQL evidence was retained without a repeat run.
 
 ## Reset-token retention
@@ -151,8 +151,8 @@ The service is invoked by the manual CLI, not the HTTP application. No scheduler
 
 ## Frontend account UI
 
-The Next.js 16.5/React 19.3 account app passes all 384 frontend Vitest cases across 20 suites,
-route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build.
+The Next.js 16.5/React 19.3 account app passes all 387 frontend Vitest cases across 21 suites,
+route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build. Three palette cases verify light-only activation, reserved dark roles and key text contrast.
 Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
 and the standalone Docker entry point exists.
 A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;

@@ -52,7 +52,7 @@ The current schema needs no additional migration for PATCH. Checkpoint 3 profile
 ## Remaining v0.1.0 release work
 
 All identity feature deliverables are implemented. The next step is [release acceptance](../v0.1.0/RELEASE_ACCEPTANCE_SPEC.md): integrated browser/mail/session/profile evidence, fixes for confirmed failures, and release-candidate checks.
-The secure-authentication-flow exit criterion remains open. Tenant creation and membership are v0.2.0 work.
+The [local acceptance results](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md) now cover registration/verification, profile persistence/conflicts and independent-browser logout. Reset/change confirmation and notice delivery await manual input; the secure-authentication-flow exit criterion remains open. Tenant creation and membership are v0.2.0 work.
 
 ## Delivery sequence
 

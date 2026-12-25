@@ -47,10 +47,10 @@ The credentials are intentionally publishable development data; this is not a pr
 
 ## Visual layout
 
-Auth/account pages use a 1280px desktop shell with 24px gutters, a deep-cyan side panel, cyan controls and burnt-orange accents.
-The shell is at least 1200px wide on viewports of 1248px or wider; smaller viewports stay fluid without a forced minimum width.
+Auth/account pages use a 1280px desktop shell with 24px gutters. [Palette tokens](PALETTES.md) select Orange/Stone for light mode and reserve Cyan/Slate for future dark mode; only the warm light palette is active, with brown primary buttons to distinguish actions from red errors.
+The shell remains at least 1200px wide on ordinary desktop viewports of 1280px or wider, allowing for a scrollbar; smaller viewports remain fluid.
 Below 900px the panels stack; below 540px profile names and account summary fields also stack. Form controls remain readable rather than spanning the full shell.
-Static checks and DOM tests do not establish rendered layout; desktop/mobile visual acceptance remains a separate browser check.
+Desktop rendering/focus and Chrome iPhone SE shell reflow were observed during [local acceptance](../docs/v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md). Browser password-reset/change confirmation and notice delivery remain pending manual input.
 
 ## Pages
 

@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-All v0.1.0 identity feature deliverables are implemented. The remaining release exit criterion is verified secure authentication flow.
+All v0.1.0 identity feature deliverables are implemented. [Local acceptance results](RELEASE_ACCEPTANCE_RESULTS.md) record completed checks and the remaining password reset/change manual steps; the release exit criterion stays open.
 This specification defines the next work: integrated acceptance and release evidence, followed by fixes for confirmed failures.
 Implement fixes first, then add regression tests. No TDD. Do not introduce new identity features merely to close this release.
 
@@ -43,8 +43,8 @@ An isolated database test does not apply migrations to the retained development 
 ## Desktop presentation contract
 
 The shared account/auth shell uses a 1280px maximum width, with 24px desktop gutters.
-At viewport widths of at least 1248px, the shell is at least 1200px wide; smaller screens remain fluid.
-Desktop screens show a cyan brand panel beside account content, with burnt-orange accents and readable form widths.
+At ordinary desktop viewport widths of at least 1280px, the shell remains at least 1200px wide with scrollbar allowance; smaller screens remain fluid.
+Desktop screens use the orange light palette beside readable account content; cyan dark tokens are reserved, with no dark-mode feature. See the [palette decision](../../frontend/PALETTES.md).
 Below 900px the panels stack; narrow phones stack profile names and account summary fields.
 This is application styling, not tenant-selected theme configuration or a tenant-settings API.
 
