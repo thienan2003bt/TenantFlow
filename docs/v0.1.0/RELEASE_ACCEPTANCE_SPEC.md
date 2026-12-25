@@ -2,8 +2,8 @@
 
 ## Purpose and status
 
-All v0.1.0 identity feature deliverables are implemented. [Local acceptance results](RELEASE_ACCEPTANCE_RESULTS.md) record completed checks and the remaining password reset/change manual steps; the release exit criterion stays open.
-This specification defines the next work: integrated acceptance and release evidence, followed by fixes for confirmed failures.
+All v0.1.0 identity feature deliverables and local acceptance are complete. [Local acceptance results](RELEASE_ACCEPTANCE_RESULTS.md) record browser, real API and Mailpit evidence with explicit boundaries.
+This specification defines the acceptance contract; hosted CI, image builds and release publication remain separate checks.
 Implement fixes first, then add regression tests. No TDD. Do not introduce new identity features merely to close this release.
 
 Suggested branch: chore/v0.1.0-release-readiness. Branch creation and publication remain developer-owned.
@@ -12,14 +12,14 @@ the [coverage summary](../planning/VALIDATION.md) owns actual results and limits
 
 ## Functional acceptance requirements
 
-| Journey | Required observable result | Evidence still needed |
+| Journey | Required observable result | Recorded evidence |
 | --- | --- | --- |
-| Registration and verification | New account receives the correct verification email; explicit confirmation succeeds; fresh login restores verified identity. | Consolidated acceptance on the release candidate; retain earlier reported evidence separately. |
-| Login and restoration | Correct credentials restore the same account; invalid credentials and missing/revoked sessions fail safely. | Browser cookie restoration on the selected candidate. |
-| Password reset | Mail uses reset subject/link/expiry; confirmation changes the password; old credentials and prior sessions fail; fresh login succeeds. | Consolidated candidate evidence, with replay/expired-proof behavior covered by existing automated tests. |
-| Password change | Current proof is required; new password works; previous sessions end; notice delivery does not change committed success. | Observe the changed-password notice in Mailpit; retain earlier reported password/login success. |
-| Session actions | Current-session logout ends that session; sign out everywhere ends both independent browser sessions; unchanged-password login remains possible. | Explicit two-browser-profile acceptance for sign out everywhere. |
-| Profile | Save survives refresh; blank values clear; stale saves preserve drafts and require explicit reload; unrelated password/session state is retained. | Browser save/clear/two-tab conflict evidence beyond the reported Edit profile recovery. |
+| Registration and verification | New account receives the correct verification email; explicit confirmation succeeds; fresh login restores verified identity. | Browser registration, delivered verification and fresh login passed; see the local results. |
+| Login and restoration | Correct credentials restore the same account; invalid credentials and missing/revoked sessions fail safely. | Browser restoration/reload and revoked-session denial passed. |
+| Password reset | Mail uses reset subject/link/expiry; confirmation changes the password; old credentials and prior sessions fail; fresh login succeeds. | Real API replacement, replay/old-password/prior-session denial passed; expiry remains automated evidence. |
+| Password change | Current proof is required; new password works; previous sessions end; notice delivery does not change committed success. | Real API proof/replacement checks, final browser login and real Mailpit notices passed; form submission remains developer-reported. |
+| Session actions | Current-session logout ends that session; sign out everywhere ends both independent browser sessions; unchanged-password login remains possible. | Independent in-app and Chrome Incognito session denial passed. |
+| Profile | Save survives refresh; blank values clear; stale saves preserve drafts and require explicit reload; unrelated password/session state is retained. | Browser save/refresh/clear and two-tab conflict recovery passed. |
 
 Use synthetic accounts with known initial state. Record expected and observed outcomes without raw session credentials or email tokens.
 Do not claim broader scenarios from a generic statement that one screen works.

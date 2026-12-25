@@ -36,11 +36,11 @@ Choose a document by the question you need answered.
 
 ## Identity feature status
 
-- [v0.1.0 release acceptance](v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) and [local results](v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md): completed browser/Mailpit evidence and remaining password-reset/change manual steps.
+- [v0.1.0 release acceptance](v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) and [local results](v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md): completed local browser/API/Mailpit acceptance, fixture cleanup and explicit release limits.
 
 - [Basic profile specification](v0.1.0/USER_PROFILE_SPEC.md): GET/PATCH and /account editing with post-implementation regressions; local branch review is complete, with developer-reported editor recovery and explicit browser verification limits.
 
-- [Sign out everywhere](planning/VALIDATION.md#sign-out-everywhere): implementation and automated acceptance complete; live multi-browser acceptance remains separate.
+- [Sign out everywhere](planning/VALIDATION.md#sign-out-everywhere): implementation, automated and local independent-browser acceptance complete.
 
 - [Password change plan](v0.1.0/AUTH_PASSWORD_CHANGE_PR_PLAN.md): completed local implementation/verification and developer-reported core acceptance, merged in PR #16.
 

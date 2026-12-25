@@ -81,7 +81,7 @@ Authorized live browser acceptance created only a synthetic account and verified
 and its verification email in the existing Compose Mailpit instance. No real account credentials were changed.
 On 24 December 2026 the developer reported successful live password change and fresh login after handoff. This is developer-reported,
 not agent-observed submission. The task-owned frontend process was stopped and its localhost:3000 listener no longer responded.
-A real changed-password notice was not independently observed; notice behavior has automated PostgreSQL coverage with SMTP doubled.
+Subsequent [local release acceptance](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md) verified real API reset/change, final-password browser login/restoration and two real Mailpit notices. Password-replacement form submission remains developer-reported; only the new fixture and its four messages were removed.
 Hosted CI and Docker image builds remain unverified.
 
 ## Sign out everywhere
@@ -284,7 +284,7 @@ PR publication, review and merge remain developer actions. Hosted backend CI and
 Backend Checks job on Node.js 24 using npm ci and npm run check; it does not run the PostgreSQL suite or real browser acceptance.
 This workflow was inspected locally; a hosted Backend Checks result is still required after the developer publishes it.
 Some standalone schema constraints have earlier manual evidence rather than dedicated automated cases.
-Live frontend/Nest/Mailpit acceptance is developer-reported; DOM/fetch doubles alone do not establish that integration.
+Current agent-observed browser/API/Mailpit evidence and its boundaries are in the [local release results](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md); DOM/fetch doubles alone do not establish that integration.
 
 ## Local Compose support
 

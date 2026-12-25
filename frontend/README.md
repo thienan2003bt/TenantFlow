@@ -50,7 +50,7 @@ The credentials are intentionally publishable development data; this is not a pr
 Auth/account pages use a 1280px desktop shell with 24px gutters. [Palette tokens](PALETTES.md) select Orange/Stone for light mode and reserve Cyan/Slate for future dark mode; only the warm light palette is active, with brown primary buttons to distinguish actions from red errors.
 The shell remains at least 1200px wide on ordinary desktop viewports of 1280px or wider, allowing for a scrollbar; smaller viewports remain fluid.
 Below 900px the panels stack; below 540px profile names and account summary fields also stack. Form controls remain readable rather than spanning the full shell.
-Desktop rendering/focus and Chrome iPhone SE shell reflow were observed during [local acceptance](../docs/v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md). Browser password-reset/change confirmation and notice delivery remain pending manual input.
+Desktop rendering/focus and Chrome iPhone SE shell reflow were observed during [local acceptance](../docs/v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md). Real API reset/change, final-password browser login/restoration and Mailpit notices passed with a disposable fixture that was then removed.
 
 ## Pages
 
@@ -92,7 +92,7 @@ A 409 preserves the draft and pauses Save. Network, malformed-success and 500/50
 Reload replaces local edits; its warning stays visible. Failed reloads preserve the draft and do not resume a paused save.
 Profile requests share account pending/cooldown/cancellation handling. All profile/password inputs and competing actions lock during requests.
 A 401 removes account/profile state, including current-session logout denial. Profile saves preserve unrelated password drafts.
-No visibility selector is implemented; profiles remain private. The developer confirmed Edit profile works after applying the local migration. Browser save/clear/conflict scenarios were not separately reported; DOM/fetch coverage remains distinct.
+No visibility selector is implemented; profiles remain private. The developer confirmed Edit profile works after applying the local migration. Browser save/refresh/clear and two-tab conflict recovery passed during local release acceptance; DOM/fetch coverage remains distinct.
 Use the [local UI account](#local-ui-test-account) for manual acceptance: save/refresh/clear, then use two tabs to confirm stale-save recovery.
 
 ## Authenticated password change
@@ -104,7 +104,7 @@ A 400 preserves the signed-in account; a 401 removes stale caller state. Passwor
 The form and logout share pending/cooldown admission; ambiguous failures are never automatically retried.
 Changed-password notices use the existing stored-recipient delivery service after commit. Mailpit remains Compose-managed.
 The automated flow passes. Live password change and fresh login passed as developer-reported on 24 December 2026.
-The temporary acceptance frontend was stopped; live changed-password notice delivery was not independently observed.
+Local release acceptance subsequently verified real API password replacement, final-password browser login/restoration and Mailpit notices. Password-replacement form submission remains developer-reported; see the [results](../docs/v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md).
 
 ## Sign out everywhere
 
@@ -113,7 +113,7 @@ Success removes the account/password form, displays a success notice and offers 
 A 401 removes stale identity without claiming global success. Network/500/503 failures preserve local identity for an explicit retry.
 Check again displays the latest GET /auth/me result, replacing prior action feedback after successful or failed restoration.
 Account session/password actions and profile requests share pending/cooldown handling; duplicate submissions and automatic retries are suppressed.
-DOM/fetch regression tests cover transport, errors, cancellation and shared admission. Live multi-browser acceptance has not been run for this slice.
+DOM/fetch regression tests cover transport, errors, cancellation and shared admission. Local independent-browser sign-out acceptance passed; see the release results above.
 For manual acceptance, log the same synthetic account into two separate browser profiles, invoke Sign out everywhere in one,
 then refresh /account in both: expect sign-in. Log in again with the unchanged password: expect restored account access.
 Use existing Compose services and preserve retained data; the action sends no mail and needs no additional Mailpit process.
