@@ -15,10 +15,29 @@ export function AuthCard({
 }) {
   return (
     <section className="auth-card">
-      <div className="eyebrow">Your TenantFlow account</div>
-      <h1>{title}</h1>
-      <p className="intro">{description}</p>
-      {children}
+      <aside className="auth-story" aria-label="About your TenantFlow account">
+        <p className="story-kicker">TenantFlow / Account</p>
+        <p className="story-title">A clear space to get started.</p>
+        <p className="story-description">Manage your identity and the details that make your account yours.</p>
+        <div className="story-details">
+          <p>
+            <strong>Your profile</strong>A little about you, kept private to your account.
+          </p>
+          <p>
+            <strong>Your access</strong>Manage your password and signed-in sessions.
+          </p>
+          <p>
+            <strong>Your next chapter</strong>A foundation for your future workspaces.
+          </p>
+        </div>
+        <div className="story-orbit" aria-hidden="true" />
+      </aside>
+      <div className="auth-content">
+        <div className="eyebrow">Your TenantFlow account</div>
+        <h1>{title}</h1>
+        <p className="intro">{description}</p>
+        {children}
+      </div>
     </section>
   );
 }

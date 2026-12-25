@@ -58,7 +58,7 @@ Required verification/reset delivery belongs to this application-owned account l
 
 ## Exit Criteria
 
-- [ ] Secure authentication flow completed
+- [ ] Secure authentication flow completed: execute the [release acceptance specification](../../../v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) and record remaining integration evidence.
 
 ---
 

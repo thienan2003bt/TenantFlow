@@ -49,6 +49,11 @@ The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md).
 Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
 The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and final v0.1.0 release acceptance remain; tenant management starts in v0.2.0.
 
+## Remaining v0.1.0 release work
+
+All identity feature deliverables are implemented. The next step is [release acceptance](../v0.1.0/RELEASE_ACCEPTANCE_SPEC.md): integrated browser/mail/session/profile evidence, fixes for confirmed failures, and release-candidate checks.
+The secure-authentication-flow exit criterion remains open. Tenant creation and membership are v0.2.0 work.
+
 ## Delivery sequence
 
 1. Foundation: application setup, configuration, PostgreSQL and reviewed migrations.

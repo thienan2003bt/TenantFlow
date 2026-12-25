@@ -45,6 +45,13 @@ This account belongs to the current local database and is not automatically seed
 For a fresh local database, register these same credentials through the application.
 The credentials are intentionally publishable development data; this is not a production account.
 
+## Visual layout
+
+Auth/account pages use a 1280px desktop shell with 24px gutters, a deep-cyan side panel, cyan controls and burnt-orange accents.
+The shell is at least 1200px wide on viewports of 1248px or wider; smaller viewports stay fluid without a forced minimum width.
+Below 900px the panels stack; below 540px profile names and account summary fields also stack. Form controls remain readable rather than spanning the full shell.
+Static checks and DOM tests do not establish rendered layout; desktop/mobile visual acceptance remains a separate browser check.
+
 ## Pages
 
 | Route | Behavior |
