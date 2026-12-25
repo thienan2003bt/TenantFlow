@@ -104,7 +104,7 @@ The manual two-profile procedure is in the [frontend guide](../../frontend/READM
 
 ## Basic profile read
 
-GET/PATCH and frontend profile editing are implemented; live profile browser acceptance remains pending. GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
+GET/PATCH and frontend profile editing are implemented; the developer confirmed editor recovery after migration. Extended browser scenarios remain unverified. GET has eighteen service unit and twelve AppModule HTTP cases, all passing.
 They cover initial empty profiles, private field projection, active/pending eligibility, stale authentication, deadline checks, safe 401/500/503 responses,
 real module/guard/controller wiring, cookie preservation/clearing, independent thirty-attempt admission, early no-store and nested OpenAPI schemas.
 Auth and profile now share runtime response/rate decorators and Swagger success/error builders; existing auth HTTP contracts pass unchanged.
@@ -112,7 +112,7 @@ The registered AddUserProfile migration creates user_profiles with a revision co
 All thirty profile PostgreSQL cases passed, covering schema constraints, apply/revert/reapply, account isolation, empty HTTP reads,
 Unicode/null defaults, exact expiry and real authorization lock waits. The authorized post-rename run passed all 313 cases across 23 suites.
 All three compiled cleanup success/safe-failure checks passed, and the harness removed its disposable container and temporary storage.
-Offline HTTP uses persistence/resolution doubles. No retained database migration or live profile browser acceptance has run.
+Offline HTTP uses persistence/resolution doubles. Local post-migration API verification below used direct HTTP; editor recovery is developer-reported.
 
 
 PATCH adds 43 input and 22 workflow unit cases plus 33 assembled AppModule HTTP cases, all passing after implementation.
@@ -130,11 +130,13 @@ along with route types, TypeScript, zero-warning ESLint, formatting, optimized p
 Cases cover optional clears, canonical no-ops, Unicode bounds, private projection, revision/timestamp validation, conflict recovery,
 uncertain saves, draft preservation, shared input/admission/cooldown locking, authentication loss and abort/late-response isolation.
 The staged frontend review defects were repaired; current-session logout also clears stale account/profile state after a 401.
-This is DOM/fetch evidence, not actual browser cookie/CORS/CSRF or layout acceptance. Backend/SQL code was unchanged and not rerun.
+This is DOM/fetch evidence, not actual browser cookie/CORS/CSRF or layout acceptance. Backend/SQL source is unchanged; disposable PostgreSQL suites were not rerun for this repair.
 
-With explicit permission, a public local UI account was registered through the running API: registration 202, login/me 200 and logout 204.
-The account remains pending verification; its credentials and current-database scope are in the [frontend guide](../../frontend/README.md#local-ui-test-account).
-Only the temporary HTTP test session was closed. No browser profile save or mailbox acceptance was performed.
+With explicit permission, the pending AddUserProfile1798129539873 migration was applied to tenantflow_dev, which had no user_profiles table.
+Real GET /profile changed from 500/code 3001 to 200/code 1001 with the empty profile/revision zero, no-store and credentialed-origin headers. All twelve focused profile HTTP regressions pass.
+The public UI account remains pending verification; login/me returned 200 and logout 204. Its credentials are in the [frontend guide](../../frontend/README.md#local-ui-test-account).
+Only temporary diagnostic sessions were closed; existing account data/volumes were preserved. The developer then confirmed Edit profile works; browser save/clear/conflict scenarios were not separately reported.
+Checkpoint 4 reviewed dev a04dd23...101e0e0 plus pending docs: no new runtime defects confirmed. Backend/frontend offline gates pass; prior 337-case PostgreSQL evidence was retained without a repeat run.
 
 ## Reset-token retention
 

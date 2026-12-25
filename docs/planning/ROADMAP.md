@@ -47,7 +47,7 @@ The authorized disposable run passed 283 PostgreSQL cases, including 28 for this
 Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
 The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
 Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
-The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Branch review, live profile browser acceptance and final v0.1.0 closeout remain; tenant management starts in v0.2.0.
+The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and final v0.1.0 release acceptance remain; tenant management starts in v0.2.0.
 
 ## Delivery sequence
 

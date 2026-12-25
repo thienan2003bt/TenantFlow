@@ -13,6 +13,8 @@ docker compose up -d --wait --wait-timeout 90 postgres mailpit
 ~~~
 
 Mailpit opens at http://localhost:8025; SMTP listens on localhost:1025. No separate Mailpit process is needed.
+Before starting Nest, follow the [backend migration workflow](../backend/src/database/migrations/README.md) to apply pending migrations to its selected local database.
+The profile editor requires AddUserProfile1798129539873, which creates user_profiles; passing disposable tests does not apply it locally.
 Start the configured Nest API using the [backend guide](../backend/README.md). Preserve its existing database and applied migrations.
 From frontend/:
 
@@ -77,12 +79,13 @@ Names use a two-column desktop layout and stack on mobile. Saved names fall back
 Canonical no-ops disable Save; PATCH sends only changed fields and the loaded expectedRevision. Blank values clear fields to null.
 Successful saves use the returned canonical fields/revision. Later edits remove the old success notice.
 Client validation matches Unicode code-point limits, allowed controls, trimming and bio line-ending normalization.
+
 The response reader validates private projection, revision bounds and canonical timestamps; shared requests require response no-store.
 A 409 preserves the draft and pauses Save. Network, malformed-success and 500/503 responses also require an explicit reload.
 Reload replaces local edits; its warning stays visible. Failed reloads preserve the draft and do not resume a paused save.
 Profile requests share account pending/cooldown/cancellation handling. All profile/password inputs and competing actions lock during requests.
 A 401 removes account/profile state, including current-session logout denial. Profile saves preserve unrelated password drafts.
-No visibility selector is implemented; profiles remain private. Live browser profile acceptance remains separate from DOM/fetch coverage.
+No visibility selector is implemented; profiles remain private. The developer confirmed Edit profile works after applying the local migration. Browser save/clear/conflict scenarios were not separately reported; DOM/fetch coverage remains distinct.
 Use the [local UI account](#local-ui-test-account) for manual acceptance: save/refresh/clear, then use two tabs to confirm stale-save recovery.
 
 ## Authenticated password change

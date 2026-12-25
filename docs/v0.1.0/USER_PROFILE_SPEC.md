@@ -1,7 +1,7 @@
 # Basic user profile specification
 
 Branch: feat/user-profile. Target: dev. Baseline: a04dd23, merged sign-out-everywhere PR #17.
-Status: checkpoints 1–3 implementation and automated verification are complete. Checkpoint 4 branch review, live profile browser acceptance and closeout remain. The existing schema supports GET/PATCH without another migration.
+Status: checkpoints 1–4 are complete for local implementation, automated verification and branch review against dev a04dd23. The developer confirmed Edit profile works after the local migration repair; broader browser scenarios remain unverified. Publication remains developer-owned.
 Backend and frontend use implementation-first work followed by regression coverage; no TDD. The /account editor consumes the verified GET/PATCH contract.
 The agent does not create branches, stage, commit or publish.
 
@@ -124,7 +124,7 @@ Profile policy integration must preserve the existing auth routes and their body
 | 1. Backend implementation — complete | Routes, DTOs, service, entity, forward migration, module wiring, shared transport/error support and OpenAPI. | The contract works through the real application; static/build checks pass; migration SQL is reviewable. |
 | 2. Backend verification — complete | Add post-implementation unit/HTTP/PostgreSQL cases, repair confirmed defects and update evidence. | Offline gate passes; migration/SQL/rollback/race evidence is recorded separately after an authorized disposable run. |
 | 3. Frontend — automated verification complete | /account editor, typed profile client, normalization and post-implementation regressions. | All 384 frontend tests and the full static/build gate pass; live browser profile acceptance belongs to closeout. |
-| 4. Review and closeout | Review the branch, repair confirmed findings, update permanent docs and perform reported manual acceptance. | Actual results/limits recorded, v0.1.0 exit scope reassessed; publication remains developer-owned. |
+| 4. Review and closeout — complete with recorded limits | Reviewed dev...HEAD plus pending docs, reran backend/frontend offline gates and recorded developer-reported editor recovery. | No new runtime defects confirmed; earlier PostgreSQL evidence retained. Extended browser scenarios, hosted CI and deployment are unverified. |
 
 Checkpoint 1 implements both operations, revision conflicts, strict partial input, shared write transport and Swagger definitions.
 GET never inserts a profile; PATCH keeps omitted fields, handles explicit clears and returns committed results without ending sessions.
@@ -163,4 +163,4 @@ There is no visibility selector while the API supports only firstName, lastName 
 - [TypeORM update-lock discussion](https://github.com/typeorm/typeorm/issues/2848): historical warning to verify actual conditional-update behavior, not evidence of a current regression.
 
 Both backend operations are implemented; use the coverage summary for actual database/browser verification.
-The frontend editor and regression coverage are implemented; live profile browser acceptance remains pending. Checked against installed Nest 12/TypeORM 1.1 and Next 16.5/React 19.3 interfaces.
+The frontend editor and regression coverage are implemented. The developer confirmed editor recovery; browser save/clear/conflict scenarios were not separately observed. Checked against installed Nest 12/TypeORM 1.1 and Next 16.5/React 19.3 interfaces.

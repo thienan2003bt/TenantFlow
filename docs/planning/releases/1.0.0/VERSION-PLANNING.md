@@ -52,7 +52,7 @@ Identity and access management.
 - [x] Password reset
 - [x] Authenticated password change
 - [x] Current-session logout and user-initiated account-wide revocation (automated acceptance passed; live multi-browser check remains separate)
-- [ ] Basic user profile management
+- [x] Basic user profile management: local GET/PATCH/editor implementation and branch review complete; see [verification limits](../../VALIDATION.md#basic-profile-read).
 
 Required verification/reset delivery belongs to this application-owned account lifecycle. Password change, logout and session revocation remain MVP requirements. MFA and additional SSO/OAuth integrations stay in the [future backlog](FUTURE-ROADMAP.md#identity-enhancements), consistent with the SRS; factor types in the model are extension points.
 
