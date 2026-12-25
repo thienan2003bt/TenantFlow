@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: tenantflow-postgres
+
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: tenantflow_dev
+      POSTGRES_USER: tenantflow
+      POSTGRES_PASSWORD: tenantflow_password
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - tenantflow_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tenantflow -d tenantflow_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    container_name: tenantflow-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_ORIGIN: ${NEXT_PUBLIC_API_ORIGIN:-http://localhost:14400}
+    container_name: tenantflow-frontend
+    ports:
+      - "3000:3000"
+
+volumes:
+  tenantflow_postgres_data:

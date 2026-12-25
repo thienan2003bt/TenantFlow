@@ -1,0 +1,4 @@
+interface:
+  display_name: "TenantFlow Code Review"
+  short_description: "Review changes against TenantFlow contracts"
+  default_prompt: "Use $tenantflow-code-review to review the requested TenantFlow changes and return a severity-grouped Markdown PR comment."

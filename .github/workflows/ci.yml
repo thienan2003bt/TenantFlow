@@ -1,0 +1,182 @@
+name: TenantFlow CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      configuration: ${{ steps.filter.outputs.configuration }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          base: ${{ github.ref }}
+          filters: |
+            backend:
+              - 'backend/**'
+              - '.githooks/**'
+              - '.github/workflows/ci.yml'
+
+            frontend:
+              - 'frontend/**'
+              - 'docker-compose.yml'
+              - '.env.example'
+              - '.github/workflows/ci.yml'
+
+            configuration:
+              - 'docker-compose.yml'
+              - '.env.example'
+              - '.github/workflows/ci.yml'
+
+  backend:
+    name: Backend Checks
+
+    needs: changes
+
+    if: needs.changes.outputs.backend == 'true'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install Backend Dependencies
+        run: npm ci
+
+      - name: Check Backend Types, Style, Tests and Compiled Assets
+        run: npm run check
+
+  configuration:
+    name: Compose and PostgreSQL
+
+    needs: changes
+
+    if: needs.changes.outputs.configuration == 'true'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Compose Configuration
+        run: docker compose config --quiet
+
+      - name: Start PostgreSQL and Wait for Readiness
+        run: docker compose up -d --wait --wait-timeout 90 postgres
+
+      - name: Verify Database Connection
+        run: docker compose exec -T postgres psql -U tenantflow -d tenantflow_dev -v ON_ERROR_STOP=1 -c 'SELECT 1;'
+
+      - name: Stop Local Services
+        if: always()
+        run: docker compose down
+
+  frontend:
+    name: Frontend Build
+
+    needs: changes
+
+    if: needs.changes.outputs.frontend == 'true'
+
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Check Types, Lint, Tests and Build
+        run: npm run check
+
+  docker:
+    name: Docker Build
+
+    needs:
+      - changes
+      - frontend
+
+    if: needs.changes.outputs.frontend == 'true' && needs.frontend.result == 'success'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Frontend Docker Image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_ORIGIN=http://localhost:14400 \
+            -t tenantflow-frontend:ci \
+            ./frontend
+
+      - name: Start Frontend Image
+        run: |
+          docker run -d --name tenantflow-frontend-ci \
+            -p 127.0.0.1:3137:3000 \
+            tenantflow-frontend:ci
+
+      - name: Smoke Check Frontend Image
+        run: curl --fail --silent --show-error --connect-timeout 2 --max-time 5 --retry 20 --retry-all-errors --retry-delay 1 --retry-max-time 60 http://127.0.0.1:3137/robots.txt
+
+      - name: Show Frontend Logs on Failure
+        if: failure()
+        run: docker logs --tail 100 tenantflow-frontend-ci 2>&1 || true
+
+      - name: Stop Frontend Image
+        if: always()
+        run: docker rm -f tenantflow-frontend-ci 2>/dev/null || true

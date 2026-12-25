@@ -1,0 +1,4 @@
+interface:
+  display_name: "TenantFlow Integration Tests"
+  short_description: "Verify HTTP, PostgreSQL and browser boundaries"
+  default_prompt: "Use $tenantflow-integration-test for the requested TenantFlow task, following the repository instructions."

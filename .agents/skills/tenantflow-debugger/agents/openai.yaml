@@ -1,0 +1,4 @@
+interface:
+  display_name: "TenantFlow Debugger"
+  short_description: "Reproduce and fix backend failures with evidence"
+  default_prompt: "Use $tenantflow-debugger for the requested TenantFlow task, following the repository instructions."

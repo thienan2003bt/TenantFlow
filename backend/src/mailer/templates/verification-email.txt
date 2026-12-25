@@ -1,0 +1,7 @@
+Verify your TenantFlow email
+
+Confirm your email address by opening this link:
+{{verificationUrl}}
+
+This link expires one hour after it is requested. After verification, sign in again to continue.
+If you did not request this email, you can ignore it.

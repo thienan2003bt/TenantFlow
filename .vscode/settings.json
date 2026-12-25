@@ -1,0 +1,19 @@
+{
+  "cSpell.words": [
+    "dorny",
+    "healthcheck",
+    "nestjs",
+    "prerendered",
+    "psql",
+    "tenantflow",
+    "timestamptz",
+    "TOTP",
+    "vercel",
+    "webapi",
+    "Yubi"
+  ],
+  "editor.formatOnSave": true,
+  "github.copilot.enable": {
+    "*": false,
+  }
+}
