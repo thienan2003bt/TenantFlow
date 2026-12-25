@@ -34,6 +34,14 @@ Choose a document by the question you need answered.
 
 - [Release scope](planning/releases/1.0.0/VERSION-PLANNING.md): release intent, not implementation evidence.
 
+## Tenant management planning
+
+- [v0.2.0 release plan](planning/releases/v0.2.0/README.md): delivery order and backend/frontend/test ownership.
+
+- [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): first feature contract and five checkpoints.
+
+- [Backend checkpoint 1](planning/releases/v0.2.0/CHECKPOINT_1_BACKEND.md): developer-run scaffolding, strict input and entity foundation.
+
 ## Identity feature status
 
 - [v0.1.0 release acceptance](v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) and [local results](v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md): completed local browser/API/Mailpit acceptance, fixture cleanup and explicit release limits.
@@ -59,6 +67,7 @@ Choose a document by the question you need answered.
 Each document should answer one reader question and link to the owner of other details.
 Keep current explanations, not chronological work logs or accumulating proposed-case lists.
 General implementation discussion and reviews belong in the chat; executable cases belong in tests.
+The requested v0.2.0 release/checkpoint plan lives under planning/releases/v0.2.0; keep current contracts and ownership there.
 The remaining branch plans above are retained as completed snapshots. Sign-out-everywhere behavior and evidence live in the permanent contract and coverage summary.
 
 Limits: 300 lines per document, 120 words per line and 200 words per statement.

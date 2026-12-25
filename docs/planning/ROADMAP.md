@@ -45,7 +45,7 @@ The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out
 Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
 Local independent-browser sign-out acceptance passed; see the release results below. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
-The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
+The completed identity slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
 Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
 The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and local v0.1.0 acceptance now pass; tenant management starts in v0.2.0.
 
@@ -54,6 +54,17 @@ The current schema needs no additional migration for PATCH. Checkpoint 3 profile
 All identity feature deliverables and [local acceptance](../v0.1.0/RELEASE_ACCEPTANCE_SPEC.md) are complete.
 The [local results](../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md) cover registration/verification, profile persistence/conflicts, independent-browser logout, real API password replacement and final browser login/Mailpit notices. The secure-authentication-flow exit criterion is complete locally.
 Hosted CI, Docker image builds and release publication remain separate; production deployment is unverified. The next feature milestone is v0.2.0 tenant creation and membership.
+
+## v0.2.0 tenant management
+
+The [release plan](releases/v0.2.0/README.md) sequences tenant creation, authorization, settings/lifecycle,
+invitations, membership administration and release acceptance within the existing version boundary.
+First work is [tenant creation and owner membership](releases/v0.2.0/TENANT_CREATION_PLAN.md): atomic creation,
+bounded caller-owned lists and protected detail reads. Status is planning only; tenant runtime is not implemented.
+
+The developer implements the backend in manageable checkpoints; the agent implements frontend, tests and docs.
+Start with [backend checkpoint 1](releases/v0.2.0/CHECKPOINT_1_BACKEND.md).
+Database/browser acceptance remains developer-run unless explicitly authorized for an agent run.
 
 ## Delivery sequence
 
