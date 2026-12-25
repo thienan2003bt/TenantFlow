@@ -44,8 +44,10 @@ Live changed-password notice delivery was not independently observed. Password c
 The [sign-out-everywhere slice](../requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) is implemented: an authenticated, empty-body endpoint and account action revoke all current sessions.
 Backend checks pass with 555 unit/188 HTTP cases; the frontend passes 273 cases and its production build.
 The authorized disposable run passed 283 PostgreSQL cases, including 28 for this slice; its container/storage were removed.
-Live multi-browser acceptance and developer publication remain unverified. Fresh login remains possible after revocation.
-Basic profile management and final v0.1.0 acceptance remain. Tenant management starts in v0.2.0.
+Live multi-browser acceptance remains unverified. Sign out everywhere merged in [PR #17](https://github.com/thienan2003bt/TenantFlow/pull/17). Fresh login remains possible after revocation.
+The current slice is [basic profile management](../v0.1.0/USER_PROFILE_SPEC.md). GET and PATCH /profile implement nullable fields, revision metadata, strict partial updates, authorization rechecks and shared Swagger/error policies.
+Backend checks pass with 638 unit, 233 HTTP and 337 PostgreSQL cases, including 24 new update/rollback/race cases; see the [coverage summary](VALIDATION.md#basic-profile-read).
+The current schema needs no additional migration for PATCH. Checkpoint 3 profile editing and 111 new frontend regressions are implemented; all 384 frontend tests and static/build checks pass. Local profile branch review against dev and checkpoint 4 closeout are complete; the developer confirmed editor recovery after migration. Extended browser scenarios and final v0.1.0 release acceptance remain; tenant management starts in v0.2.0.
 
 ## Delivery sequence
 
@@ -77,6 +79,21 @@ Basic profile management and final v0.1.0 acceptance remain. Tenant management s
 13. Deployment: verified frontend/API/database operation in the selected environment.
 
 14. Portfolio documentation: accurate setup, architecture and usage examples.
+
+## Account enhancements after v0.1.0
+
+These are candidates for v0.2.0 or later, separately scoped when a consuming workflow is defined; v0.2.0 remains the tenant-management milestone.
+The basic profile editor continues with firstName, lastName and bio in v0.1.0. No extra columns are implemented merely as placeholders.
+
+| Candidate | Requirement before implementation |
+| --- | --- |
+| phoneNumber and address | Define optional contact/address formats, editing and visibility; keep private by default. |
+| avatarUrl | Connect an authorized avatar/attachment flow, storage ownership and removal; define URL/access rules with file work. |
+| gender | Establish a product use; optional, user-selected and nullable, with no default assumption. |
+| visibility | Controls who can view profile information; remains private until audiences and read authorization are specified. Keep User.status for account eligibility. |
+| timeZone and locale | Add with date, notification or localization workflows that use them. |
+
+Each implemented expansion gets a new forward migration, a deliberate API contract, validation and privacy/UI coverage.
 
 ## Using this sequence
 

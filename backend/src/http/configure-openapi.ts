@@ -15,6 +15,7 @@ const STRICT_INPUT_SCHEMAS: string[] = [
   "PasswordResetDto",
   "RequestPasswordResetDto",
   "ChangePasswordDto",
+  "UpdateProfileDto",
 ];
 
 export function configureOpenApi(app: NestExpressApplication, environment: Environment): void {
@@ -44,6 +45,9 @@ export function configureOpenApi(app: NestExpressApplication, environment: Envir
       const inputSchema: SchemaObject | ReferenceObject | undefined = document.components?.schemas?.[name];
       if (inputSchema && !("$ref" in inputSchema)) {
         inputSchema.additionalProperties = false;
+        if (name === "UpdateProfileDto") {
+          inputSchema.minProperties = 2;
+        }
       }
     }
     return document;

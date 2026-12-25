@@ -6,6 +6,7 @@ import { validateEnvironment } from "./config/env.validation.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ValidationModule } from "./validation/validation.module.js";
+import { ProfileModule } from "./profile/profile.module.js";
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ValidationModule } from "./validation/validation.module.js";
     ValidationModule,
     DatabaseModule,
     AuthModule,
+    ProfileModule,
   ],
   controllers: [AppController],
   providers: [AppService],

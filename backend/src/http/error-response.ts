@@ -27,7 +27,7 @@ export const AUTH_REQUIRED_RESPONSE: ErrorDefinition = {
   description: "Missing or invalid session.",
 };
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 413 | 415 | 429 | 500 | 503;
+export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 500 | 503;
 
 export const ERROR_RESPONSES: Record<ErrorStatus, ErrorDefinition> = {
   400: {
@@ -46,6 +46,11 @@ export const ERROR_RESPONSES: Record<ErrorStatus, ErrorDefinition> = {
     description: "Request origin rejected by CSRF protection.",
   },
   404: { code: ApiCode.NOT_FOUND, message: "Resource not found.", description: "Resource not found." },
+  409: {
+    code: ApiCode.REVISION_CONFLICT,
+    message: "Profile changed. Reload it and try again.",
+    description: "The supplied profile revision is stale.",
+  },
   413: {
     code: ApiCode.PAYLOAD_TOO_LARGE,
     message: "Request body is too large.",

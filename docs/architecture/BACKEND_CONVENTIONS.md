@@ -79,6 +79,7 @@ The [source registry and factories](../../backend/src/http/api-response.ts) own 
 | 2006 | PAYLOAD_TOO_LARGE | 413 |
 | 2007 | UNSUPPORTED_MEDIA_TYPE | 415 |
 | 2008 | RATE_LIMITED | 429 |
+| 2009 | REVISION_CONFLICT | 409 |
 | 3001 | INTERNAL_ERROR | 500 |
 | 3002 | SERVICE_UNAVAILABLE | 503 |
 

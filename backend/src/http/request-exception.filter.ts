@@ -1,6 +1,8 @@
 import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { findAuthEndpointPolicy, getAuthErrorDefinition, type AuthEndpointPolicy } from "../auth/auth-endpoint.js";
+import { findApiEndpointPolicy } from "./api-endpoint.registry.js";
+import { getApiErrorDefinition } from "./api-endpoint.documentation.js";
+import type { ApiEndpointPolicy } from "./api-endpoint.js";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
@@ -13,7 +15,7 @@ export class RequestExceptionFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const request: Request = host.switchToHttp().getRequest<Request>();
     const response: Response = host.switchToHttp().getResponse<Response>();
-    const endpoint: AuthEndpointPolicy | undefined = findAuthEndpointPolicy(request.path);
+    const endpoint: ApiEndpointPolicy | undefined = findApiEndpointPolicy(request.path, request.method);
     let statusCode: ErrorStatus = HttpStatus.INTERNAL_SERVER_ERROR;
     let status: number | undefined;
 
@@ -50,13 +52,14 @@ export class RequestExceptionFilter implements ExceptionFilter {
       case 503:
         statusCode = status;
         break;
+      case 409:
       case 401:
-        if (endpoint?.errors.includes(401)) {
+        if (endpoint?.errors.includes(status)) {
           statusCode = status;
         }
         break;
     }
-    const definition: ErrorDefinition = getAuthErrorDefinition(endpoint, statusCode);
+    const definition: ErrorDefinition = getApiErrorDefinition(endpoint, statusCode);
     const message: string =
       statusCode === 400
         ? (endpoint?.invalidInputMessage ?? definition.message)

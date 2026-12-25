@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { createAuthClient } from "@/lib/auth/auth-client";
+import type {
+  AuthClient,
+  AuthFailure,
+  AuthUser,
+  ChangePasswordInput,
+  Outcome,
+  PageProps,
+  ProfilePatch,
+  UserProfile,
+} from "@/lib/auth/types";
 import { useAuthRequest } from "@/lib/auth/use-auth-request";
-import type { AuthClient, AuthFailure, AuthUser, ChangePasswordInput, Outcome, PageProps } from "@/lib/auth/types";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { AuthCard, Feedback, UserDetails } from "./auth-ui";
 import PasswordChangeForm from "./password-change-form";
+import ProfileEditor from "./profile-editor";
+
+type OperationType = "logout" | "logout-all" | "password-change" | "profile";
 
 export default function AccountPage({ apiOrigin }: PageProps) {
   const client: AuthClient = useMemo(() => createAuthClient(apiOrigin), [apiOrigin]);
@@ -18,7 +30,7 @@ export default function AccountPage({ apiOrigin }: PageProps) {
 
   const [passwordChanged, setPasswordChanged] = useState<boolean>(false);
   const [signedOutEverywhere, setSignedOutEverywhere] = useState<boolean>(false);
-  const [operation, setOperation] = useState<"logout" | "logout-all" | "password-change" | null>(null);
+  const [operation, setOperation] = useState<OperationType | null>(null);
 
   useEffect(() => {
     const controller: AbortController = new AbortController();
@@ -44,6 +56,11 @@ export default function AccountPage({ apiOrigin }: PageProps) {
     if (result?.ok) {
       setUser(null);
       setError({ ok: false, reason: "auth-required" });
+      return;
+    }
+    if (result?.reason === "auth-required") {
+      setUser(null);
+      setError(result);
     }
   }
 
@@ -88,6 +105,22 @@ export default function AccountPage({ apiOrigin }: PageProps) {
     }
   }
 
+  async function profileRequest(
+    work: (signal: AbortSignal) => Promise<Outcome<{ profile: UserProfile }>>,
+  ): Promise<Outcome<{ profile: UserProfile }> | undefined> {
+    const result: Outcome<{ profile: UserProfile }> | undefined = await request.run((signal: AbortSignal) => {
+      setOperation("profile");
+      return work(signal);
+    });
+    if (result !== undefined && result.ok === false && result.reason === "auth-required") {
+      setUser(null);
+      setError(result);
+      setOperation(null);
+    }
+
+    return result;
+  }
+
   return (
     <AuthCard title="Your account" description="Your current account and session, checked with TenantFlow.">
       {loading ? (
@@ -99,7 +132,7 @@ export default function AccountPage({ apiOrigin }: PageProps) {
               Check your current password and choose a different new password that meets the password rules.
             </p>
           ) : (
-            <Feedback error={operation === null ? error : (request.error ?? error)} />
+            <>{operation !== "profile" && <Feedback error={operation === null ? error : (request.error ?? error)} />}</>
           )}
 
           {signedOutEverywhere && (
@@ -121,22 +154,47 @@ export default function AccountPage({ apiOrigin }: PageProps) {
 
           {user !== null ? (
             <>
-              <div>
-                <UserDetails user={user} />
-                {!user.emailVerified && (
-                  <p className="notice">
-                    Your account needs email verification. <Link href="/auth/verify-email">Verify your email</Link>
-                  </p>
-                )}
-                <button type="button" className="secondary" onClick={logout} disabled={request.disabled}>
-                  Sign out
-                </button>
+              <UserDetails user={user} />
+
+              {!user.emailVerified && (
+                <p className="notice">
+                  Your account needs email verification. <Link href="/auth/verify-email">Verify your email</Link>
+                </p>
+              )}
+
+              <ProfileEditor
+                key={user.id}
+                email={user.email}
+                disabled={request.disabled}
+                pending={request.pending && operation === "profile"}
+                remaining={request.remaining}
+                loadProfile={() => profileRequest((signal: AbortSignal) => client.getProfile(signal))}
+                saveProfile={(input: ProfilePatch) =>
+                  profileRequest((signal: AbortSignal) => client.updateProfile(input, signal))
+                }
+              />
+
+              <section className="account-section" aria-label="Sessions">
+                <h2>Sessions</h2>
+                <p className="field-hint">Sign out here, or end every current session including this browser.</p>
+
+                <div className="actions">
+                  <button type="button" className="secondary" onClick={logout} disabled={request.disabled}>
+                    Sign out
+                  </button>
+                  <button type="button" className="secondary" onClick={logoutAll} disabled={request.disabled}>
+                    Sign out everywhere
+                  </button>
+                </div>
+              </section>
+
+              <div className="account-section">
+                <PasswordChangeForm
+                  disabled={request.disabled}
+                  pending={request.pending && operation === "password-change"}
+                  onSubmit={changePassword}
+                />
               </div>
-              <p className="field-hint">End every current session, including this browser.</p>
-              <button type="button" className="secondary" onClick={logoutAll} disabled={request.disabled}>
-                Sign out everywhere
-              </button>
-              <PasswordChangeForm disabled={request.disabled} pending={request.pending} onSubmit={changePassword} />
             </>
           ) : (
             <div className="actions">

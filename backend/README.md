@@ -42,24 +42,17 @@ Start the API from backend/:
 npm.cmd run start:dev
 ~~~
 
-The API binds 127.0.0.1 and the configured PORT, normally 14400. Use http://localhost:14400 from a browser.
-Startup does not apply migrations. A running API can still lack the auth tables.
+The API binds 127.0.0.1 and the configured PORT, normally 14400. Use http://localhost:14400 from a browser. Startup does not apply migrations. A running API can still lack the auth tables.
 
 ## Registration
 
-POST /auth/register accepts only email and password string fields in a JSON object.
-Valid new and duplicate requests return 202 with:
+POST /auth/register accepts only email and password string fields in a JSON object. Valid new and duplicate requests return 202 with:
 
 ~~~json
 { "code": 1002, "message": "Registration request accepted.", "data": null }
 ~~~
 
-New accounts are pending_verification. User and credential inserts are atomic.
-Duplicates preserve the existing account/password and send no email. Registration issues no session cookie.
-New accounts attempt verification after account commit. Known verification persistence/SMTP failures preserve generic 202;
-pending users can log in and request authenticated resend. Acceptance does not promise inbox delivery.
-The [auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract)
-owns exact input and persistence rules.
+New accounts are pending_verification. User and credential inserts are atomic. Duplicates preserve the existing account/password and send no email. Registration issues no session cookie. New accounts attempt verification after account commit. Known verification persistence/SMTP failures preserve generic 202; pending users can log in and request authenticated resend. Acceptance does not promise inbox delivery. The [auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract) owns exact input and persistence rules.
 
 Shared request processing runs security/media/body checks, then the configured RateLimitGuard, global DTO validation
 and the service. The service checks the blocklist, hashes the exact password and opens the transaction.
@@ -132,6 +125,16 @@ See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#authenticated-pa
 ## Sign out everywhere
 
 POST /auth/logout-all requires a current session and accepts no body or {}. Never supply a user/session ID or email. It atomically revokes all current account sessions, including this browser, then clears the cookie and returns an empty 204. Other devices receive 401 on their next authenticated request. Fresh login with the unchanged password remains possible. Replay/expired/revoked/ineligible authentication returns 401/code 2003 and clears the stale cookie; current-session logout stays idempotent 204. Safe 500/503 failures preserve otherwise valid cookies. The route has its own ten-attempt/minute socket-IP bucket and shared CSRF/no-store protections. Use the account-page Sign out everywhere button. See the [contract](../docs/requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) and [coverage summary](../docs/planning/VALIDATION.md#sign-out-everywhere).
+
+## Profile management
+
+GET /profile requires the existing session and returns code 1001 with data.profile: firstName, lastName, bio, revision, createdAt and updatedAt. Accounts without a profile row receive null fields/timestamps and revision zero; reading never creates one. Active/pending accounts are eligible.
+Authorization is rechecked transactionally. Stale authentication returns safe 401/code 2003 and clears its cookie; operational failures preserve valid authentication.
+The registered AddUserProfile migration creates user_profiles; review and apply pending migrations to the intended local target using the existing workflow.
+If that migration is still pending, GET /profile fails with safe 500/code 3001 because the table is absent. An account without a profile row is valid; a missing table is not.
+PATCH /profile takes expectedRevision plus at least one of firstName/lastName/bio. Omitted fields stay unchanged; null or valid empty text clears. Stale revisions return 409/code 2009. Current no-ops preserve revision/timestamps; successful changes return 200/code 1001/data.profile with message Profile updated.
+
+The read/write buckets permit thirty/ten attempts per socket IP/minute. Trusted credentialed PATCH preflight, strict JSON/body checks, CSRF, no-store and safe errors are shared with auth. PATCH leaves credentials/sessions/proof intact and needs no new migration. The /account profile editor is implemented with automated frontend coverage; live profile browser acceptance remains separate. See the [specification](../docs/v0.1.0/USER_PROFILE_SPEC.md) and [verification evidence](../docs/planning/VALIDATION.md#basic-profile-read).
 
 ## Swagger UI
 
@@ -258,8 +261,7 @@ Other useful commands:
 
 - npm.cmd run test:blocklist:build: verify compiled blocklist assets and loading.
 
-The backend pre-commit gate runs lint, unit tests and HTTP tests when backend paths are staged.
-It does not run database tests or modify the Git index.
+The backend pre-commit gate runs lint, unit and HTTP tests for staged backend paths, without database tests or Git index changes.
 
 ## Backend CI
 
@@ -287,8 +289,7 @@ SessionService owns opaque issuance, resolution, revocation and retention throug
 User-first locks protect current eligibility and credential checks. Password verification stays outside transaction locks.
 Sessions have 30-minute idle and 24-hour absolute deadlines. Renewal cannot extend the absolute deadline.
 SessionCookieService writes cookies only after commit and uses remaining lifetime in seconds.
-Local cookies use tenantflow_session_dev; production uses __Host-tenantflow_session with Secure. Both are HttpOnly,
-SameSite=Lax, Path=/ and have no Domain. SessionGuard clears invalid credentials and preserves cookies on operational failure.
+Local cookies use tenantflow_session_dev; production uses __Host-tenantflow_session with Secure. Both are HttpOnly, SameSite=Lax, Path=/, without Domain. SessionGuard clears invalid credentials and preserves cookies on operational failure.
 The [accepted auth contract](../docs/requirements/BACKEND_REQUIREMENTS.md#accepted-initial-session-auth-contract) owns the detailed rules.
 
 AuthController and auth-endpoint.ts select route admission, safe envelopes and composed OpenAPI documentation. http/api-response.ts owns stable numeric codes; the global filter never returns internal causes or secrets. Shared caller/error helpers keep runtime and documentation aligned. Unit tests are colocated; HTTP/database suites live under test/. Runtime and migration CLI share explicit registrations with synchronize/migrationsRun false. Build through Nest for alias rewriting; preserve the ordered tsconfig paths mapping for @enums/environment.enum.ts.

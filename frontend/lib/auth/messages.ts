@@ -19,6 +19,8 @@ export function failureMessage(failure: AuthFailure): string {
       return "The service is temporarily unavailable. Please try again.";
     case "network":
       return "Unable to connect. Check your connection and try again.";
+    case "revision-conflict":
+      return "Profile changed. Reload it and try again.";
     default:
       return "We could not confirm the result. Please try again or sign in.";
   }

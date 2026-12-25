@@ -101,7 +101,7 @@ export default function PasswordChangeForm({ disabled, pending, onSubmit }: Pass
             <input
               required
               type="password"
-              disabled={pending}
+              disabled={disabled}
               id={`${id}-${field.name}`}
               name={field.name}
               autoComplete={field.autoComplete}

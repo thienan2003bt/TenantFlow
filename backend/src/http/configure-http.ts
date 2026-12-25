@@ -19,7 +19,7 @@ export function configureHttpApplication(app: NestExpressApplication): void {
   app.set("trust proxy", false);
   app.useGlobalFilters(new RequestExceptionFilter());
 
-  app.use("/auth", (_request: Request, response: Response, next: NextFunction): void => {
+  app.use(["/auth", "/profile"], (_request: Request, response: Response, next: NextFunction): void => {
     response.setHeader("Cache-Control", "no-store");
     next();
   });
@@ -31,15 +31,15 @@ export function configureHttpApplication(app: NestExpressApplication): void {
     },
     credentials: true,
     exposedHeaders: ["Retry-After"],
-    methods: ["GET", "HEAD", "POST", "OPTIONS"],
+    methods: ["GET", "HEAD", "POST", "PATCH", "OPTIONS"],
   });
   app.enableCsrfProtection({ trustedOrigins: [FRONTEND_ORIGIN] });
 
   // Main middle-ware
   app.use((request: Request, _response: Response, next: NextFunction): void => {
     const requestPath: string = request.path.toLowerCase();
-    if (requestPath.startsWith("/auth/") === false && requestPath !== "/auth") {
-      next(); // Pass the middle-ware if the request paths are not auth-related
+    if (!["/auth", "/profile"].some((prefix) => requestPath === prefix || requestPath.startsWith(prefix + "/"))) {
+      next(); // Other API namespaces retain their own transport contracts.
       return;
     }
 

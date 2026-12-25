@@ -44,7 +44,9 @@ A shared success factory and global error filter return { code, message, data, m
 Numeric application codes are independent of HTTP status; errors use data: null and omit private causes.
 
 The auth controller and service remain at backend/src/auth/. DTOs, entities and password code are grouped beneath it.
-auth-endpoint.ts selects explicit endpoint policies; auth-endpoint.documentation.ts builds their request/response metadata.
+auth-endpoint.ts selects auth policies; its documentation helper owns auth-specific request bodies.
+http/api-endpoint.documentation.ts shares status, cookie/security, success/error and rate-limit metadata with the profile feature.
+The API policy registry also drives safe runtime auth/profile error selection.
 Database suites live under backend/test/database/, with fixtures and transaction controls in its support/ folder.
 HTTP suites live under backend/test/http/; unit tests remain beside their source files.
 Shared transport, rate limiting and error responses are in backend/src/http/; global validation is in backend/src/validation/.
@@ -104,6 +106,15 @@ Login and renewal share the user-first lock order. A login after revocation can 
 The account action shares request/cooldown controls with current logout and password change and clears identity only on success or 401.
 See the [accepted contract](requirements/BACKEND_REQUIREMENTS.md#sign-out-everywhere) and
 [coverage summary](planning/VALIDATION.md#sign-out-everywhere) for behavior and actual verification limits.
+
+## Profile updates
+
+GET/PATCH /profile reuse session authentication and the shared API policy/response layer. ProfileService rechecks account/session state
+under the same user-first lock order, then reads or conditionally writes the profile in one transaction.
+PATCH takes expectedRevision plus editable fields. Stale revisions return safe 409/code 2009; omitted fields are retained, explicit empty/null values clear,
+and canonical no-ops preserve revision/timestamps. The operation leaves credentials, sessions and verification/reset proof valid.
+The registry selects policies by path and method; trusted PATCH preflight, JSON/body admission and distinct quotas use the shared HTTP setup.
+See the [profile specification](v0.1.0/USER_PROFILE_SPEC.md) and [coverage summary](planning/VALIDATION.md#basic-profile-read).
 
 ## Reading order
 

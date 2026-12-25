@@ -32,5 +32,6 @@ import { SessionService } from "./session.service.js";
     PasswordChangeService,
   ],
   controllers: [AuthController],
+  exports: [AuthService, SessionGuard, SessionCookieService],
 })
 export class AuthModule {}

@@ -13,6 +13,8 @@ docker compose up -d --wait --wait-timeout 90 postgres mailpit
 ~~~
 
 Mailpit opens at http://localhost:8025; SMTP listens on localhost:1025. No separate Mailpit process is needed.
+Before starting Nest, follow the [backend migration workflow](../backend/src/database/migrations/README.md) to apply pending migrations to its selected local database.
+The profile editor requires AddUserProfile1798129539873, which creates user_profiles; passing disposable tests does not apply it locally.
 Start the configured Nest API using the [backend guide](../backend/README.md). Preserve its existing database and applied migrations.
 From frontend/:
 
@@ -26,6 +28,23 @@ Use localhost consistently: the backend's current development CORS/CSRF origin i
 To change the public API origin, create frontend/.env.local from .env.local.example only if it does not already exist.
 Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables.
 
+## Local UI test account
+
+This deliberately public account was created through the local Nest API and its sign-in/session restoration were verified.
+
+| Field | Value |
+| --- | --- |
+| Email | profile.ui@example.test |
+| Password | Ui-Profile-7391!Cedar |
+| Last verified state | pending_verification; email not yet verified |
+
+Sign in at http://localhost:3000/auth/login, then open http://localhost:3000/account to test the profile editor.
+Pending accounts may edit their own profile. Complete email verification through local Mailpit when an active account is needed.
+The temporary HTTP verification session was logged out; no browser profile acceptance is implied.
+This account belongs to the current local database and is not automatically seeded by migrations.
+For a fresh local database, register these same credentials through the application.
+The credentials are intentionally publishable development data; this is not a production account.
+
 ## Pages
 
 | Route | Behavior |
@@ -36,7 +55,7 @@ Restart development after a change. Do not put secrets in NEXT_PUBLIC_ variables
 | /auth/verify-email | Captures/scrubs initial and replacement fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
 | /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
 | /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
-| /account | Restores identity through GET /auth/me; supports current-session logout, sign out everywhere and authenticated password change. |
+| /account | Restores identity through GET /auth/me; edits the private profile and supports current-session logout, sign out everywhere and authenticated password change. |
 
 Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
 The frontend preserves passwords exactly; backend validation and blocklist checks remain authoritative.
@@ -52,6 +71,22 @@ Opening a replacement fragment in the mounted reset page clears old inputs and c
 No session credentials, passwords or proof are written to browser storage.
 Client navigation and account displays are UX; backend guards and database state enforce access.
 Tenant dashboards and team creation are not implemented in this minimal account app.
+
+## Basic profile editor
+
+Edit profile explicitly loads GET /profile. The form edits optional firstName, lastName and plain-text bio.
+Names use a two-column desktop layout and stack on mobile. Saved names fall back to the account email when empty.
+Canonical no-ops disable Save; PATCH sends only changed fields and the loaded expectedRevision. Blank values clear fields to null.
+Successful saves use the returned canonical fields/revision. Later edits remove the old success notice.
+Client validation matches Unicode code-point limits, allowed controls, trimming and bio line-ending normalization.
+
+The response reader validates private projection, revision bounds and canonical timestamps; shared requests require response no-store.
+A 409 preserves the draft and pauses Save. Network, malformed-success and 500/503 responses also require an explicit reload.
+Reload replaces local edits; its warning stays visible. Failed reloads preserve the draft and do not resume a paused save.
+Profile requests share account pending/cooldown/cancellation handling. All profile/password inputs and competing actions lock during requests.
+A 401 removes account/profile state, including current-session logout denial. Profile saves preserve unrelated password drafts.
+No visibility selector is implemented; profiles remain private. The developer confirmed Edit profile works after applying the local migration. Browser save/clear/conflict scenarios were not separately reported; DOM/fetch coverage remains distinct.
+Use the [local UI account](#local-ui-test-account) for manual acceptance: save/refresh/clear, then use two tabs to confirm stale-save recovery.
 
 ## Authenticated password change
 
@@ -70,7 +105,7 @@ The account action sends {} to POST /auth/logout-all, using the browser-managed 
 Success removes the account/password form, displays a success notice and offers sign-in. The password stays unchanged.
 A 401 removes stale identity without claiming global success. Network/500/503 failures preserve local identity for an explicit retry.
 Check again displays the latest GET /auth/me result, replacing prior action feedback after successful or failed restoration.
-All three account actions share pending/cooldown handling; duplicate submissions and automatic retries are suppressed.
+Account session/password actions and profile requests share pending/cooldown handling; duplicate submissions and automatic retries are suppressed.
 DOM/fetch regression tests cover transport, errors, cancellation and shared admission. Live multi-browser acceptance has not been run for this slice.
 For manual acceptance, log the same synthetic account into two separate browser profiles, invoke Sign out everywhere in one,
 then refresh /account in both: expect sign-in. Log in again with the unchanged password: expect restored account access.
