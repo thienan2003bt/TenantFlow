@@ -6,8 +6,8 @@ Deliver independent organizations with tenant settings, invitations, membership 
 tenant roles and server-enforced permissions. A global account or selected organization never grants tenant access.
 
 v0.1.0 local acceptance is complete; its [results](../../../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md)
-retain the hosted-CI, container-build and production limits. The first v0.2.0 backend foundation is implemented and verified offline;
-tenant HTTP operations and the remaining release deliverables are pending.
+retain the hosted-CI, container-build and production limits. Tenant creation and owner membership are implemented and verified offline;
+PostgreSQL acceptance, scoped reads, frontend and the remaining release deliverables are pending.
 No delivery dates or release-publication claims are introduced here.
 
 The [SRS](../../../requirements/TenantFlow-SRS.md) owns product requirements;
@@ -49,7 +49,8 @@ Agent frontend implementation starts once its API contract and backend behavior 
 
 The first feature has five [checkpoints](TENANT_CREATION_PLAN.md#checkpoints).
 [Checkpoint 1](CHECKPOINT_1_BACKEND.md) is complete for the feature/input/entity foundation with 68 passing regressions.
-Next is checkpoint 2 atomic creation; no tenant HTTP operation or migration is implemented yet.
+Checkpoint 2 atomic creation passes review and offline checks; its prepared SQL suite awaits the developer run.
+Next implementation is [checkpoint 3 scoped reads](CHECKPOINT_3_BACKEND.md), with a [service companion](CHECKPOINT_3_SERVICE.md).
 
 ## Release completion
 

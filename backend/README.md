@@ -275,6 +275,11 @@ PostgreSQL suites and real browser/Swagger acceptance remain manual. Compose rea
 not backend auth verification. CI configuration is not evidence of a successful hosted run; inspect Backend Checks after your push.
 See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
 
+## Tenant creation
+
+POST /tenants creates an organization and active owner membership for a verified account. The [feature contract](../docs/planning/releases/v0.2.0/TENANT_CREATION_PLAN.md) owns input, errors, quotas and response fields.
+Offline verification passes; the [prepared SQL suite](test/database/tenant-creation.db-spec.ts) requires the guarded npm.cmd run test:db run and cleanup confirmation. Scoped GET operations and frontend remain pending.
+
 ## Code boundaries
 
 ValidationModule registers APP_PIPE once; controllers use concrete DTOs. Registration/login share AuthCredentialsDto;

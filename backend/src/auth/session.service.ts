@@ -1,4 +1,3 @@
-import { UserStatus } from "@enums/user-status.enum.ts";
 import { Injectable } from "@nestjs/common";
 import { randomBytes, randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
@@ -6,6 +5,7 @@ import type { DeleteResult, EntityManager, UpdateResult } from "typeorm";
 import { getDatabaseTimestamp } from "../database/database-time.js";
 import { getLatestDate } from "../utils/date.utils.js";
 import { createSha256Digest } from "../utils/hash.utils.js";
+import { isUserAccessable } from "../utils/user-status.js";
 import { mapAuthUser } from "./auth-user.js";
 import type { AuthUser } from "./auth.service.js";
 import { Session } from "./entities/session.entity.js";
@@ -80,10 +80,7 @@ export class SessionService {
       where: { id: foundSession.userId },
       lock: { mode: "pessimistic_write" },
     });
-    if (
-      foundUser === null ||
-      [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(foundUser.status) === false
-    ) {
+    if (foundUser === null || isUserAccessable(foundUser.status) === false) {
       return null;
     }
 

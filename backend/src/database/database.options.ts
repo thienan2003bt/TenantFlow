@@ -15,6 +15,7 @@ import { AddPasswordReset1796557726772 } from "./migrations/1796557726772-AddPas
 import { AddPasswordResetConstraints1796558157046 } from "./migrations/1796558157046-AddPasswordResetConstraints.js";
 import { AddPasswordResetConstraints21796558239904 } from "./migrations/1796558239904-AddPasswordResetConstraints2.js";
 import { AddUserProfile1798129539873 } from "./migrations/1798129539873-AddUserProfile.js";
+import { AddTenantCreation1798285316639 } from "./migrations/1798285316639-AddTenantCreation.js";
 
 export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOptions {
   return {
@@ -42,6 +43,7 @@ export function createDatabaseOptions(config: DatabaseEnvironment): DataSourceOp
       AddPasswordResetConstraints1796558157046,
       AddPasswordResetConstraints21796558239904,
       AddUserProfile1798129539873,
+      AddTenantCreation1798285316639,
     ],
     // Schema changes are applied through reviewed migrations, not application startup.
     synchronize: false,

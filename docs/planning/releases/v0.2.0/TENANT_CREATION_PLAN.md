@@ -3,9 +3,9 @@
 ## Scope and status
 
 First v0.2.0 feature; branch feat/tenant-creation, created from local dev.
-Status: checkpoint 1 foundation complete. Module/entity registration and strict input/DTO validation are implemented.
-All 68 new parser/DTO regressions and the full backend offline gate pass; checkpoint 2 atomic creation is next.
-There are no tenant HTTP operations, creation transaction, migration or frontend yet.
+Status: checkpoint 2 creation is implemented and reviewed with passing offline verification; PostgreSQL acceptance is pending.
+POST /tenants and the registered, unapplied AddTenantCreation1798285316639 migration are ready for isolated verification.
+Checkpoint 3 scoped reads are the next developer-owned implementation; there are no tenant GET operations or frontend yet.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -64,9 +64,9 @@ An active verified caller without active membership receives the same 404/code 2
 archived or soft-deleted tenant. A removed membership grants no access, even for the stored owner.
 Malformed tenant IDs receive 400. Empty lists expose no other tenant data.
 
-Reserve FORBIDDEN=2010 as a new planned code; preserve all existing values.
-The current filter maps every 403 to CSRF_REJECTED=2004: introduce a typed domain-denial exception
-and safe mapping so tenant eligibility denial is distinct from CSRF rejection.
+FORBIDDEN=2010 is implemented without changing existing values.
+The filter recognizes TenantAccessDeniedError and maps its safe 403/2010 response;
+ordinary CSRF rejection retains 403/2004. Both examples appear in the generated OpenAPI response.
 Do not remap every tenant-path 403 to 2010; early origin rejection must remain 2004.
 Document both 403 outcomes in OpenAPI and cover their runtime distinction.
 
@@ -83,7 +83,7 @@ Declare three method-aware policies: tenants:create (5 attempts/60 seconds), ten
 and tenants:read (30/60 seconds), per socket IP. Detail requests share one bucket across tenant IDs.
 Admitted auth/DTO failures count; earlier transport/CSRF/parser failures do not. Reuse RateLimitGuard.
 
-The current registry matches literal paths: add deliberate matching for the UUID detail route,
+The registry now selects the literal POST creation policy; checkpoint 3 adds matching for the single-segment detail route,
 not a blanket prefix match that assigns unrelated routes the wrong contract.
 Touch configure-http.ts, api-endpoint.registry.ts, safe error/OpenAPI helpers and configure-openapi.ts as needed.
 Use real DTO classes and additionalProperties: false; document POST's 201, list pagination and private projections.
@@ -91,7 +91,7 @@ Use real DTO classes and additionalProperties: false; document POST's 201, list 
 ## Services and helpers
 
 TenantsService owns createTenant, listTenants and getTenant workflows.
-tenants-input.ts owns pure input parsing; tenants-endpoint.ts owns route admission/documentation policy.
+tenants-input.ts owns pure input parsing; tenant-endpoint.ts owns route admission/documentation policy.
 Use concise JSDoc, explicit variable types, braced multiline guards and .js relative imports.
 Reuse AuthModule exports; do not register another AuthService, SessionService or mail dispatcher.
 
@@ -144,12 +144,13 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 
 ## Checkpoints
 
-Checkpoint 1 is complete; checkpoints 2–5 remain pending. Each backend handoff receives agent review and focused verification.
+Checkpoint 1 is complete. Checkpoint 2 passes implementation review/offline checks; its SQL acceptance is pending.
+[Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) cover the next implementation. Checkpoints 3–5 remain pending.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
 | 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. SQL constraints and migration behavior are unverified. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
-| 2. Atomic creation | Implement POST, transaction and fresh eligibility checks; add/review/register one forward migration; integrate 201, 2010, transport, rate policy and Swagger. | Add creation/service/assembled-HTTP/SQL cases; verify rollback, authorization races, cookie/error behavior and auth/profile regressions. Offline gate passes; developer executes disposable PostgreSQL checks. |
+| 2. Atomic creation — offline verified; SQL pending | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass; 17 PostgreSQL cases are prepared but unexecuted. The full gate passes 743 unit/251 HTTP cases. Run npm.cmd run test:db from backend/ for isolated SQL evidence. |
 | 3. Scoped reads | Implement paginated GET list and GET detail, strict path/query parsing and membership-scoped authorization with dynamic endpoint policies. | Add list/detail isolation, unavailable/removed tenant, pagination, lock-wait and HTTP/OpenAPI cases; run offline checks and prepare developer SQL verification. Backend is ready for frontend integration. |
 | 4. Frontend integration | Answer backend contract issues or implement agreed missing behavior. No frontend/test authorship required. | Implement organization list/create/workspace routes and typed client; add frontend regression cases and run full frontend/backend offline gates. |
 | 5. Acceptance and closeout | Run supplied SQL and real-browser acceptance, or explicitly authorize an agent run; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |

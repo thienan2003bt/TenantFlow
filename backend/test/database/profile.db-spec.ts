@@ -185,11 +185,20 @@ describe("Private profile reads and migration with isolated PostgreSQL", () => {
       database.dataSource.getRepository(User).update(fixture.user.id, { id: randomUUID() }),
     ).rejects.toMatchObject({ driverError: { code: "23503", constraint: "fk_user_profiles_user_id" } });
   });
-  it("reverts only the new profile table, preserves accounts/sessions and reapplies cleanly", async () => {
+  it("reverts through the profile migration, preserves accounts/sessions and reapplies cleanly", async () => {
     const fixture: SessionFixture = await database.createSessionFixture();
     await database.dataSource.getRepository(Profile).insert({ userId: fixture.user.id });
     try {
-      await database.dataSource.undoLastMigration();
+      const executed: { name: string }[] = await database.dataSource.query<{ name: string }[]>(
+        "SELECT name FROM migrations ORDER BY timestamp DESC, id DESC",
+      );
+      const target: number = executed.findIndex((migration) => migration.name === "AddUserProfile1798129539873");
+      if (target === -1) {
+        throw new Error("Expected applied profile migration was not found.");
+      }
+      for (let index: number = 0; index <= target; index += 1) {
+        await database.dataSource.undoLastMigration();
+      }
       const tables: { name: string | null }[] = await database.dataSource.query(
         "SELECT to_regclass('public.user_profiles')::text AS name",
       );

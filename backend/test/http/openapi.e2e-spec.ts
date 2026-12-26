@@ -25,6 +25,7 @@ const EXPECTED_SORTED_PATHS: string[] = [
   "/auth/register",
   "/health-check",
   "/profile",
+  "/tenants",
 ];
 
 describe("OpenAPI (AppModule, persistence/service stubbed)", () => {

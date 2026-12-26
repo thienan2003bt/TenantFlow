@@ -5,15 +5,15 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Tenant checkpoint 1 passes typecheck, lint, formatting, 706 unit tests, 233 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
-Its 68 new [parser/DTO regressions](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) cover canonical Unicode input and the actual application validation pipe; tenant routes, migration and SQL enforcement remain unverified.
+Tenant creation passes typecheck, lint, formatting, 743 unit tests, 251 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
+[Checkpoint 2](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) adds 37 unit/18 HTTP regressions beyond the 68 foundation cases; its 17 prepared PostgreSQL cases are unexecuted. Creation SQL, migration round-trip and live browser behavior remain unverified.
 The earlier identity baseline passed 638 unit/233 HTTP cases and the same offline tooling/build checks on 24 December 2026.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
 With explicit permission, the agent observed all 337 PostgreSQL tests passing across 25 suites on 24 December 2026.
-The verified PostgreSQL run applies/reverses all seven registered migrations. Verification rollback cases target named migrations and
+That earlier PostgreSQL run applies/reverses the seven then-registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
 Reset schema/confirmation PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
