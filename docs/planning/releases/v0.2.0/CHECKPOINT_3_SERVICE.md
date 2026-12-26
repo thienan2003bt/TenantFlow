@@ -1,7 +1,8 @@
 # Checkpoint 3 - Service and projections
 
-Companion to the [controller/helper guide](CHECKPOINT_3_BACKEND.md). This is developer implementation guidance;
-the following code has not been installed or verified as a completed feature.
+Companion to the [controller/helper guide](CHECKPOINT_3_BACKEND.md), retained as implementation guidance.
+The service is implemented and passes offline regressions; PostgreSQL isolation/lock-wait acceptance remains pending.
+The installed detail service method is getTenants; illustrative guide names do not override the current source.
 
 ## 1. List projection
 
@@ -137,7 +138,15 @@ private async withTenantRead<T>(
   try {
     return await this.dataSource.transaction("READ COMMITTED", async (manager: EntityManager): Promise<T> => {
       const { userId }: { userId: string; now: Date } = await this.lockCaller(manager, caller);
-      const result: T = await work(manager, userId);
+      let result: T;
+      try {
+        result = await work(manager, userId);
+      } catch (error: unknown) {
+        if (error instanceof NotFoundException) {
+          await this.lockCaller(manager, caller);
+        }
+        throw error;
+      }
       await this.lockCaller(manager, caller);
       return result;
     });
@@ -151,7 +160,7 @@ private async withTenantRead<T>(
 ```
 
 The second call reacquires locks already owned by this transaction; it samples database time after tenant/membership waits.
-It does not renew/revoke sessions or acquire another user's locks. Expiry equality still returns 401, and commit failure
+A safe not-found outcome also rechecks deadlines before returning 404. It does not renew/revoke sessions or acquire another user's locks. Expiry equality returns 401, and commit failure
 cannot publish protected data. Keep operational errors safe and preserve valid cookies via the controller boundary.
 
 ## 6. Evidence required

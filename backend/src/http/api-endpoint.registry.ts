@@ -11,6 +11,10 @@ export function findApiEndpointPolicy(path: string, method: string = "GET"): Api
   return (
     findAuthEndpointPolicy(normalized) ??
     Object.values(PROFILE_ENDPOINTS).find((policy) => policy.path === normalized && policy.method === requestMethod) ??
-    Object.values(TENANT_ENDPOINTS).find((policy) => policy.path === normalized && policy.method === requestMethod)
+    Object.values(TENANT_ENDPOINTS).find(
+      (policy) =>
+        policy.method === requestMethod &&
+        (policy.path === normalized || (policy.path === "/tenants/:tenantId" && /^\/tenants\/[^/]+$/.test(normalized))),
+    )
   );
 }

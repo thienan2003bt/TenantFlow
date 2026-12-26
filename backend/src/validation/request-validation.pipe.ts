@@ -22,7 +22,7 @@ export class RequestValidationPipe extends ValidationPipe {
   }
 
   override async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
-    if (metadata.type === "body" && this.toValidate(metadata)) {
+    if (["body", "query"].includes(metadata.type) === true && this.toValidate(metadata)) {
       if (value === null || typeof value !== "object" || Array.isArray(value)) {
         throw this.exceptionFactory([]);
       }

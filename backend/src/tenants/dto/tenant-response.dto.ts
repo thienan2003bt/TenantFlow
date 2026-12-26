@@ -56,3 +56,27 @@ export class CreateTenantResponse
   @ApiProperty({ type: TenantAccessResponse })
   data!: TenantAccessResponse;
 }
+
+export class TenantListResponseData {
+  @ApiProperty({ type: [TenantAccessResponse] })
+  items!: TenantAccessResponse[];
+
+  @ApiProperty({ type: String, format: "uuid", nullable: true })
+  nextCursor!: string | null;
+}
+
+export class ListTenantResponse
+  extends ApiResponseBase
+  implements ApiResponseEnvelope<TenantListResponseData, ApiCode.OK>
+{
+  @ApiProperty({ type: "integer", enum: [ApiCode.OK], example: ApiCode.OK })
+  declare code: ApiCode.OK;
+
+  @ApiProperty({ type: String, example: "OK" })
+  declare message: string;
+
+  @ApiProperty({ type: TenantListResponseData })
+  data!: TenantListResponseData;
+}
+
+export class GetTenantResponse extends CreateTenantResponse {}

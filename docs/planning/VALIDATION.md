@@ -5,8 +5,8 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-Tenant creation passes typecheck, lint, formatting, 743 unit tests, 251 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
-[Checkpoint 2](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) adds 37 unit/18 HTTP regressions beyond the 68 foundation cases; its 17 prepared PostgreSQL cases are unexecuted. Creation SQL, migration round-trip and live browser behavior remain unverified.
+Tenant creation and scoped reads pass typecheck, lint, formatting, 818 unit tests, 281 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
+[Checkpoint 3](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) adds 75 unit/30 HTTP regressions; 17 new read/race SQL cases and 17 creation cases are prepared but unexecuted. SQL isolation/locking, migration round-trip and live browser behavior remain unverified. Frontend checkpoint 4 is planned only.
 The earlier identity baseline passed 638 unit/233 HTTP cases and the same offline tooling/build checks on 24 December 2026.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.

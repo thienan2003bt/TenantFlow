@@ -60,12 +60,12 @@ Hosted CI, Docker image builds and release publication remain separate; producti
 The [release plan](releases/v0.2.0/README.md) sequences tenant creation, authorization, settings/lifecycle,
 invitations, membership administration and release acceptance within the existing version boundary.
 First work is [tenant creation and owner membership](releases/v0.2.0/TENANT_CREATION_PLAN.md): atomic creation,
-bounded caller-owned lists and protected detail reads. Creation and its forward migration are implemented and reviewed;
-the full offline gate passes 743 unit/251 HTTP cases. Seventeen tenant PostgreSQL cases are prepared but unexecuted;
-scoped GET operations and frontend remain pending.
+bounded caller-owned lists and protected detail reads. Creation, scoped GET operations and the forward migration are implemented
+and reviewed; the full offline gate passes 818 unit/281 HTTP cases. Thirty-four tenant PostgreSQL cases are prepared
+but unexecuted. Frontend implementation remains pending; its checkpoint plan is ready.
 
 The developer implements the backend in manageable checkpoints; the agent implements frontend, tests and docs.
-The next backend work is [checkpoint 3 scoped reads](releases/v0.2.0/CHECKPOINT_3_BACKEND.md), after checkpoint 2 SQL acceptance.
+The next implementation is agent-owned [checkpoint 4 frontend](releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md), after SQL acceptance.
 Database/browser acceptance remains developer-run unless explicitly authorized for an agent run.
 
 ## Delivery sequence

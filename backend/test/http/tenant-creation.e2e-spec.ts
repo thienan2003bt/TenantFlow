@@ -201,6 +201,6 @@ describe("POST tenants through AppModule with persistence/resolution doubles", (
         },
       },
     });
-    expect(document.paths["/tenants"].get).toBeUndefined();
+    expect(document.paths["/tenants"].get?.responses["200"]).toBeDefined();
   });
 });

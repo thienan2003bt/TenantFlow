@@ -275,10 +275,10 @@ PostgreSQL suites and real browser/Swagger acceptance remain manual. Compose rea
 not backend auth verification. CI configuration is not evidence of a successful hosted run; inspect Backend Checks after your push.
 See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
 
-## Tenant creation
+## Tenant API
 
-POST /tenants creates an organization and active owner membership for a verified account. The [feature contract](../docs/planning/releases/v0.2.0/TENANT_CREATION_PLAN.md) owns input, errors, quotas and response fields.
-Offline verification passes; the [prepared SQL suite](test/database/tenant-creation.db-spec.ts) requires the guarded npm.cmd run test:db run and cleanup confirmation. Scoped GET operations and frontend remain pending.
+POST /tenants creates an organization and active owner membership; GET /tenants lists caller-accessible organizations and GET /tenants/:tenantId reads one. All require a verified account. The [feature contract](../docs/planning/releases/v0.2.0/TENANT_CREATION_PLAN.md) owns fields, pagination, errors and quotas.
+Offline verification passes. Creation/read/race SQL suites require the guarded npm.cmd run test:db run and cleanup confirmation; PostgreSQL acceptance remains pending. [Frontend checkpoint 4](../docs/planning/releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md) is planned only.
 
 ## Code boundaries
 

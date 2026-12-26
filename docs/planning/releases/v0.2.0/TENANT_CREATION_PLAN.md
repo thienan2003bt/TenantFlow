@@ -3,9 +3,10 @@
 ## Scope and status
 
 First v0.2.0 feature; branch feat/tenant-creation, created from local dev.
-Status: checkpoint 2 creation is implemented and reviewed with passing offline verification; PostgreSQL acceptance is pending.
-POST /tenants and the registered, unapplied AddTenantCreation1798285316639 migration are ready for isolated verification.
-Checkpoint 3 scoped reads are the next developer-owned implementation; there are no tenant GET operations or frontend yet.
+Status: checkpoints 2–3 creation and scoped reads are implemented and reviewed with passing offline verification.
+POST and both GET operations are ready for isolated SQL verification; PostgreSQL acceptance remains pending.
+The registered AddTenantCreation1798285316639 migration is generated and unapplied.
+[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is planned only; no frontend feature implementation has started.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -83,15 +84,15 @@ Declare three method-aware policies: tenants:create (5 attempts/60 seconds), ten
 and tenants:read (30/60 seconds), per socket IP. Detail requests share one bucket across tenant IDs.
 Admitted auth/DTO failures count; earlier transport/CSRF/parser failures do not. Reuse RateLimitGuard.
 
-The registry now selects the literal POST creation policy; checkpoint 3 adds matching for the single-segment detail route,
+The registry selects literal creation/list policies and matches the single-segment detail route,
 not a blanket prefix match that assigns unrelated routes the wrong contract.
 Touch configure-http.ts, api-endpoint.registry.ts, safe error/OpenAPI helpers and configure-openapi.ts as needed.
 Use real DTO classes and additionalProperties: false; document POST's 201, list pagination and private projections.
 
 ## Services and helpers
 
-TenantsService owns createTenant, listTenants and getTenant workflows.
-tenants-input.ts owns pure input parsing; tenant-endpoint.ts owns route admission/documentation policy.
+TenantsService owns createTenant, listTenants and getTenants workflows; the detail controller method is getTenant.
+tenants-input.ts and tenant-list-input.ts own pure input parsing; tenant-endpoint.ts owns route admission/documentation policy.
 Use concise JSDoc, explicit variable types, braced multiline guards and .js relative imports.
 Reuse AuthModule exports; do not register another AuthService, SessionService or mail dispatcher.
 
@@ -144,15 +145,16 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 
 ## Checkpoints
 
-Checkpoint 1 is complete. Checkpoint 2 passes implementation review/offline checks; its SQL acceptance is pending.
-[Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) cover the next implementation. Checkpoints 3–5 remain pending.
+Checkpoint 1 is complete. Checkpoints 2–3 pass implementation review/offline checks; their SQL acceptance is pending.
+[Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) retain the implementation guide.
+[Checkpoint 4 frontend plan](CHECKPOINT_4_FRONTEND_PLAN.md) is ready; implementation and checkpoint 5 acceptance remain pending.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
 | 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. SQL constraints and migration behavior are unverified. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
 | 2. Atomic creation — offline verified; SQL pending | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass; 17 PostgreSQL cases are prepared but unexecuted. The full gate passes 743 unit/251 HTTP cases. Run npm.cmd run test:db from backend/ for isolated SQL evidence. |
-| 3. Scoped reads | Implement paginated GET list and GET detail, strict path/query parsing and membership-scoped authorization with dynamic endpoint policies. | Add list/detail isolation, unavailable/removed tenant, pagination, lock-wait and HTTP/OpenAPI cases; run offline checks and prepare developer SQL verification. Backend is ready for frontend integration. |
-| 4. Frontend integration | Answer backend contract issues or implement agreed missing behavior. No frontend/test authorship required. | Implement organization list/create/workspace routes and typed client; add frontend regression cases and run full frontend/backend offline gates. |
+| 3. Scoped reads — offline verified; SQL pending | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 new PostgreSQL read/race cases are prepared but unexecuted. Full gate: 818 unit/281 HTTP. Backend contract is ready for frontend planning; SQL acceptance remains pending. |
+| 4. Frontend integration — planned only | Run isolated SQL acceptance before implementation; answer any contract issues. No frontend/test authorship required. | Follow the [frontend plan](CHECKPOINT_4_FRONTEND_PLAN.md): typed client, list/create, protected workspace/switching, tests/docs. No frontend code has been implemented for this checkpoint. |
 | 5. Acceptance and closeout | Run supplied SQL and real-browser acceptance, or explicitly authorize an agent run; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |
 
 Checkpoint 1 is complete for its input/entity foundation; it is not a usable tenant feature.

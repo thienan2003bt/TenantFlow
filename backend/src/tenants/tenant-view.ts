@@ -39,3 +39,40 @@ export function mapTenantAccess(tenant: Tenant, membership: TenantMembership): T
     },
   };
 }
+
+export interface TenantListPage {
+  items: TenantAccess[];
+  nextCursor: string | null;
+}
+
+export interface TenantListRow {
+  tenantId: string;
+  name: string;
+  tenantStatus: TenantStatus;
+  ownerUserId: string;
+  createdAt: Date;
+  updatedAt: Date;
+  membershipId: string;
+  userId: string;
+  membershipStatus: TenantMembershipStatus;
+  joinedAt: Date;
+}
+
+/** Projects explicit database columns into the public tenant response. */
+export function mapTenantListRow(row: TenantListRow): TenantAccess {
+  return {
+    tenant: {
+      id: row.tenantId,
+      name: row.name,
+      status: row.tenantStatus,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    },
+    membership: {
+      id: row.membershipId,
+      status: row.membershipStatus,
+      isOwner: row.ownerUserId === row.userId,
+      joinedAt: row.joinedAt.toISOString(),
+    },
+  };
+}

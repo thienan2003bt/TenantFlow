@@ -1,9 +1,9 @@
 # Checkpoint 3 - Scoped tenant reads
 
-Status: developer instructions, not implemented. You own these backend changes; the agent adds tests and frontend later.
-First run the prepared checkpoint 2 database suite using npm.cmd run test:db from backend/ with Docker available.
-It targets only the guarded disposable PostgreSQL instance; verify the harness reports container/storage cleanup.
-Checkpoint 2 SQL acceptance remains pending until that run passes. Preserve retained databases and migration history.
+Status: implemented and reviewed; the missing detail controller route was repaired. The full backend offline gate passes
+818 unit/281 HTTP cases. The retained examples explain the implementation order; source files own exact names and signatures.
+Run npm.cmd run test:db from backend/ with Docker available for the 34 prepared tenant SQL cases and migration checks.
+SQL acceptance remains pending. Confirm disposable container/storage cleanup; preserve retained databases and migration history.
 
 Objective: GET /tenants returns a bounded caller-owned list; GET /tenants/:tenantId returns one accessible organization.
 Follow controller → service → helpers → database. All paths below are relative to backend/.
@@ -156,6 +156,18 @@ export class ListTenantsDto {
 
 Do not add IsOptional to limit: its object-level constraint must also validate an after-only query.
 
+In src/validation/request-validation.pipe.ts, extend the existing pre-transformation check to query DTOs:
+
+```typescript
+if ((metadata.type === "body" || metadata.type === "query") && this.toValidate(metadata)) {
+  // Keep the existing object-shape and reserved-key checks here.
+}
+```
+
+Keep the existing checks and super.transform call. This rejects reserved query keys before class-transformer can
+discard constructor/__proto__ or skip inherited methods. A preview using the real pipe reproduced the omission
+and verified reserved/unknown-key rejection plus valid empty, bounded and cursor-only queries after this correction.
+
 ## 4. Endpoint policies and matching
 
 In tenant-endpoint.ts, extend TenantOperation to "createTenant" | "listTenants" | "getTenant".
@@ -219,9 +231,8 @@ The same read bucket covers every tenant ID. Keep 403/2010 separate from CSRF 40
 ## 5. Database and handoff
 
 This checkpoint uses existing entities, foreign keys and indexes; no new migration is needed.
-Keep synchronize/migrationsRun false. The agent will add input/service/HTTP/PostgreSQL regressions after your implementation.
-Run npm.cmd run format, then npm.cmd run check from backend/. Update the old OpenAPI expected-path fixture
-to include /tenants/{tenantId}; its /tenants path now contains GET and POST.
-Check empty lists, canonical query bounds, caller isolation and 404 behavior after SQL verification is prepared.
-Frontend implementation is checkpoint 4, after these protected reads are ready.
-The proposed examples type-check against the current project using in-memory source files; runtime/SQL behavior is unverified.
+Keep synchronize/migrationsRun false. Input/service/HTTP regressions are added, and the OpenAPI/creation-only expectations
+are updated for both GET operations. The full npm.cmd run check gate passes, including 75 new unit and 30 new HTTP cases.
+The 17 new PostgreSQL read/race cases are prepared but unexecuted; offline doubles cannot establish real SQL isolation.
+Next is the agent-owned [frontend checkpoint plan](CHECKPOINT_4_FRONTEND_PLAN.md), with no frontend implementation yet.
+Run the isolated SQL acceptance before beginning that implementation; no additional migration is needed for these reads.

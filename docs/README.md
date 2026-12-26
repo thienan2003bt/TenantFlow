@@ -38,9 +38,11 @@ Choose a document by the question you need answered.
 
 - [v0.2.0 release plan](planning/releases/v0.2.0/README.md): delivery order and backend/frontend/test ownership.
 
-- [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): implemented POST, passing offline checks, pending SQL evidence and five checkpoints.
+- [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): implemented creation/scoped reads, passing offline checks, pending SQL evidence and five checkpoints.
 
-- [Backend checkpoint 3](planning/releases/v0.2.0/CHECKPOINT_3_BACKEND.md): next developer-owned scoped reads, with concrete controller/service/helper instructions.
+- [Backend checkpoint 3](planning/releases/v0.2.0/CHECKPOINT_3_BACKEND.md): implemented scoped reads and retained controller/service/helper guidance; SQL acceptance is pending.
+
+- [Frontend checkpoint 4](planning/releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md): agent-owned implementation plan; no frontend feature code started.
 
 - [Backend checkpoint 1](planning/releases/v0.2.0/CHECKPOINT_1_BACKEND.md): completed input/entity/module foundation, 68 regressions and verification limits.
 
