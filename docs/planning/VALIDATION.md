@@ -6,7 +6,7 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 ## Current evidence
 
 Tenant creation and scoped reads pass typecheck, lint, formatting, 818 unit tests, 281 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
-[Checkpoint 3](releases/v0.2.0/TENANT_CREATION_PLAN.md#checkpoints) adds 75 unit/30 HTTP regressions; 17 new read/race SQL cases and 17 creation cases are prepared but unexecuted. SQL isolation/locking, migration round-trip and live browser behavior remain unverified. Frontend checkpoint 4 is planned only.
+The developer reported 370/371 PostgreSQL cases passing and successful disposable cleanup; one duplicate-membership fixture failed timestamp ordering. Consistent timestamps now isolate its named uniqueness assertion; SQL rerun remains pending. [Checkpoint 4](releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md) passes 520 frontend cases/static/build checks; real tenant browser acceptance is pending under [checkpoint 5](releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md).
 The earlier identity baseline passed 638 unit/233 HTTP cases and the same offline tooling/build checks on 24 December 2026.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
@@ -150,11 +150,11 @@ Nine unit cases cover orchestration, affected counts, shared database time and f
 entry-point path, argument rejection, transaction/connection lifecycle, zero/success and safe initialization/cleanup/commit/teardown failures.
 The service is invoked by the manual CLI, not the HTTP application. No scheduler, retained-database cleanup or browser rerun was performed.
 
-## Frontend account UI
+## Frontend account and organization UI
 
-The Next.js 16.5/React 19.3 account app passes all 387 frontend Vitest cases across 21 suites,
+The Next.js 16.5/React 19.3 account/organization app passes all 520 frontend Vitest cases across 27 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build. Three palette cases verify light-only activation, reserved dark roles and key text contrast.
-Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
+Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account and both organization routes are dynamic
 and the standalone Docker entry point exists.
 A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;
 the updated Docker image build and hosted workflow have not been executed here.

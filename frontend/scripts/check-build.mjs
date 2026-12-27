@@ -14,6 +14,8 @@ const ROUTES = [
   "/auth/forgot-password",
   "/auth/reset-password",
   "/account",
+  "/organizations",
+  "/organizations/[tenantId]",
 ];
 
 for (const route of ROUTES) {
@@ -22,5 +24,5 @@ for (const route of ROUTES) {
 }
 assert.ok(existsSync(new URL("../public/robots.txt", import.meta.url)), "Missing CI smoke-check asset.");
 console.log(
-  "Compiled frontend smoke passed: public account routes, dynamic rendering and standalone Docker entry point.",
+  "Compiled frontend smoke passed: account/organization routes, dynamic rendering and standalone Docker entry point.",
 );

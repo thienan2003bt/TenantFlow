@@ -233,6 +233,6 @@ The same read bucket covers every tenant ID. Keep 403/2010 separate from CSRF 40
 This checkpoint uses existing entities, foreign keys and indexes; no new migration is needed.
 Keep synchronize/migrationsRun false. Input/service/HTTP regressions are added, and the OpenAPI/creation-only expectations
 are updated for both GET operations. The full npm.cmd run check gate passes, including 75 new unit and 30 new HTTP cases.
-The 17 new PostgreSQL read/race cases are prepared but unexecuted; offline doubles cannot establish real SQL isolation.
-Next is the agent-owned [frontend checkpoint plan](CHECKPOINT_4_FRONTEND_PLAN.md), with no frontend implementation yet.
-Run the isolated SQL acceptance before beginning that implementation; no additional migration is needed for these reads.
+The developer reported 370/371 SQL cases passing overall and cleanup; one creation fixture was repaired, awaiting rerun.
+The [organization frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and passes offline checks.
+Next is [checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md); no additional migration is needed for these reads.

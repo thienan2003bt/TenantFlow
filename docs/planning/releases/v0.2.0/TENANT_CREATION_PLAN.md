@@ -5,8 +5,9 @@
 First v0.2.0 feature; branch feat/tenant-creation, created from local dev.
 Status: checkpoints 2–3 creation and scoped reads are implemented and reviewed with passing offline verification.
 POST and both GET operations are ready for isolated SQL verification; PostgreSQL acceptance remains pending.
-The registered AddTenantCreation1798285316639 migration is generated and unapplied.
-[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is planned only; no frontend feature implementation has started.
+The registered AddTenantCreation1798285316639 migration is generated; retained-database application is developer-owned.
+[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and verified offline; live acceptance is pending.
+The developer reported 370/371 SQL cases passing with successful cleanup; one invalid fixture was repaired, awaiting rerun.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -147,15 +148,16 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 
 Checkpoint 1 is complete. Checkpoints 2–3 pass implementation review/offline checks; their SQL acceptance is pending.
 [Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) retain the implementation guide.
-[Checkpoint 4 frontend plan](CHECKPOINT_4_FRONTEND_PLAN.md) is ready; implementation and checkpoint 5 acceptance remain pending.
+[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and verified offline.
+[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) covers the SQL rerun and developer browser verification.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
-| 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. SQL constraints and migration behavior are unverified. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
-| 2. Atomic creation — offline verified; SQL pending | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass; 17 PostgreSQL cases are prepared but unexecuted. The full gate passes 743 unit/251 HTTP cases. Run npm.cmd run test:db from backend/ for isolated SQL evidence. |
-| 3. Scoped reads — offline verified; SQL pending | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 new PostgreSQL read/race cases are prepared but unexecuted. Full gate: 818 unit/281 HTTP. Backend contract is ready for frontend planning; SQL acceptance remains pending. |
-| 4. Frontend integration — planned only | Run isolated SQL acceptance before implementation; answer any contract issues. No frontend/test authorship required. | Follow the [frontend plan](CHECKPOINT_4_FRONTEND_PLAN.md): typed client, list/create, protected workspace/switching, tests/docs. No frontend code has been implemented for this checkpoint. |
-| 5. Acceptance and closeout | Run supplied SQL and real-browser acceptance, or explicitly authorize an agent run; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |
+| 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. Current SQL acceptance is summarized above. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
+| 2. Atomic creation — offline verified; SQL pending | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass. The latest developer SQL run failed one creation fixture; consistent timestamps now isolate its uniqueness assertion, awaiting rerun. The checkpoint 2 offline gate passed 743 unit/251 HTTP cases. Run npm.cmd run test:db from backend/ for isolated SQL evidence. |
+| 3. Scoped reads — offline verified; SQL pending | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 read/race cases are included in the SQL harness; the developer reported 370/371 cases passing overall, with one creation fixture repaired pending rerun. Full offline gate: 818 unit/281 HTTP. |
+| 4. Frontend integration — offline verified | Report SQL/browser acceptance and answer contract issues; no frontend/test authorship required. | Typed tenant client, organization list/create, protected workspace, account navigation and responsive UI are implemented. Full frontend gate passes 520 tests, including 133 new cases, plus static/build/route checks. |
+| 5. Acceptance and closeout — pending | Follow the [acceptance handoff](CHECKPOINT_5_ACCEPTANCE.md): rerun SQL and exercise real browser/API flows; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |
 
 Checkpoint 1 is complete for its input/entity foundation; it is not a usable tenant feature.
 The [coverage summary](../../VALIDATION.md#current-evidence) owns observed checks and their limits.
@@ -164,8 +166,8 @@ No checkpoint requires TDD. Tests follow implemented behavior and expose concret
 
 ## Agent-owned frontend
 
-Add /organizations for paginated accessible organizations and an explicit Create organization form.
-Link it from /account; show a verification action for pending users while keeping account recovery usable.
+The frontend provides /organizations for paginated accessible organizations and an explicit Create organization form.
+It is linked from /account; show a verification action for pending users while keeping account recovery usable.
 Create opens /organizations/[tenantId] after a committed 201. This workspace shows only the selected tenant
 and caller membership; it must resolve the tenant through the protected detail API.
 

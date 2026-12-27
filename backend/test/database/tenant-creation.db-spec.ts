@@ -173,9 +173,13 @@ describe("Tenant creation with ownership-checked disposable PostgreSQL", () => {
         id: randomUUID(),
         tenantId: access.tenant.id,
         userId: fixture.user.id,
+        createdAt: new Date(access.membership.joinedAt),
+        updatedAt: new Date(access.membership.joinedAt),
         joinedAt: new Date(access.membership.joinedAt),
       }),
-    ).rejects.toMatchObject({ driverError: { code: "23505" } });
+    ).rejects.toMatchObject({
+      driverError: { code: "23505", constraint: "uq_tenant_memberships_tenant_user" },
+    });
     await expect(
       database.dataSource.getRepository(Tenant).update(access.tenant.id, { ownerUserId: randomUUID() }),
     ).rejects.toMatchObject({

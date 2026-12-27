@@ -23,6 +23,7 @@ describe("Account view restores only server-verified Nest identity", () => {
     );
     render(<Page apiOrigin={apiOrigin} />);
     expect(await screen.findByText(pendingUser.email)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Your organizations" })).toHaveAttribute("href", "/organizations");
     expect(fetcher.mock.calls[0][0]).toBe(`${apiOrigin}/auth/me`);
     expect(fetcher.mock.calls[0][1]).toMatchObject({ method: "GET", credentials: "include" });
     expect(Storage.prototype.getItem).not.toHaveBeenCalled();

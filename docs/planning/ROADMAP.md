@@ -61,11 +61,12 @@ The [release plan](releases/v0.2.0/README.md) sequences tenant creation, authori
 invitations, membership administration and release acceptance within the existing version boundary.
 First work is [tenant creation and owner membership](releases/v0.2.0/TENANT_CREATION_PLAN.md): atomic creation,
 bounded caller-owned lists and protected detail reads. Creation, scoped GET operations and the forward migration are implemented
-and reviewed; the full offline gate passes 818 unit/281 HTTP cases. Thirty-four tenant PostgreSQL cases are prepared
-but unexecuted. Frontend implementation remains pending; its checkpoint plan is ready.
+and reviewed; the full backend offline gate passes 818 unit/281 HTTP cases. Organization list/create/workspace UI is
+implemented; all 520 frontend tests and production build pass. The developer reported 370/371 SQL cases passing
+with cleanup; one invalid creation fixture is repaired, awaiting rerun. Live tenant browser acceptance remains pending.
 
 The developer implements the backend in manageable checkpoints; the agent implements frontend, tests and docs.
-The next implementation is agent-owned [checkpoint 4 frontend](releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md), after SQL acceptance.
+Next is developer-run [checkpoint 5 acceptance](releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md), then final review and closeout.
 Database/browser acceptance remains developer-run unless explicitly authorized for an agent run.
 
 ## Delivery sequence
