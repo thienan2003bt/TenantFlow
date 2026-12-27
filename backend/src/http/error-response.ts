@@ -27,6 +27,12 @@ export const AUTH_REQUIRED_RESPONSE: ErrorDefinition = {
   description: "Missing or invalid session.",
 };
 
+export const TENANT_ACCESS_DENIED_RESPONSE: ErrorDefinition = {
+  code: ApiCode.FORBIDDEN,
+  message: "Verify your email before using organizations.",
+  description: "The session is valid, but the account is not eligible for tenant operations.",
+};
+
 export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 500 | 503;
 
 export const ERROR_RESPONSES: Record<ErrorStatus, ErrorDefinition> = {

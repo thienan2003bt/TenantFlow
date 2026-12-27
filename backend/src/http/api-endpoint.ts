@@ -12,6 +12,7 @@ export interface ApiEndpointPolicy {
   cookie: "issue" | "clear" | "none";
   response?: Type<unknown>;
   unauthorizedResponse?: ErrorDefinition;
+  additionalForbiddenResponse?: ErrorDefinition;
   invalidInputMessage: string;
   rateLimitMessage: string;
   rateLimit?: RateLimitOptions;

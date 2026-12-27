@@ -1,4 +1,3 @@
-import { UserStatus } from "@enums/user-status.enum.ts";
 import { BadRequestException, Inject, Injectable, Logger } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { randomUUID } from "node:crypto";
@@ -8,6 +7,7 @@ import { isPersistenceUnavailable } from "../database/is-persistence-unavailable
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { getLatestDate } from "../utils/date.utils.js";
 import { createSha256Digest } from "../utils/hash.utils.js";
+import { isUserAccessable } from "../utils/user-status.js";
 import { AuthWorkDispatcherService } from "./auth-work-dispatcher.service.js";
 import { parseAuthEmail, parseAuthPassword, ParsedAuthEmail } from "./dto/auth-input.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
@@ -71,11 +71,7 @@ export class PasswordResetService {
             where: { id: candidate.userId },
             lock: { mode: "pessimistic_write" },
           });
-          if (
-            user === null ||
-            user.deletedAt !== null ||
-            [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(user.status) === false
-          ) {
+          if (user === null || user.deletedAt !== null || isUserAccessable(user.status) === false) {
             throw new BadRequestException();
           }
 
@@ -189,7 +185,7 @@ export class PasswordResetService {
             user === null ||
             user.emailCanonical !== emailCanonical ||
             user.deletedAt !== null ||
-            [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(user.status) === false
+            isUserAccessable(user.status) === false
           ) {
             return null;
           }

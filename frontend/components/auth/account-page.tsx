@@ -155,6 +155,11 @@ export default function AccountPage({ apiOrigin }: PageProps) {
           {user !== null ? (
             <>
               <UserDetails user={user} />
+              <p>
+                <Link className="button secondary" href="/organizations" prefetch={false}>
+                  Your organizations
+                </Link>
+              </p>
 
               {!user.emailVerified && (
                 <p className="notice">

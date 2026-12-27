@@ -1,4 +1,3 @@
-import { UserStatus } from "@enums/user-status.enum.ts";
 import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { InjectDataSource } from "@nestjs/typeorm";
 import { DataSource, type EntityManager, type UpdateResult } from "typeorm";
@@ -9,6 +8,8 @@ import { getDatabaseTimestamp } from "../database/database-time.js";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { getLatestDate } from "../utils/date.utils.js";
+import { isSessionEligible } from "../utils/session-eligibility.js";
+import { isUserAccessable } from "../utils/user-status.js";
 import { Profile } from "./entities/profile.entity.js";
 import { MAX_PROFILE_REVISION, parseProfileUpdate, type ProfileUpdateInput } from "./profile-input.js";
 
@@ -138,25 +139,14 @@ export class ProfileService {
     const user: User | null = await manager
       .getRepository(User)
       .findOne({ where: { id: caller.user.id }, lock: { mode: "pessimistic_write" } });
-    if (
-      user === null ||
-      user.deletedAt !== null ||
-      ![UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(user.status)
-    ) {
+    if (user === null || user.deletedAt !== null || isUserAccessable(user.status) === false) {
       throw new UnauthorizedException();
     }
     const session: Session | null = await manager
       .getRepository(Session)
       .findOne({ where: { id: caller.sessionId, userId: user.id }, lock: { mode: "pessimistic_write" } });
     const now: Date = await getDatabaseTimestamp(manager);
-    const nowMs: number = now.getTime();
-    if (
-      session === null ||
-      session.revokedAt !== null ||
-      nowMs < session.createdAt.getTime() ||
-      nowMs >= session.idleExpiresAt.getTime() ||
-      nowMs >= session.absoluteExpiresAt.getTime()
-    ) {
+    if (isSessionEligible(session, now) === false) {
       throw new UnauthorizedException();
     }
 

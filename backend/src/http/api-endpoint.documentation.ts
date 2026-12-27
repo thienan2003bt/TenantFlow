@@ -83,6 +83,28 @@ export function buildApiErrorDocumentation(policy: ApiEndpointPolicy, status: Er
     status === 429 && policy.rateLimit !== undefined
       ? `${policy.rateLimit.limit} admitted requests per socket IP per ${policy.rateLimit.windowMs / 1000} seconds; DTO-invalid requests also count.`
       : definition.description;
+
+  const additional: ErrorDefinition | undefined = policy.additionalForbiddenResponse;
+
+  if (status === 403 && additional !== undefined) {
+    return ApiResponse({
+      status,
+      type: ErrorResponse,
+      description: `${definition.description} ${additional.description}`,
+      examples: {
+        csrfRejected: {
+          summary: definition.description,
+          value: createFailureResponse(definition.code, definition.message),
+        },
+        accessDenied: {
+          summary: additional.description,
+          value: createFailureResponse(additional.code, additional.message),
+        },
+      },
+      headers: NO_STORE_HEADERS,
+    });
+  }
+
   return ApiResponse({
     status,
     type: ErrorResponse,

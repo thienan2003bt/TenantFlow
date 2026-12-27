@@ -1,14 +1,20 @@
 import { Catch, HttpException, HttpStatus, type ArgumentsHost, type ExceptionFilter } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { findApiEndpointPolicy } from "./api-endpoint.registry.js";
-import { getApiErrorDefinition } from "./api-endpoint.documentation.js";
-import type { ApiEndpointPolicy } from "./api-endpoint.js";
 import { AuthInputError } from "../errors/auth-input.error.js";
 import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { RateLimitError } from "../errors/rate-limit.error.js";
+import { TenantAccessDeniedError } from "../errors/tenant-access-denied.error.js";
+import { getApiErrorDefinition } from "./api-endpoint.documentation.js";
+import type { ApiEndpointPolicy } from "./api-endpoint.js";
+import { findApiEndpointPolicy } from "./api-endpoint.registry.js";
 import { createFailureResponse, type ApiMeta } from "./api-response.js";
-import { type ErrorDefinition, type ErrorResponse, type ErrorStatus } from "./error-response.js";
+import {
+  TENANT_ACCESS_DENIED_RESPONSE,
+  type ErrorDefinition,
+  type ErrorResponse,
+  type ErrorStatus,
+} from "./error-response.js";
 
 @Catch()
 export class RequestExceptionFilter implements ExceptionFilter {
@@ -59,7 +65,11 @@ export class RequestExceptionFilter implements ExceptionFilter {
         }
         break;
     }
-    const definition: ErrorDefinition = getApiErrorDefinition(endpoint, statusCode);
+    const definition: ErrorDefinition =
+      error instanceof TenantAccessDeniedError
+        ? TENANT_ACCESS_DENIED_RESPONSE
+        : getApiErrorDefinition(endpoint, statusCode);
+
     const message: string =
       statusCode === 400
         ? (endpoint?.invalidInputMessage ?? definition.message)

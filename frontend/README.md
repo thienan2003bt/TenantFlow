@@ -1,6 +1,6 @@
 # TenantFlow frontend
 
-A small application-owned account UI using Next.js 16.5 App Router, React 19.3, TypeScript 6.0 and Tailwind CSS 4.3.
+An application-owned account and organization UI using Next.js 16.5 App Router, React 19.3, TypeScript 6.0 and Tailwind CSS 4.3.
 Node.js 24 and npm are required. TypeScript and ESLint are pinned to versions supported by the current Next lint-plugin peer ranges.
 Nest owns accounts, credentials, verification, password reset/change and opaque HttpOnly sessions. No external auth provider is required.
 
@@ -62,7 +62,9 @@ Desktop rendering/focus and Chrome iPhone SE shell reflow were observed during [
 | /auth/verify-email | Captures/scrubs initial and replacement fragment proof; confirms only after a click; supports authenticated resend and safe errors. |
 | /auth/forgot-password | Requests reset instructions using email only; always shows generic acceptance for a successful request. |
 | /auth/reset-password | Captures/scrubs fragment proof; requires matching new passwords and an explicit submission; success requires fresh login. |
-| /account | Restores identity through GET /auth/me; edits the private profile and supports current-session logout, sign out everywhere and authenticated password change. |
+| /account | Restores identity through GET /auth/me; edits the private profile and supports current-session logout, sign out everywhere, password change and organization navigation. |
+| /organizations | Lists accessible organizations with cursor pagination and an explicit create form; pending accounts get a verification path. |
+| /organizations/[tenantId] | Resolves one protected organization and caller membership; switching uses URL navigation through the organization list. |
 
 Registration accepts the backend's password policy: 8–128 Unicode code points with uppercase/lowercase ASCII, a digit and a symbol.
 The frontend preserves passwords exactly; backend validation and blocklist checks remain authoritative.
@@ -77,7 +79,21 @@ Proof is kept only in component memory; refreshing a scrubbed link requires reop
 Opening a replacement fragment in the mounted reset page clears old inputs and cancels its previous request before explicit resubmission.
 No session credentials, passwords or proof are written to browser storage.
 Client navigation and account displays are UX; backend guards and database state enforce access.
-Tenant dashboards and team creation are not implemented in this minimal account app.
+Organization creation and a minimal protected workspace are implemented; settings, invitations and membership administration remain later release features.
+
+## Organizations
+
+Open /organizations from the account page. Active verified accounts can create an organization, list their memberships and open a workspace.
+The UI uses the existing Nest API and HttpOnly cookie; selection stays in the URL and never becomes an authorization claim.
+Refresh restarts the bounded list; Load more follows UUID order. Duplicate names are allowed and distinguished by IDs.
+All names render as plain text. Names accept 1–100 Unicode code points after trimming, with forbidden controls rejected before trimming.
+
+Creation navigates only after a validated 201. A receipt remains available if navigation fails.
+An uncertain POST preserves the draft and pauses resubmission; Check organizations reloads the first page before a deliberate new attempt.
+An empty first page or a duplicate name cannot prove whether an earlier attempt committed. There are no automatic retries.
+Changing workspace IDs clears old content immediately and aborts old requests; 401 removes tenant state and offers sign-in.
+Verification-required 403 preserves authentication; missing/foreign/inactive access shares one unavailable view.
+Fourteen focused headless Playwright cases now pass against real Nest/PostgreSQL and the production frontend, including cookies, tenant isolation and a lost response after a real commit. The SQL gate passed as developer-reported; [checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) owns the evidence and limits.
 
 ## Basic profile editor
 
@@ -126,10 +142,10 @@ Next App Router page -> client form -> typed Nest API client
   -> safe response -> local UI state
 ~~~
 
-app/ holds server route wrappers, metadata and layout. components/auth/ holds interactive screens and form primitives.
+app/ holds server route wrappers, metadata and layout. components/auth/ and components/tenants/ hold interactive screens and forms.
 lib/auth/ holds the API client, proof capture, safe outcome messages and request/cancellation/cooldown handling.
-Only /account automatically reads the current session; confirmation and resend require explicit user actions.
-The server-rendered pages are dynamic; auth/account responses use no-store and no-referrer behavior.
+Account and organization pages read the current session; lib/tenants/ owns typed tenant traffic and independent request streams. Confirmation and resend require explicit user actions.
+The server-rendered pages are dynamic; auth/account/organization responses declare no-store and no-referrer behavior.
 
 ## Checks
 
@@ -140,12 +156,33 @@ npm.cmd run test:auth-client
 ~~~
 
 check runs Next route type generation, TypeScript, ESLint, formatting, Vitest, a production build and compiled-route smoke checks.
-Tests use DOM/fetch doubles. The build smoke verifies dynamic account routes and the standalone Docker entry point.
+Tests use DOM/fetch doubles. The build smoke verifies dynamic account/organization routes and the standalone Docker entry point.
 Frontend text files use LF through .gitattributes, matching Prettier and preventing Windows checkout formatting failures.
 Actual browser cookies, CSRF/CORS, response headers and email-button delivery need integrated acceptance against a running backend.
 Current observed evidence and limits belong in the [coverage summary](../docs/planning/VALIDATION.md).
 
-The tests cover the implemented account flows and remain the regression boundary.
+Vitest covers account/organization logic and DOM behavior. Playwright adds real Chromium desktop/mobile-viewport, cookie and browser/API isolation evidence; other browser engines, physical devices and email delivery are outside this tenant suite.
+
+## Headless browser acceptance
+
+From frontend/, install the pinned browser once, then run the explicit acceptance command:
+
+~~~powershell
+npx.cmd playwright install chromium
+npm.cmd run test:browser
+~~~
+
+This requires backend/frontend dependencies, Docker Desktop, postgres:17 and free localhost ports 3000/14400.
+The wrapper builds Nest/Next, runs all registered migrations on a labelled disposable PostgreSQL target, seeds fixture actors
+and starts dedicated servers. Each case owns fresh actors/data through Playwright fixtures and small page objects.
+Playwright uses its own headless Chromium contexts and never controls your Chrome window.
+The suite keeps production guards, real cookies/CORS and SQL writes; its lost-response case intentionally interrupts transport.
+The wrapper stops owned processes and removes its verified container/tmpfs storage on success or failure.
+It rejects occupied ports and never reuses a retained API/database. Failure logs, screenshots and traces stay ignored under test-results/.
+Direct playwright test invocation requires the owned wrapper environment. Routine npm.cmd run check remains offline.
+Use npm.cmd run test:browser -- --list for offline discovery, -- organizations/isolation.spec.ts for one spec, or -- --grep @network for controlled network recovery.
+The [suite organization guide](e2e/README.md) explains the behavior folders, test fixtures and page objects.
+Agent-run acceptance requires explicit permission for that run; the [acceptance record](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) contains scenarios and limitations.
 
 ## Production and Docker
 

@@ -5,14 +5,15 @@ Commands and browser instructions live in the [backend guide](../../backend/READ
 
 ## Current evidence
 
-On 24 December 2026 the agent observed passing typecheck, lint, formatting, 638 unit tests, 233 HTTP checks,
-seven hook checks, 39 tooling checks, Nest build and compiled blocklist/email-template asset smoke checks.
+Tenant creation and scoped reads pass typecheck, lint, formatting, 818 unit tests, 281 HTTP checks, seven hook checks, 39 tooling checks, Nest build and compiled asset smoke checks.
+The developer reported the 371-case PostgreSQL gate passing after the fixture correction. The agent observed 14 focused headless Playwright tenant cases pass against real Nest/PostgreSQL/production Next, including browser isolation, cookies, mobile reflow and interrupted delivery after a real commit; owned services/container/storage cleanup was confirmed. Frontend static/build checks and all 545 Vitest cases pass. [Checkpoint 5](releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) records boundaries; retained-database application and hosted deployment remain unverified.
+The earlier identity baseline passed 638 unit/233 HTTP cases and the same offline tooling/build checks on 24 December 2026.
 The email-verification registration-delivery cases cover post-commit ordering, awaited completion, duplicate suppression,
 account-creation failures, generic acceptance after known verification failures, safe warnings and unexpected-error mapping.
 HTTP cases run the assembled AppModule with persistence/issuance doubles.
 
 With explicit permission, the agent observed all 337 PostgreSQL tests passing across 25 suites on 24 December 2026.
-The verified PostgreSQL run applies/reverses all seven registered migrations. Verification rollback cases target named migrations and
+That earlier PostgreSQL run applies/reverses the seven then-registered migrations. Verification rollback cases target named migrations and
 assert actual constraint removal. Reset-specific schema and confirmation acceptance now also pass.
 
 Reset schema/confirmation PostgreSQL cases cover digest-only storage, constraints, exact expiry, account/email checks, replay, sibling
@@ -149,11 +150,11 @@ Nine unit cases cover orchestration, affected counts, shared database time and f
 entry-point path, argument rejection, transaction/connection lifecycle, zero/success and safe initialization/cleanup/commit/teardown failures.
 The service is invoked by the manual CLI, not the HTTP application. No scheduler, retained-database cleanup or browser rerun was performed.
 
-## Frontend account UI
+## Frontend account and organization UI
 
-The Next.js 16.5/React 19.3 account app passes all 387 frontend Vitest cases across 21 suites,
+The Next.js 16.5/React 19.3 account/organization app passes all 545 frontend Vitest cases across 28 suites,
 route type generation, TypeScript, Next ESLint, formatting and its optimized Turbopack production build. Three palette cases verify light-only activation, reserved dark roles and key text contrast.
-Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account routes are dynamic
+Compiled smoke checks verify register/login/verification/forgot-password/reset-password/account and both organization routes are dynamic
 and the standalone Docker entry point exists.
 A clean lockfile-only npm ci passed in an isolated directory. Docker Compose configuration validation passed;
 the updated Docker image build and hosted workflow have not been executed here.
@@ -167,8 +168,8 @@ Replacement-fragment cases cover same-page capture/scrubbing, form reset, old-re
 StrictMode, malformed/unreplaceable fragments, queued event ordering and listener teardown without automatic submission.
 Existing coverage retains session restoration, logout failure preservation and provider-removal boundary checks.
 
-DOM/fetch doubles and configuration inspection do not establish live routing/headers, cookie enforcement, CORS/CSRF
-or the real email-button/browser/API/mailbox lifecycle. The developer reported checkpoint 4c acceptance passed, including
+DOM/fetch doubles alone do not establish real cookie/header behavior. Fourteen tenant Playwright cases now cover Chromium
+with real Nest/PostgreSQL, isolated contexts and production Next; this does not extend to the email-button/API/mailbox lifecycle. The developer reported checkpoint 4c acceptance passed, including
 verification, old-session denial, fresh login, resend and logout. This report is distinct from agent-observed automated evidence.
 On 12 December 2026 the developer reported the reset screens working through Mailpit, password replacement and fresh login.
 This establishes the reported core local flow; separate live replay/expiry, prior-session and pending-account checks were not reported.

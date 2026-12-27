@@ -81,6 +81,11 @@ Multi-tenant architecture.
 
 - [ ] Multiple tenants operate independently
 
+The [v0.2.0 delivery plan](../v0.2.0/README.md) breaks this scope into feature-sized changes.
+Begin with [tenant creation and owner membership](../v0.2.0/TENANT_CREATION_PLAN.md);
+the [first backend checkpoint](../v0.2.0/CHECKPOINT_1_BACKEND.md) is ready for developer implementation.
+These are plans, not evidence that a v0.2.0 deliverable is implemented.
+
 ---
 
 # Version 0.3.0 - Customer Management

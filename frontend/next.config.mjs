@@ -13,6 +13,14 @@ const nextConfig = {
         ],
       },
       {
+        source: "/organizations/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
         source: "/account",
         headers: [
           { key: "Cache-Control", value: "no-store" },

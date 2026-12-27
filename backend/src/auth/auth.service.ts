@@ -5,22 +5,24 @@ import { randomUUID, type UUID } from "node:crypto";
 import { DataSource, type EntityManager, QueryFailedError, UpdateResult } from "typeorm";
 import { getDatabaseTimestamp } from "../database/database-time.js";
 import { isPersistenceUnavailable } from "../database/is-persistence-unavailable.js";
+import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
 import { PersistenceUnavailableError } from "../errors/persistence-unavailable.error.js";
 import { getLatestDate } from "../utils/date.utils.js";
 import { createSha256Digest } from "../utils/hash.utils.js";
+import { isUserAccessable } from "../utils/user-status.js";
 import { mapAuthUser } from "./auth-user.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import { isEmailVerificationToken } from "./email-verification-token.js";
+import { EmailVerificationService } from "./email-verification.service.js";
 import { EmailVerificationToken } from "./entities/email-verification-token.entity.js";
-import { Session } from "./entities/session.entity.js";
 import { PasswordCredential } from "./entities/password-credential.entity.js";
+import { Session } from "./entities/session.entity.js";
 import { User } from "./entities/user.entity.js";
 import { PasswordBlocklistService } from "./password/password-blocklist.service.js";
 import { PasswordService } from "./password/password.service.js";
 import { type AuthenticatedCaller, type IssuedSession, ResolvedSession, SessionService } from "./session.service.js";
-import { EmailVerificationService } from "./email-verification.service.js";
-import { MailDeliveryUnavailableError } from "../errors/mail-delivery-unavailable.error.js";
+import { isSessionEligible } from "../utils/session-eligibility.js";
 
 export interface AuthUser {
   id: string;
@@ -122,7 +124,7 @@ export class AuthService {
       foundUser === null ||
       credential === null ||
       isPasswordValid === false ||
-      [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(foundUser.status) === false
+      isUserAccessable(foundUser.status) === false
     ) {
       throw new UnauthorizedException("Invalid email or password.");
     }
@@ -144,7 +146,7 @@ export class AuthService {
         if (
           currentUser === null ||
           currentUser.emailCanonical !== emailCanonical ||
-          [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(currentUser.status) === false
+          isUserAccessable(currentUser.status) === false
         ) {
           throw new UnauthorizedException("Invalid email or password.");
         }
@@ -219,11 +221,7 @@ export class AuthService {
           where: { id: caller.user.id },
           lock: { mode: "pessimistic_write" },
         });
-        if (
-          user === null ||
-          user.deletedAt !== null ||
-          [UserStatus.ACTIVE, UserStatus.PENDING_VERIFICATION].includes(user.status) === false
-        ) {
+        if (user === null || user.deletedAt !== null || isUserAccessable(user.status) === false) {
           throw new UnauthorizedException();
         }
 
@@ -232,14 +230,7 @@ export class AuthService {
           lock: { mode: "pessimistic_write" },
         });
         const now: Date = await getDatabaseTimestamp(manager);
-        const nowMs: number = now.getTime();
-        if (
-          session === null ||
-          session.revokedAt !== null ||
-          nowMs < session.createdAt.getTime() ||
-          nowMs >= session.idleExpiresAt.getTime() ||
-          nowMs >= session.absoluteExpiresAt.getTime()
-        ) {
+        if (isSessionEligible(session, now) === false) {
           throw new UnauthorizedException();
         }
 

@@ -7,6 +7,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { ValidationModule } from "./validation/validation.module.js";
 import { ProfileModule } from "./profile/profile.module.js";
+import { TenantsModule } from "./tenants/tenants.module.js";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { ProfileModule } from "./profile/profile.module.js";
     DatabaseModule,
     AuthModule,
     ProfileModule,
+    TenantsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
