@@ -72,6 +72,8 @@ Database suites and real browser/Swagger acceptance are developer-run by default
 
 If an agent-run database/browser check is necessary, ask permission first and name the command, target, purpose and expected cost. Otherwise leave it as a clearly labeled manual check and continue useful offline work. Record developer-reported results separately from agent-observed evidence. Do not rerun acceptance merely to refresh a report.
 
+When frontend browser acceptance is authorized, prefer npm.cmd run test:browser from frontend/ with its headless Playwright and owned disposable services. Do not manipulate the developer's existing Chrome/profile unless explicitly requested. See [checkpoint 5](docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md).
+
 Routine backend CI uses npm run check without database/browser acceptance. Workflow edits do not authorize the agent to trigger external runs.
 
 ## Documentation

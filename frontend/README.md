@@ -93,7 +93,7 @@ An uncertain POST preserves the draft and pauses resubmission; Check organizatio
 An empty first page or a duplicate name cannot prove whether an earlier attempt committed. There are no automatic retries.
 Changing workspace IDs clears old content immediately and aborts old requests; 401 removes tenant state and offers sign-in.
 Verification-required 403 preserves authentication; missing/foreign/inactive access shares one unavailable view.
-The agent observed DOM/fetch checks and production build only; follow [checkpoint 5 acceptance](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) for SQL/browser evidence.
+Seven headless Playwright cases now pass against real Nest/PostgreSQL and the production frontend, including cookies, tenant isolation and a lost response after a real commit. The SQL gate passed as developer-reported; [checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) owns the evidence and limits.
 
 ## Basic profile editor
 
@@ -161,7 +161,25 @@ Frontend text files use LF through .gitattributes, matching Prettier and prevent
 Actual browser cookies, CSRF/CORS, response headers and email-button delivery need integrated acceptance against a running backend.
 Current observed evidence and limits belong in the [coverage summary](../docs/planning/VALIDATION.md).
 
-The tests cover implemented account/organization flows; actual mobile layout, cookies and browser/API isolation still need live acceptance.
+Vitest covers account/organization logic and DOM behavior. Playwright adds real Chromium desktop/mobile-viewport, cookie and browser/API isolation evidence; other browser engines, physical devices and email delivery are outside this tenant suite.
+
+## Headless browser acceptance
+
+From frontend/, install the pinned browser once, then run the explicit acceptance command:
+
+~~~powershell
+npx.cmd playwright install chromium
+npm.cmd run test:browser
+~~~
+
+This requires backend/frontend dependencies, Docker Desktop, postgres:17 and free localhost ports 3000/14400.
+The wrapper builds Nest/Next, runs all registered migrations on a labelled disposable PostgreSQL target, seeds fixture actors
+and starts dedicated servers. Playwright uses its own headless Chromium contexts and never controls your Chrome window.
+The suite keeps production guards, real cookies/CORS and SQL writes; its lost-response case intentionally interrupts transport.
+The wrapper stops owned processes and removes its verified container/tmpfs storage on success or failure.
+It rejects occupied ports and never reuses a retained API/database. Failure logs, screenshots and traces stay ignored under test-results/.
+Direct playwright test invocation requires the owned wrapper environment. Routine npm.cmd run check remains offline.
+Agent-run acceptance requires explicit permission for that run; the [acceptance record](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) contains scenarios and limitations.
 
 ## Production and Docker
 

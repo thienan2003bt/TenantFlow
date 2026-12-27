@@ -7,8 +7,8 @@ tenant roles and server-enforced permissions. A global account or selected organ
 
 v0.1.0 local acceptance is complete; its [results](../../../v0.1.0/RELEASE_ACCEPTANCE_RESULTS.md)
 retain the hosted-CI, container-build and production limits. Tenant creation, owner membership and scoped reads are implemented
-and verified offline. The organization frontend is implemented and passes offline checks; PostgreSQL/browser acceptance
-and the remaining release deliverables are pending.
+and verified offline. The organization frontend and local tenant acceptance are complete: the developer reported SQL passing
+and the agent observed seven Playwright cases pass. The remaining release deliverables are pending.
 No delivery dates or release-publication claims are introduced here.
 
 The [SRS](../../../requirements/TenantFlow-SRS.md) owns product requirements;
@@ -50,11 +50,12 @@ Agent frontend implementation starts once its API contract and backend behavior 
 
 The first feature has five [checkpoints](TENANT_CREATION_PLAN.md#checkpoints).
 [Checkpoint 1](CHECKPOINT_1_BACKEND.md) is complete for the feature/input/entity foundation with 68 passing regressions.
-Checkpoint 2 atomic creation passes review and offline checks; its prepared SQL suite awaits the developer run.
+Checkpoint 2 atomic creation and checkpoint 3 scoped reads pass offline checks; their SQL gate passed as developer-reported.
 [Checkpoint 3 scoped reads](CHECKPOINT_3_BACKEND.md) and its [service companion](CHECKPOINT_3_SERVICE.md) pass offline review.
-[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented; all 520 frontend tests and production build pass.
-The developer reported 370/371 SQL cases passing with cleanup. One creation fixture is repaired; its rerun remains pending.
-Next is developer-run [checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md), followed by final agent review/docs.
+[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented; all 534 frontend tests and production build pass.
+[Checkpoint 5 local acceptance](CHECKPOINT_5_ACCEPTANCE.md) is complete: developer-reported SQL success and seven passing
+agent-run Playwright cases with confirmed cleanup. The repeatable headless command is npm.cmd run test:browser in frontend/.
+Next feature is tenant authorization foundation; Git publication and later release deliverables remain separate.
 
 ## Release completion
 

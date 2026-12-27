@@ -1,83 +1,82 @@
 # Checkpoint 5 - Tenant creation acceptance
 
-## Current boundary
+## Result and evidence
 
-Creation, scoped reads and organization frontend are implemented and pass both offline gates.
-The latest developer-reported PostgreSQL run passed 370/371 cases and removed its disposable container/storage.
-One invalid duplicate-membership fixture has been corrected; the SQL rerun remains pending.
-Live tenant browser acceptance and retained-database migration readiness are not established.
-This checkpoint verifies the first feature; it does not complete the v0.2.0 release's settings/invitation/roles work.
+Local tenant creation acceptance is complete. The developer reported the 371-case PostgreSQL gate passing
+after the duplicate-membership fixture correction. That result is developer-reported, not an agent SQL-suite rerun.
+The agent observed seven Playwright acceptance tests pass against the real Nest API, PostgreSQL 17 and production
+Next standalone frontend. All eight registered migrations were applied only to this browser run's disposable database.
+The runner confirmed closure of its app processes and removal of its owned container/temporary storage.
+Retained PostgreSQL and Mailpit remained running and were not used for test data.
 
-The developer runs SQL and real browser acceptance. The agent reviews results, fixes confirmed defects,
-maintains tests/docs and supplies commit/PR text. No frontend or test authorship is required from the developer.
+Frontend offline verification passes type generation, TypeScript, lint, formatting, 534 Vitest cases across 28 suites,
+production build and compiled-route checks. Fourteen cases cover browser-runner ownership and child-process cleanup.
+The unchanged backend's recorded offline gate passes 818 unit/281 HTTP, seven hook/39 tooling cases and build checks.
 
-## 1. Rerun the isolated SQL gate
+This completes local acceptance for the first tenant creation/membership feature. Git staging/publication, hosted CI,
+deployment and later v0.2.0 authorization/settings/invitation/membership features remain separate.
 
-Prerequisites: Docker Desktop available and backend dependencies installed. From the real checkout:
+## Repeatable headless command
 
-```powershell
-Set-Location C:\Workspace\AnTrieu\TenantFlow\backend
-npm.cmd run test:db
-```
-
-Expect all 371 cases to pass, including 34 tenant creation/read/race cases, and the harness to report owned
-container/storage removal. The repaired fixture supplies createdAt, updatedAt and joinedAt consistently;
-the uniqueness assertion now requires 23505 and uq_tenant_memberships_tenant_user.
-The existing migration apply/revert/reapply and constraint checks remain unchanged.
-
-On failure, retain the safe error/output and inspect the cleanup report before retrying.
-Do not substitute a retained database or relax constraints to obtain a passing run.
-Report the suite totals and cleanup outcome; the agent will investigate any remaining failure.
-
-## 2. Prepare the real local application
-
-Use the [startup guide](../../../setup/START_HERE.md) for PostgreSQL/Mailpit and existing environment values.
-The SQL harness does not apply migrations to tenantflow_dev. Review the
-[migration guide](../../../../backend/src/database/migrations/README.md) and apply missing registered migrations deliberately
-to the selected local development database, including AddTenantCreation1798285316639 for the tenant tables.
-Preserve applied migration history and retained volumes. No schema or migration execution was performed by the agent.
-
-With dependencies/schema ready, use separate terminals, or reuse servers you already own:
-
-```powershell
-Set-Location C:\Workspace\AnTrieu\TenantFlow\backend
-npm.cmd run start:dev
-```
+Prerequisites: Node.js 24, frontend/backend npm dependencies installed, Docker Desktop with Linux containers,
+the postgres:17 image available, and free localhost ports 3000/14400.
+Install the pinned Playwright browser once, then run the acceptance suite from frontend/:
 
 ```powershell
 Set-Location C:\Workspace\AnTrieu\TenantFlow\frontend
-npm.cmd run dev
+npx.cmd playwright install chromium
+npm.cmd run test:browser
 ```
 
-Use http://localhost:3000 with the configured API at http://localhost:14400.
-Keep localhost consistent for the existing cookie/CORS/CSRF policy.
-Use two independent browser contexts that do not share cookies, with verified users A and B.
-Use a third pending-verification account when checking the verification gate.
-Local Mailpit at http://localhost:8025 supplies verification mail when needed.
+The explicit command rebuilds both apps, starts a uniquely named/labelled PostgreSQL container with tmpfs storage,
+applies the registered migrations, seeds isolated fixtures and starts owned Nest/Next servers.
+It runs Playwright's headless Chromium in fresh browser contexts, then removes the owned resources even on failure.
+It refuses occupied app ports and does not reuse a retained API or development database.
+Direct playwright test execution is guarded; use this wrapper so target setup and cleanup remain owned.
 
-## 3. Browser acceptance
+Ordinary npm.cmd run check remains offline and does not launch Docker or browsers.
+Future agent-run browser/database acceptance still needs explicit authorization for that run.
+Prefer this Playwright workflow when authorized; do not control the developer's existing Chrome/profile.
 
-| Check | Action and expected result |
+## What the browser suite established
+
+| Scenario | Observed behavior |
 | --- | --- |
-| Entry/empty | Open /account as A, follow Your organizations. A new account sees the empty list and labeled creation form. |
-| Atomic creation | Create Cedar Studio. A reaches its workspace showing Owner and active membership; refreshing preserves access. Record the URL/ID. |
-| Multiple/switching | Create another organization, return to the list and open each. Name/ID/membership match the current URL after switching, deep links and refresh. |
-| Duplicate labels | Create the same name deliberately in another organization. Distinct IDs remain visible/selectable; the UI does not report a name conflict. |
-| Isolation | B creates its own organization. B's list excludes A's organizations; directly opening A's recorded URL shows Organization unavailable without A's name or membership. A likewise cannot open B's ID. |
-| Verification | Pending account opens /organizations and a known workspace URL. Both show Verify your email/account links without tenant content. Complete verification and sign in again before using organizations. |
-| Auth loss | With a workspace open, end its session from the account page in another tab. Navigate to another organization or refresh; tenant content clears and sign-in recovery appears. |
-| Validation/duplicate clicks | Blank/control-only or overlong names show safe feedback. A pending submission disables repeated creation. A successful receipt cannot resubmit the same create. |
-| Uncertain outcome | Optionally use browser offline mode for one creation request. Draft remains, no automatic POST retry occurs, and Check organizations is required before Create another organization. Restore connectivity first; an empty first page is not proof that an earlier POST failed. |
-| Responsive/keyboard | At desktop and about 375px width, list/create and detail reflow without horizontal overflow. Tab through navigation/forms; focus, labels, errors and loading announcements remain usable. |
+| Account entry and validation | Real password login restores an HttpOnly, SameSite=Lax session. Account navigation reaches an empty organization list; blank/overlong names are rejected locally. |
+| Creation and duplicate names | Real POST responses return 201/code 1001, expected CORS/no-store headers and committed organization IDs. Multiple organizations, duplicate display names, ownership, switching and refresh work. |
+| Tenant isolation | Independent Chromium contexts for A/B see only their memberships. Both directions of foreign deep-link access return 404 and expose no foreign name. |
+| Pending verification | Pending account sessions get verification/account recovery on list and detail routes without tenant content. The verification link reaches the existing verification page. |
+| Authentication loss | Logout in another tab ends the shared session. The next workspace read removes tenant content and offers sign-in. |
+| Lost create response | A real POST commits and returns 201 to route.fetch; the harness then aborts delivery to the page. The draft remains, a repeated pending submit sends no second POST, and Check organizations discovers the committed tenant before an explicit new-attempt action. |
+| Pagination/mobile/keyboard | Real API pages load 20 then 23 accessible organizations. Escaped names remain text; a 375px viewport has no horizontal overflow on list/detail, and keyboard focus reaches the create action. |
+| Signed-out access | Fresh unauthenticated contexts get sign-in recovery on both organization routes without tenant data. |
 
-The controlled SQL suites cover removed memberships, archived/deleted tenants and lock-wait authorization races;
-there are no administrative controls for creating these states in this frontend slice.
-DOM/fetch regressions cover deterministic throttling and malformed-response cases; do not intentionally overload a retained service.
+The seven executable cases combine these scenarios; their source is frontend/e2e/tenants.spec.ts.
+The lost-response case deliberately controls transport after a real database commit. Other application responses are not mocked.
+Known active/verified and pending actors, password hashes and pagination rows are seeded directly on the isolated database.
+Login, cookies, all exercised authorization checks and tenant HTTP operations use the actual application.
+This suite does not claim registration, email delivery, token confirmation or retained-database migration acceptance.
 
-## 4. Report and closeout
+## Artifacts and cleanup
 
-Report SQL totals/cleanup, browser scenarios passed or failed, and the safe route/error details for failures.
-Keep developer-reported observations distinct from agent-run offline checks.
-Stop only your owned app terminals with Ctrl+C; preserve PostgreSQL volumes and migration history.
-The agent then reviews the final diff against dev and updates validation, feature/release status and commit/PR text.
-Staging, commits, publication and merge remain developer actions. This branch is not accepted until required SQL/browser evidence passes.
+frontend/test-results/ contains ignored service logs and browser artifacts. Failures retain screenshots/traces;
+the passing run also writes desktop-list and mobile-workspace screenshots under test-results/playwright/.
+Fixture credentials are intentionally public synthetic data and disappear with the disposable database.
+No personal browser profile, saved login, user mailbox or retained tenant row is needed.
+
+Expect seven passing browser cases and an explicit owned-resource cleanup confirmation.
+If a run fails, inspect its logs/trace and cleanup message before retrying. Never delete a retained volume to repair a test.
+The runner verifies the exact container name/ownership label before stop/removal and waits for tracked child closure.
+Ownership mismatch or failed shutdown stops disposal and reports the owned resource needing attention.
+
+## Limits and next work
+
+Observed browser coverage is headless Chromium 161 through Playwright 1.66.1, including desktop and a 375px viewport.
+It is not Firefox/WebKit, a physical mobile device, a screen-reader audit or production-hosted acceptance.
+Removed-member/archive/delete races and migration round-trip evidence belong to the PostgreSQL suite.
+The next feature is the release plan's tenant authorization foundation; completing this branch does not complete v0.2.0.
+
+Use the [feature contract](TENANT_CREATION_PLAN.md), [release plan](README.md) and
+[coverage summary](../../VALIDATION.md) for the accepted boundary and remaining release scope.
+Playwright's [isolation fixtures](https://playwright.dev/docs/test-fixtures) explain fresh browser contexts;
+the owned runner additionally provides application/database lifecycle management.

@@ -1,7 +1,7 @@
 # Checkpoint 3 - Service and projections
 
 Companion to the [controller/helper guide](CHECKPOINT_3_BACKEND.md), retained as implementation guidance.
-The service is implemented and passes offline regressions; PostgreSQL isolation/lock-wait acceptance remains pending.
+The service is implemented and passes offline regressions; the PostgreSQL gate passed as developer-reported.
 The installed detail service method is getTenants; illustrative guide names do not override the current source.
 
 ## 1. List projection

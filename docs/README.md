@@ -38,13 +38,13 @@ Choose a document by the question you need answered.
 
 - [v0.2.0 release plan](planning/releases/v0.2.0/README.md): delivery order and backend/frontend/test ownership.
 
-- [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): implemented creation/scoped reads, passing offline checks, pending SQL evidence and five checkpoints.
+- [Tenant creation plan](planning/releases/v0.2.0/TENANT_CREATION_PLAN.md): implemented creation/scoped reads, passing offline checks, developer-reported SQL success and local Playwright acceptance.
 
-- [Backend checkpoint 3](planning/releases/v0.2.0/CHECKPOINT_3_BACKEND.md): implemented scoped reads and retained controller/service/helper guidance; SQL acceptance is pending.
+- [Backend checkpoint 3](planning/releases/v0.2.0/CHECKPOINT_3_BACKEND.md): implemented scoped reads and retained controller/service/helper guidance; SQL acceptance passed as developer-reported.
 
 - [Frontend checkpoint 4](planning/releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md): implemented list/create/workspace UI, passing offline checks and verification limits.
 
-- [Checkpoint 5 acceptance](planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md): SQL fixture correction/rerun and developer browser acceptance handoff.
+- [Checkpoint 5 acceptance](planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md): completed local acceptance, repeatable headless Playwright command, cleanup and verification limits.
 
 - [Backend checkpoint 1](planning/releases/v0.2.0/CHECKPOINT_1_BACKEND.md): completed input/entity/module foundation, 68 regressions and verification limits.
 

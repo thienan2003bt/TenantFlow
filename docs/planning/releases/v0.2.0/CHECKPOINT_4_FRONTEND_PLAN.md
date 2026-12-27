@@ -4,18 +4,18 @@
 
 Implemented by the agent: typed tenant client, list/create UI, protected workspace, cancellation/cooldown handling,
 account navigation, responsive layout, regression tests and documentation.
-Frontend npm.cmd run check passes type generation, TypeScript, lint, formatting, 520 tests, production build
-and compiled-route smoke checks. This adds 133 cases to the prior 387-case baseline.
+Frontend npm.cmd run check passes type generation, TypeScript, lint, formatting, 534 tests, production build
+and compiled-route smoke checks. The feature adds 133 cases and the browser harness adds 14 to the prior 387-case baseline.
 Backend npm.cmd run check passes 818 unit/281 HTTP, seven hook/39 tooling cases, build and compiled asset checks.
 These are offline results using DOM/fetch or persistence doubles, not real browser or PostgreSQL acceptance.
 
-The developer reported 370/371 PostgreSQL cases passing, one creation-fixture failure and successful container/storage cleanup.
+The developer reported the 371-case PostgreSQL gate passing after the fixture correction.
 The duplicate membership fixture mixed a previous joinedAt with default current createdAt, violating timestamp ordering.
 It now supplies all three timestamps explicitly and expects the named membership uniqueness constraint.
-The corrected SQL test has not been rerun. No schema, migration or persistence behavior was changed for this fix.
-The frontend is ready for local acceptance; full feature acceptance remains pending.
+The corrected SQL test passes as developer-reported. No schema, migration or persistence behavior was changed for this fix.
+Seven agent-run Playwright cases now pass against real Nest/PostgreSQL/production Next, with confirmed resource cleanup.
 
-Next is [checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md), owned by the developer for SQL/browser runs.
+[Checkpoint 5 local acceptance](CHECKPOINT_5_ACCEPTANCE.md) is complete; its headless command is repeatable when authorized.
 The agent repairs confirmed issues and maintains tests/docs. No new backend feature checkpoint is required now.
 
 ## 1. Typed tenant client and request ownership
@@ -75,8 +75,8 @@ Regression coverage exercises client contracts, malformed projections, validatio
 uncertain-create recovery, access loss, Strict Mode, cancellation and successful/failed tenant switching.
 The existing account regression also verifies its organization navigation link.
 Configuration tests inspect response policies; they do not prove live Next/Nest header or cookie behavior.
-Responsive CSS and DOM checks do not establish actual visual/mobile acceptance.
+Playwright verified desktop and 375px Chromium layouts, focus and no horizontal overflow. This is not physical-device or cross-engine acceptance.
 
 Installed Next.js guides for dynamic routes, server/client components and custom headers were inspected before implementation.
-No dependency, backend feature, migration, retained database, Git index or publication change was made by the agent.
-Follow the [acceptance handoff](CHECKPOINT_5_ACCEPTANCE.md) before calling this branch complete.
+Playwright is a pinned frontend development dependency for acceptance; runtime dependencies and backend feature code are unchanged.
+No retained database, Git index or publication change was made by the agent. The [acceptance record](CHECKPOINT_5_ACCEPTANCE.md) owns the completed local results and remaining limits.

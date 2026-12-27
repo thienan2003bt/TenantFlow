@@ -278,7 +278,7 @@ See [GitHub's Node.js CI guide](https://docs.github.com/en/actions/tutorials/bui
 ## Tenant API
 
 POST /tenants creates an organization and active owner membership; GET /tenants lists caller-accessible organizations and GET /tenants/:tenantId reads one. All require a verified account. The [feature contract](../docs/planning/releases/v0.2.0/TENANT_CREATION_PLAN.md) owns fields, pagination, errors and quotas.
-Offline verification passes; the developer reported 370/371 SQL cases and cleanup, with one invalid creation fixture now repaired pending rerun. The [organization frontend](../docs/planning/releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md) is implemented; [checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) covers the guarded SQL rerun and browser acceptance.
+Offline verification passes and the developer reported all 371 SQL cases passing. The [organization frontend](../docs/planning/releases/v0.2.0/CHECKPOINT_4_FRONTEND_PLAN.md) is implemented; seven headless Playwright cases pass with real Nest/PostgreSQL/Next and confirmed cleanup. [Checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) documents npm.cmd run test:browser from frontend/ and its isolated target.
 
 ## Code boundaries
 

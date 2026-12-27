@@ -3,7 +3,7 @@
 Status: implemented and reviewed; the missing detail controller route was repaired. The full backend offline gate passes
 818 unit/281 HTTP cases. The retained examples explain the implementation order; source files own exact names and signatures.
 Run npm.cmd run test:db from backend/ with Docker available for the 34 prepared tenant SQL cases and migration checks.
-SQL acceptance remains pending. Confirm disposable container/storage cleanup; preserve retained databases and migration history.
+SQL acceptance passed as developer-reported. Repeat runs must confirm disposable cleanup and preserve retained databases/history.
 
 Objective: GET /tenants returns a bounded caller-owned list; GET /tenants/:tenantId returns one accessible organization.
 Follow controller → service → helpers → database. All paths below are relative to backend/.
@@ -233,6 +233,6 @@ The same read bucket covers every tenant ID. Keep 403/2010 separate from CSRF 40
 This checkpoint uses existing entities, foreign keys and indexes; no new migration is needed.
 Keep synchronize/migrationsRun false. Input/service/HTTP regressions are added, and the OpenAPI/creation-only expectations
 are updated for both GET operations. The full npm.cmd run check gate passes, including 75 new unit and 30 new HTTP cases.
-The developer reported 370/371 SQL cases passing overall and cleanup; one creation fixture was repaired, awaiting rerun.
+The corrected 371-case SQL gate passed as developer-reported.
 The [organization frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and passes offline checks.
-Next is [checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md); no additional migration is needed for these reads.
+[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) now records passing Playwright evidence; no additional migration is needed for these reads.

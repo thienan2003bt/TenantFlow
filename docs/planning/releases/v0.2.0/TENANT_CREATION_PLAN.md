@@ -4,10 +4,10 @@
 
 First v0.2.0 feature; branch feat/tenant-creation, created from local dev.
 Status: checkpoints 2–3 creation and scoped reads are implemented and reviewed with passing offline verification.
-POST and both GET operations are ready for isolated SQL verification; PostgreSQL acceptance remains pending.
+POST and both GET operations have passing local SQL acceptance as developer-reported.
 The registered AddTenantCreation1798285316639 migration is generated; retained-database application is developer-owned.
-[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and verified offline; live acceptance is pending.
-The developer reported 370/371 SQL cases passing with successful cleanup; one invalid fixture was repaired, awaiting rerun.
+[Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented. [Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md)
+is complete locally: developer-reported SQL success and seven agent-observed Playwright cases with confirmed cleanup.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -146,22 +146,22 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 
 ## Checkpoints
 
-Checkpoint 1 is complete. Checkpoints 2–3 pass implementation review/offline checks; their SQL acceptance is pending.
+Checkpoints 1–4 are implemented and pass offline checks; the SQL gate passed as developer-reported.
 [Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) retain the implementation guide.
 [Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and verified offline.
-[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) covers the SQL rerun and developer browser verification.
+[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) records seven passing Playwright cases, cleanup and limits.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
 | 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. Current SQL acceptance is summarized above. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
-| 2. Atomic creation — offline verified; SQL pending | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass. The latest developer SQL run failed one creation fixture; consistent timestamps now isolate its uniqueness assertion, awaiting rerun. The checkpoint 2 offline gate passed 743 unit/251 HTTP cases. Run npm.cmd run test:db from backend/ for isolated SQL evidence. |
-| 3. Scoped reads — offline verified; SQL pending | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 read/race cases are included in the SQL harness; the developer reported 370/371 cases passing overall, with one creation fixture repaired pending rerun. Full offline gate: 818 unit/281 HTTP. |
-| 4. Frontend integration — offline verified | Report SQL/browser acceptance and answer contract issues; no frontend/test authorship required. | Typed tenant client, organization list/create, protected workspace, account navigation and responsive UI are implemented. Full frontend gate passes 520 tests, including 133 new cases, plus static/build/route checks. |
-| 5. Acceptance and closeout — pending | Follow the [acceptance handoff](CHECKPOINT_5_ACCEPTANCE.md): rerun SQL and exercise real browser/API flows; report results. | Review against dev, repair confirmed defects, update validation/setup/roadmap and prepare copyable commit/PR text. Record live evidence separately from doubles and unrun checks. |
+| 2. Atomic creation — locally accepted | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass. The corrected uniqueness fixture now passes in the developer-reported 371-case SQL gate. The checkpoint 2 offline gate passed 743 unit/251 HTTP cases; the browser suite exercises real creation and committed-response loss. |
+| 3. Scoped reads — locally accepted | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 read/race cases are included in the SQL harness; the developer reported all 371 SQL cases passing. Full offline gate: 818 unit/281 HTTP. |
+| 4. Frontend integration — offline verified | Report SQL/browser acceptance and answer contract issues; no frontend/test authorship required. | Typed tenant client, organization list/create, protected workspace, account navigation and responsive UI are implemented. Full frontend gate passes 534 tests, including 133 feature cases and 14 browser-harness checks, plus static/build/route checks. |
+| 5. Local acceptance — complete | The 371-case PostgreSQL gate passed as developer-reported. Publication/merge remain developer actions. | Seven headless Playwright cases pass with real Nest/PostgreSQL/Next. Added guarded disposable setup/cleanup, updated validation/docs and supplied commit text. Chromium-only limits and controlled lost-response behavior remain explicit. |
 
 Checkpoint 1 is complete for its input/entity foundation; it is not a usable tenant feature.
 The [coverage summary](../../VALIDATION.md#current-evidence) owns observed checks and their limits.
-The branch is complete only after creation, scoped reads, frontend and required local acceptance have evidence.
+Creation, scoped reads, frontend and required local acceptance have evidence. Hosted CI, publication and release-wide acceptance remain separate.
 No checkpoint requires TDD. Tests follow implemented behavior and expose concrete failures for repair.
 
 ## Agent-owned frontend
@@ -194,11 +194,12 @@ Prove no orphan creation, duplicate membership rejection, restrictive FKs, migra
 with real PostgreSQL; offline doubles cannot establish those guarantees.
 
 Run npm.cmd run check from backend/ and frontend/ for the completed feature.
-The developer runs npm.cmd run test:db from backend/ using the guarded disposable harness after new suites are wired.
+The developer reported npm.cmd run test:db passing its 371 cases. Repeat SQL runs use the guarded disposable harness.
 The harness must clean its owned container/storage; stop on failure and inspect its cleanup report before retrying.
 Migration application to retained tenantflow_dev remains a separate deliberate developer operation.
 
-Browser acceptance: verified users A/B each create a tenant; A creates a second, switches and refreshes;
+The automated browser command is npm.cmd run test:browser from frontend/. It builds dedicated apps and uses an owned PostgreSQL target.
+Browser acceptance covers verified users A/B with isolated memberships; A creates a second, switches and refreshes;
 B cannot list/open A's IDs; pending accounts reach verification instead of tenant data; empty accounts see an empty list.
 Check mobile/keyboard behavior and uncertain-create recovery. SQL fixtures cover inactive/removed membership and stale
 authorization until real membership administration exists. Record developer reports separately from agent observations.
@@ -211,4 +212,4 @@ The local CLI help confirms generate, --flat, --format and --no-spec; no generat
 [TypeORM transactions](https://typeorm.io/docs/transactions/) requires the supplied transaction manager;
 [locking documentation](https://typeorm.io/docs/query-builder/select-query-builder/#set-locking) covers PostgreSQL lock targets.
 [Discussion #4810](https://github.com/typeorm/typeorm/issues/4810) is a historical warning about mismatched transaction
-repositories, not evidence of a current installed-version defect. Actual SQL/race behavior still needs PostgreSQL tests.
+repositories, not evidence of a current installed-version defect. SQL/race evidence comes from the developer-reported passing PostgreSQL suite.
