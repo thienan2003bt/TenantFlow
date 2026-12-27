@@ -1,11 +1,64 @@
 // @vitest-environment node
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
-import { readMappedPort, removeOwnedDatabase, startNode, stopNodes } from "../scripts/browser-resources.mjs";
+import {
+  parseBrowserSelection,
+  readMappedPort,
+  removeOwnedDatabase,
+  startNode,
+  stopNodes,
+  verifyOwnedDatabase,
+} from "../scripts/browser-resources.mjs";
 
 describe("Browser acceptance resource ownership", () => {
   const nonce: string = "11111111-2222-4333-8444-555555555555";
   const container: string = "tenantflow-browser-" + nonce;
+  it("selects a spec, tag pattern or offline inventory without target overrides", () => {
+    expect(parseBrowserSelection(["organizations/access.spec.ts", "--grep", "sign-in", "--list"])).toEqual({
+      args: ["organizations/access.spec.ts", "--grep", "sign-in", "--list"],
+      listOnly: true,
+    });
+    expect(parseBrowserSelection([])).toEqual({ args: [], listOnly: false });
+  });
+  it.each(
+    [
+      ["--config", "other.ts"],
+      ["--workers", "8"],
+      ["--grep"],
+      ["--grep", "["],
+      ["../other.spec.ts"],
+      ["--output", "C:/other"],
+    ].map((args: string[]) => ({ args })),
+  )("rejects unsupported selection %#", ({ args }) => {
+    expect(() => parseBrowserSelection(args)).toThrow();
+  });
+  it("verifies label and mapped port before allowing worker fixture SQL", () => {
+    const docker: ReturnType<typeof vi.fn> = vi
+      .fn()
+      .mockReturnValueOnce({ stdout: nonce })
+      .mockReturnValueOnce({ stdout: "127.0.0.1:49152" });
+    verifyOwnedDatabase(docker, { runId: nonce, database: { container, port: 49152, password: "synthetic" } });
+    expect(docker.mock.calls.map(([args]) => args[0])).toEqual(["inspect", "port"]);
+  });
+  it.each(["label", "mapping"])("refuses fixture SQL on a mismatched %s", (mode) => {
+    const docker: ReturnType<typeof vi.fn> = vi
+      .fn()
+      .mockReturnValueOnce({ stdout: mode === "label" ? "foreign" : nonce })
+      .mockReturnValueOnce({ stdout: "127.0.0.1:49153" });
+    expect(() =>
+      verifyOwnedDatabase(docker, { runId: nonce, database: { container, port: 49152, password: "synthetic" } }),
+    ).toThrow();
+  });
+  it("rejects malformed fixture runtime before consulting Docker", () => {
+    const docker: ReturnType<typeof vi.fn> = vi.fn();
+    expect(() =>
+      verifyOwnedDatabase(docker, {
+        runId: nonce,
+        database: { container: "tenantflow-postgres", port: 5432, password: "synthetic" },
+      }),
+    ).toThrow();
+    expect(docker).not.toHaveBeenCalled();
+  });
   it("accepts the single loopback ephemeral mapping", () => {
     expect(readMappedPort("127.0.0.1:49152\n")).toBe(49152);
   });

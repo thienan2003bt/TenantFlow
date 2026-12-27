@@ -62,8 +62,8 @@ invitations, membership administration and release acceptance within the existin
 First work is [tenant creation and owner membership](releases/v0.2.0/TENANT_CREATION_PLAN.md): atomic creation,
 bounded caller-owned lists and protected detail reads. Creation, scoped GET operations and the forward migration are implemented
 and reviewed; the full backend offline gate passes 818 unit/281 HTTP cases. Organization list/create/workspace UI is
-implemented; all 534 frontend Vitest cases and production build pass. The developer reported the 371-case SQL gate passing.
-Seven agent-run headless Playwright cases pass against real Nest/PostgreSQL/production Next; owned-resource cleanup is confirmed.
+implemented; all 545 frontend Vitest cases and production build pass. The developer reported the 371-case SQL gate passing.
+Fourteen focused agent-run headless Playwright cases pass against real Nest/PostgreSQL/production Next; owned-resource cleanup is confirmed.
 
 The developer implements the backend in manageable checkpoints; the agent implements frontend, tests and docs.
 [Checkpoint 5 local acceptance](releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) is complete. Next feature: tenant authorization foundation.

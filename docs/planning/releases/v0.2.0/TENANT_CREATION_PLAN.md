@@ -7,7 +7,7 @@ Status: checkpoints 2–3 creation and scoped reads are implemented and reviewed
 POST and both GET operations have passing local SQL acceptance as developer-reported.
 The registered AddTenantCreation1798285316639 migration is generated; retained-database application is developer-owned.
 [Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented. [Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md)
-is complete locally: developer-reported SQL success and seven agent-observed Playwright cases with confirmed cleanup.
+is complete locally: developer-reported SQL success and 14 focused agent-observed Playwright cases with confirmed cleanup.
 This contract proposes concrete implementation choices where the SRS leaves details open.
 
 Result: a verified account creates an organization, becomes its owner and active member in the same transaction,
@@ -149,15 +149,15 @@ for generation/review/isolated apply-revert-reapply; no retained-database execut
 Checkpoints 1–4 are implemented and pass offline checks; the SQL gate passed as developer-reported.
 [Checkpoint 3 backend instructions](CHECKPOINT_3_BACKEND.md) retain the implementation guide.
 [Checkpoint 4 frontend](CHECKPOINT_4_FRONTEND_PLAN.md) is implemented and verified offline.
-[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) records seven passing Playwright cases, cleanup and limits.
+[Checkpoint 5 acceptance](CHECKPOINT_5_ACCEPTANCE.md) records 14 passing Playwright cases, cleanup and limits.
 
 | Checkpoint | Developer backend work | Agent work and evidence to finish |
 | --- | --- | --- |
 | 1. Feature/input/schema foundation — complete | Module/controller/service, strict parser/DTO, two entities and shared entity registration are implemented. No active endpoints or migration. | Reviewed and repaired; 41 parser and 27 application-pipe/DTO regressions pass. Full backend offline gate passes. Current SQL acceptance is summarized above. See the [checkpoint guide](CHECKPOINT_1_BACKEND.md). |
 | 2. Atomic creation — locally accepted | POST, fresh authorization, atomic owner membership, safe 201/403, HTTP policy and the reviewed forward migration are implemented. | 37 new unit and 18 assembled-HTTP cases pass. The corrected uniqueness fixture now passes in the developer-reported 371-case SQL gate. The checkpoint 2 offline gate passed 743 unit/251 HTTP cases; the browser suite exercises real creation and committed-response loss. |
 | 3. Scoped reads — locally accepted | Paginated GET list/detail, strict path/query parsing and membership-scoped authorization are implemented; the missing detail controller route was repaired. | 75 new unit/30 HTTP cases pass; 17 read/race cases are included in the SQL harness; the developer reported all 371 SQL cases passing. Full offline gate: 818 unit/281 HTTP. |
-| 4. Frontend integration — offline verified | Report SQL/browser acceptance and answer contract issues; no frontend/test authorship required. | Typed tenant client, organization list/create, protected workspace, account navigation and responsive UI are implemented. Full frontend gate passes 534 tests, including 133 feature cases and 14 browser-harness checks, plus static/build/route checks. |
-| 5. Local acceptance — complete | The 371-case PostgreSQL gate passed as developer-reported. Publication/merge remain developer actions. | Seven headless Playwright cases pass with real Nest/PostgreSQL/Next. Added guarded disposable setup/cleanup, updated validation/docs and supplied commit text. Chromium-only limits and controlled lost-response behavior remain explicit. |
+| 4. Frontend integration — offline verified | Report SQL/browser acceptance and answer contract issues; no frontend/test authorship required. | Typed tenant client, organization list/create, protected workspace, account navigation and responsive UI are implemented. Full frontend gate passes 545 tests, including 133 feature cases and 25 browser-harness checks, plus static/build/route checks. |
+| 5. Local acceptance — complete | The 371-case PostgreSQL gate passed as developer-reported. Publication/merge remain developer actions. | Fourteen focused headless Playwright cases pass with real Nest/PostgreSQL/Next. Added guarded disposable setup/cleanup, updated validation/docs and supplied commit text. Chromium-only limits and controlled lost-response behavior remain explicit. |
 
 Checkpoint 1 is complete for its input/entity foundation; it is not a usable tenant feature.
 The [coverage summary](../../VALIDATION.md#current-evidence) owns observed checks and their limits.

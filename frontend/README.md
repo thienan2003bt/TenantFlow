@@ -93,7 +93,7 @@ An uncertain POST preserves the draft and pauses resubmission; Check organizatio
 An empty first page or a duplicate name cannot prove whether an earlier attempt committed. There are no automatic retries.
 Changing workspace IDs clears old content immediately and aborts old requests; 401 removes tenant state and offers sign-in.
 Verification-required 403 preserves authentication; missing/foreign/inactive access shares one unavailable view.
-Seven headless Playwright cases now pass against real Nest/PostgreSQL and the production frontend, including cookies, tenant isolation and a lost response after a real commit. The SQL gate passed as developer-reported; [checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) owns the evidence and limits.
+Fourteen focused headless Playwright cases now pass against real Nest/PostgreSQL and the production frontend, including cookies, tenant isolation and a lost response after a real commit. The SQL gate passed as developer-reported; [checkpoint 5](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) owns the evidence and limits.
 
 ## Basic profile editor
 
@@ -174,11 +174,14 @@ npm.cmd run test:browser
 
 This requires backend/frontend dependencies, Docker Desktop, postgres:17 and free localhost ports 3000/14400.
 The wrapper builds Nest/Next, runs all registered migrations on a labelled disposable PostgreSQL target, seeds fixture actors
-and starts dedicated servers. Playwright uses its own headless Chromium contexts and never controls your Chrome window.
+and starts dedicated servers. Each case owns fresh actors/data through Playwright fixtures and small page objects.
+Playwright uses its own headless Chromium contexts and never controls your Chrome window.
 The suite keeps production guards, real cookies/CORS and SQL writes; its lost-response case intentionally interrupts transport.
 The wrapper stops owned processes and removes its verified container/tmpfs storage on success or failure.
 It rejects occupied ports and never reuses a retained API/database. Failure logs, screenshots and traces stay ignored under test-results/.
 Direct playwright test invocation requires the owned wrapper environment. Routine npm.cmd run check remains offline.
+Use npm.cmd run test:browser -- --list for offline discovery, -- organizations/isolation.spec.ts for one spec, or -- --grep @network for controlled network recovery.
+The [suite organization guide](e2e/README.md) explains the behavior folders, test fixtures and page objects.
 Agent-run acceptance requires explicit permission for that run; the [acceptance record](../docs/planning/releases/v0.2.0/CHECKPOINT_5_ACCEPTANCE.md) contains scenarios and limitations.
 
 ## Production and Docker

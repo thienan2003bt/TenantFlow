@@ -6,8 +6,13 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mkdirSync, createWriteStream, cpSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { seedBrowserFixtures } from "./browser-fixtures.mjs";
-import { readMappedPort, removeOwnedDatabase, startNode, stopNodes } from "./browser-resources.mjs";
+import {
+  parseBrowserSelection,
+  readMappedPort,
+  removeOwnedDatabase,
+  startNode,
+  stopNodes,
+} from "./browser-resources.mjs";
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const backend = resolve(frontend, "../backend");
@@ -92,120 +97,131 @@ async function ready(url, handle) {
 }
 
 try {
-  if (process.argv.length !== 2) {
-    throw new Error("Use npm run test:browser without extra arguments.");
-  }
-  await requireFreePort(3000);
-  await requireFreePort(14400);
-  docker(["version", "--format", "{{.Server.Version}}"]);
-  mkdirSync(resolve(frontend, "test-results"), { recursive: true });
-  const env = { ...process.env, NEXT_PUBLIC_API_ORIGIN: "http://localhost:14400" };
-  if (env.NO_COLOR !== undefined) {
-    delete env.FORCE_COLOR;
-  }
-  console.log("Building the real Nest API and production Next frontend...");
-  await command([resolve(backend, "node_modules/@nestjs/cli/bin/nest.js"), "build"], backend, env, "Nest build");
-  await command([resolve(frontend, "node_modules/next/dist/bin/next"), "build"], frontend, env, "Next build");
-  await command([resolve(frontend, "scripts/check-build.mjs")], frontend, env, "Compiled route smoke");
-  cpSync(resolve(frontend, "public"), resolve(frontend, ".next/standalone/public"), { recursive: true });
-  cpSync(resolve(frontend, ".next/static"), resolve(frontend, ".next/standalone/.next/static"), { recursive: true });
+  const selection = parseBrowserSelection(process.argv.slice(2));
+  if (selection.listOnly) {
+    const env = { ...process.env, TENANTFLOW_BROWSER_DISCOVERY: "1" };
+    delete env.NO_COLOR;
+    await command(
+      [resolve(frontend, "node_modules/@playwright/test/cli.js"), "test", ...selection.args],
+      frontend,
+      env,
+      "Playwright discovery",
+    );
+  } else {
+    await requireFreePort(3000);
+    await requireFreePort(14400);
+    docker(["version", "--format", "{{.Server.Version}}"]);
+    mkdirSync(resolve(frontend, "test-results"), { recursive: true });
+    const env = { ...process.env, NEXT_PUBLIC_API_ORIGIN: "http://localhost:14400" };
+    if (env.NO_COLOR !== undefined) {
+      delete env.FORCE_COLOR;
+    }
+    console.log("Building the real Nest API and production Next frontend...");
+    await command([resolve(backend, "node_modules/@nestjs/cli/bin/nest.js"), "build"], backend, env, "Nest build");
+    await command([resolve(frontend, "node_modules/next/dist/bin/next"), "build"], frontend, env, "Next build");
+    await command([resolve(frontend, "scripts/check-build.mjs")], frontend, env, "Compiled route smoke");
+    cpSync(resolve(frontend, "public"), resolve(frontend, ".next/standalone/public"), { recursive: true });
+    cpSync(resolve(frontend, ".next/static"), resolve(frontend, ".next/standalone/.next/static"), { recursive: true });
 
-  console.log("Creating an owned PostgreSQL 17 container with temporary storage...");
-  const databasePassword = randomUUID();
-  docker([
-    "create",
-    "--name",
-    container,
-    "--label",
-    `io.tenantflow.browser-owner=${nonce}`,
-    "--publish",
-    "127.0.0.1::5432",
-    "--mount",
-    "type=tmpfs,destination=/var/lib/postgresql/data",
-    "--env",
-    "POSTGRES_DB=tenantflow_browser_acceptance",
-    "--env",
-    "POSTGRES_USER=browser_test",
-    "--env",
-    `POSTGRES_PASSWORD=${databasePassword}`,
-    "postgres:17",
-  ]);
-  owned = true;
-  docker(["start", container]);
-  const port = readMappedPort(docker(["port", container, "5432/tcp"]).stdout);
-  const deadline = Date.now() + 30_000;
-  while (true) {
-    abort.signal.throwIfAborted();
-    if (
-      docker(
-        [
-          "exec",
-          container,
-          "pg_isready",
-          "-h",
-          "127.0.0.1",
-          "-U",
-          "browser_test",
-          "-d",
-          "tenantflow_browser_acceptance",
-        ],
-        true,
-      ).status === 0
-    ) {
-      break;
+    console.log("Creating an owned PostgreSQL 17 container with temporary storage...");
+    const databasePassword = randomUUID();
+    docker([
+      "create",
+      "--name",
+      container,
+      "--label",
+      `io.tenantflow.browser-owner=${nonce}`,
+      "--publish",
+      "127.0.0.1::5432",
+      "--mount",
+      "type=tmpfs,destination=/var/lib/postgresql/data",
+      "--env",
+      "POSTGRES_DB=tenantflow_browser_acceptance",
+      "--env",
+      "POSTGRES_USER=browser_test",
+      "--env",
+      `POSTGRES_PASSWORD=${databasePassword}`,
+      "postgres:17",
+    ]);
+    owned = true;
+    docker(["start", container]);
+    const port = readMappedPort(docker(["port", container, "5432/tcp"]).stdout);
+    const deadline = Date.now() + 30_000;
+    while (true) {
+      abort.signal.throwIfAborted();
+      if (
+        docker(
+          [
+            "exec",
+            container,
+            "pg_isready",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "browser_test",
+            "-d",
+            "tenantflow_browser_acceptance",
+          ],
+          true,
+        ).status === 0
+      ) {
+        break;
+      }
+      if (Date.now() >= deadline) {
+        throw new Error("Owned PostgreSQL readiness timed out.");
+      }
+      await delay(200, undefined, { signal: abort.signal });
     }
-    if (Date.now() >= deadline) {
-      throw new Error("Owned PostgreSQL readiness timed out.");
-    }
-    await delay(200, undefined, { signal: abort.signal });
+    const backendRequire = createRequire(resolve(backend, "package.json"));
+    backendRequire("reflect-metadata");
+    const { DataSource } = backendRequire("typeorm");
+    const { createDatabaseOptions } = await import(
+      pathToFileURL(resolve(backend, "dist/database/database.options.js"))
+    );
+    const options = createDatabaseOptions({
+      DB_HOST: "127.0.0.1",
+      DB_PORT: port,
+      DB_USERNAME: "browser_test",
+      DB_PASSWORD: databasePassword,
+      DB_NAME: "tenantflow_browser_acceptance",
+    });
+    dataSource = new DataSource(options);
+    await dataSource.initialize();
+    await dataSource.runMigrations({ transaction: "all" });
+    const fixtures = { runId: nonce, database: { container, port, password: databasePassword } };
+    await dataSource.destroy();
+    const backendEnv = {
+      ...env,
+      NODE_ENV: "development",
+      PORT: "14400",
+      DB_HOST: "127.0.0.1",
+      DB_PORT: String(port),
+      DB_USERNAME: "browser_test",
+      DB_PASSWORD: databasePassword,
+      DB_NAME: "tenantflow_browser_acceptance",
+      FRONTEND_VERIFICATION_URL: "http://localhost:3000/auth/verify-email",
+      FRONTEND_PASSWORD_RESET_URL: "http://localhost:3000/auth/reset-password",
+    };
+    const api = start([resolve(backend, "dist/main.js")], backend, backendEnv, "browser-api", true);
+    await ready("http://localhost:14400", api);
+    const ui = start(
+      [resolve(frontend, ".next/standalone/server.js")],
+      frontend,
+      { ...env, NODE_ENV: "production", HOSTNAME: "localhost", PORT: "3000" },
+      "browser-ui",
+      true,
+    );
+    await ready("http://localhost:3000/auth/login", ui);
+    const testEnv = { ...env, TENANTFLOW_BROWSER_RUN: nonce, TENANTFLOW_BROWSER_FIXTURES: JSON.stringify(fixtures) };
+    delete testEnv.NO_COLOR;
+    console.log("Running headless Chromium acceptance with isolated browser contexts...");
+    await command(
+      [resolve(frontend, "node_modules/@playwright/test/cli.js"), "test", ...selection.args],
+      frontend,
+      testEnv,
+      "Playwright acceptance",
+    );
   }
-  const backendRequire = createRequire(resolve(backend, "package.json"));
-  backendRequire("reflect-metadata");
-  const { DataSource } = backendRequire("typeorm");
-  const { createDatabaseOptions } = await import(pathToFileURL(resolve(backend, "dist/database/database.options.js")));
-  const options = createDatabaseOptions({
-    DB_HOST: "127.0.0.1",
-    DB_PORT: port,
-    DB_USERNAME: "browser_test",
-    DB_PASSWORD: databasePassword,
-    DB_NAME: "tenantflow_browser_acceptance",
-  });
-  dataSource = new DataSource(options);
-  await dataSource.initialize();
-  await dataSource.runMigrations({ transaction: "all" });
-  const fixtures = await seedBrowserFixtures(dataSource, backend, nonce);
-  await dataSource.destroy();
-  const backendEnv = {
-    ...env,
-    NODE_ENV: "development",
-    PORT: "14400",
-    DB_HOST: "127.0.0.1",
-    DB_PORT: String(port),
-    DB_USERNAME: "browser_test",
-    DB_PASSWORD: databasePassword,
-    DB_NAME: "tenantflow_browser_acceptance",
-    FRONTEND_VERIFICATION_URL: "http://localhost:3000/auth/verify-email",
-    FRONTEND_PASSWORD_RESET_URL: "http://localhost:3000/auth/reset-password",
-  };
-  const api = start([resolve(backend, "dist/main.js")], backend, backendEnv, "browser-api", true);
-  await ready("http://localhost:14400", api);
-  const ui = start(
-    [resolve(frontend, ".next/standalone/server.js")],
-    frontend,
-    { ...env, NODE_ENV: "production", HOSTNAME: "localhost", PORT: "3000" },
-    "browser-ui",
-    true,
-  );
-  await ready("http://localhost:3000/auth/login", ui);
-  const testEnv = { ...env, TENANTFLOW_BROWSER_RUN: nonce, TENANTFLOW_BROWSER_FIXTURES: JSON.stringify(fixtures) };
-  delete testEnv.NO_COLOR;
-  console.log("Running headless Chromium acceptance with isolated browser contexts...");
-  await command(
-    [resolve(frontend, "node_modules/@playwright/test/cli.js"), "test"],
-    frontend,
-    testEnv,
-    "Playwright acceptance",
-  );
 } catch (error) {
   console.error(error instanceof Error ? error.message : "Browser acceptance failed.");
   process.exitCode = 1;

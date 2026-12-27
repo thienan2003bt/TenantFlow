@@ -4,8 +4,8 @@
 
 Implemented by the agent: typed tenant client, list/create UI, protected workspace, cancellation/cooldown handling,
 account navigation, responsive layout, regression tests and documentation.
-Frontend npm.cmd run check passes type generation, TypeScript, lint, formatting, 534 tests, production build
-and compiled-route smoke checks. The feature adds 133 cases and the browser harness adds 14 to the prior 387-case baseline.
+Frontend npm.cmd run check passes type generation, TypeScript, lint, formatting, 545 tests, production build
+and compiled-route smoke checks. The feature adds 133 cases and the browser harness adds 25 to the prior 387-case baseline.
 Backend npm.cmd run check passes 818 unit/281 HTTP, seven hook/39 tooling cases, build and compiled asset checks.
 These are offline results using DOM/fetch or persistence doubles, not real browser or PostgreSQL acceptance.
 
@@ -13,7 +13,7 @@ The developer reported the 371-case PostgreSQL gate passing after the fixture co
 The duplicate membership fixture mixed a previous joinedAt with default current createdAt, violating timestamp ordering.
 It now supplies all three timestamps explicitly and expects the named membership uniqueness constraint.
 The corrected SQL test passes as developer-reported. No schema, migration or persistence behavior was changed for this fix.
-Seven agent-run Playwright cases now pass against real Nest/PostgreSQL/production Next, with confirmed resource cleanup.
+Fourteen focused agent-run Playwright cases now pass against real Nest/PostgreSQL/production Next, with confirmed resource cleanup.
 
 [Checkpoint 5 local acceptance](CHECKPOINT_5_ACCEPTANCE.md) is complete; its headless command is repeatable when authorized.
 The agent repairs confirmed issues and maintains tests/docs. No new backend feature checkpoint is required now.

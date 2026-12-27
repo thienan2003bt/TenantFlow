@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-if (!process.env.TENANTFLOW_BROWSER_RUN || !process.env.TENANTFLOW_BROWSER_FIXTURES) {
+if (
+  process.env.TENANTFLOW_BROWSER_DISCOVERY !== "1" &&
+  (!process.env.TENANTFLOW_BROWSER_RUN || !process.env.TENANTFLOW_BROWSER_FIXTURES)
+) {
   throw new Error("Use npm run test:browser to create the owned application/database fixture.");
 }
 
